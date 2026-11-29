@@ -10230,7 +10230,8 @@ async function saveVente() {
     return;
   }
   const editing = !!VENTE_EDIT;
-  const old = editing ? venteLignes((S.ventes || []).find((v) => v.id === VENTE_EDIT) || {}) : [];
+  const existante = editing ? (S.ventes || []).find((v) => v.id === VENTE_EDIT) : null;
+  const old = editing ? venteLignes(existante || {}) : [];
   const oldKeys = new Set(old.map(lineKey));
   for (const l of VENTE_LIGNES) {
     if (l.piece_sku || l.appareil_id || l.acheter || oldKeys.has(lineKey(l))) continue;
@@ -10289,7 +10290,8 @@ async function saveVente() {
     suivi: envoi ? $("vSuivi").value.trim() || null : null,
     envoi_statut: envoi ? $("vEnvStat").value : null,
     client_id,
-    client_nom
+    client_nom,
+    ...(existante && existante.archivee ? { date_effectue: date } : {})
   };
   if (cliMode) {
     Object.assign(row, {
