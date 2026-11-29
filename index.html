@@ -579,6 +579,7 @@ body:not(.rep-nav).lg .app{margin-left:auto !important;margin-right:auto !import
 .disp-lbl{font-size:10px;color:#70757a;text-align:right;padding-right:4px;align-self:center}
 .disp-cell{min-height:18px;border-radius:4px;background:#eceeec;cursor:pointer;touch-action:none}
 .disp-cell.on{background:var(--ok)}
+.disp-cell.busy{background:var(--bad);cursor:not-allowed}
 .disp-overlay{position:absolute;left:1px;right:1px;background:rgba(34,112,63,.28);border-radius:3px;pointer-events:none;z-index:1}
 .ag-statbar .btn,.ag-form .btn{width:auto;margin-top:0;padding:10px 16px}
 .sg-lbl{display:flex;align-items:center;gap:10px;margin:12px 0 0;font-size:14px;font-weight:500;cursor:pointer}
@@ -6464,7 +6465,8 @@ async function loadAll() {
     prets: SB.from("prets").select("*"),
     sav: SB.from("sav").select("*").order("created_at", { ascending: false }),
     avoirs: SB.from("avoirs").select("*").order("date", { ascending: false }),
-    disposClient: SB.from("dispos_client").select("*")
+    disposClient: SB.from("dispos_client").select("*"),
+    occupationRep: SB.from("occupation_rep").select("*")
   };
   if (repOnly) {
     tasks.stock = SB.from("stock").select("*").order("sku");
@@ -6516,6 +6518,7 @@ async function loadAll() {
   else S.sav = out.sav.data || [];
   S.avoirs = out.avoirs.error ? [] : out.avoirs.data || [];
   S.disposClient = out.disposClient.error ? [] : out.disposClient.data || [];
+  S.occupationRep = out.occupationRep.error ? [] : out.occupationRep.data || [];
   if (repOnly) {
     if (out.depenses.error) {
       S.depenses = [];
@@ -8299,6 +8302,7 @@ async function agRafraichir(manuel) {
   try {
     await agChargerEvts();
     if (AG_DISPO_CLI) await agRafraichirDisposClient();
+    await agSyncOccupation();
     AG.sync = new Date();
     AG.err = "";
   } catch (e) {
@@ -8311,6 +8315,29 @@ async function agRafraichir(manuel) {
 async function agRafraichirDisposClient() {
   const { data, error } = await SB.from("dispos_client").select("*");
   if (!error) S.disposClient = data || [];
+}
+/* Recopie les horaires occupés par mes rendez-vous (tous calendriers confondus) dans Supabase,
+   pour que les clients voient mes autres RDV en rouge sur leur grille de disponibilités.
+   Ne touche que la période actuellement chargée (semaine/mois affiché), pour ne pas écraser
+   l’occupation déjà connue sur les autres périodes. */
+async function agSyncOccupation() {
+  const p = agPlage();
+  const isoDebut = agIso(p.debut), isoFin = agIso(p.fin);
+  const rows = [];
+  (AG.evts || []).forEach((e) => {
+    if (e.toute) return;
+    const iso = agIso(e.debut);
+    if (agIso(e.fin) !== iso) return;
+    const deb = e.debut.getHours() * 60 + e.debut.getMinutes(), fin = e.fin.getHours() * 60 + e.fin.getMinutes();
+    if (fin <= deb) return;
+    rows.push({ date: iso, heure_debut: agHmDe(deb), heure_fin: agHmDe(fin) });
+  });
+  try {
+    await SB.from("occupation_rep").delete().gte("date", isoDebut).lt("date", isoFin);
+    if (rows.length) await SB.from("occupation_rep").insert(rows);
+    S.occupationRep = (S.occupationRep || []).filter((x) => x.date < isoDebut || x.date >= isoFin).concat(rows);
+  } catch (e) {
+  }
 }
 function agRendu() {
   const g = document.getElementById("agGrille"), s = document.getElementById("agStatut");
@@ -8575,6 +8602,9 @@ var DISP_PEND = {};
 function dispHas(dossierId, iso, min) {
   return (S.disposClient || []).some((x) => x.dossier_id === dossierId && x.date === iso && agMinDe(String(x.heure_debut).slice(0, 5)) === min);
 }
+function dispOccupe(iso, min) {
+  return (S.occupationRep || []).some((x) => x.date === iso && min >= agMinDe(String(x.heure_debut).slice(0, 5)) && min < agMinDe(String(x.heure_fin).slice(0, 5)));
+}
 function dispPend(dossierId) {
   if (!DISP_PEND[dossierId]) DISP_PEND[dossierId] = /* @__PURE__ */ new Map();
   return DISP_PEND[dossierId];
@@ -8600,12 +8630,14 @@ function dispSaveBtnRafraichir(dossierId) {
 }
 function dispStart(ev, dossierId, clientId, iso, min) {
   ev.preventDefault();
+  if (dispOccupe(iso, min)) return;
   const mode = !dispEtat(dossierId, iso, min);
   DISP_DRAG = { dossierId, clientId, mode, last: null };
   dispToggleCell(dossierId, iso, min, mode);
 }
 function dispOver(dossierId, iso, min) {
   if (!DISP_DRAG || DISP_DRAG.dossierId !== dossierId) return;
+  if (dispOccupe(iso, min)) return;
   dispToggleCell(dossierId, iso, min, DISP_DRAG.mode);
 }
 function dispToggleCell(dossierId, iso, min, mode) {
@@ -8625,6 +8657,7 @@ document.addEventListener("pointermove", (ev) => {
   const cell = el && el.closest(".disp-cell");
   if (!cell || cell.getAttribute("data-dossier") !== DISP_DRAG.dossierId) return;
   const iso = cell.getAttribute("data-iso"), min = +cell.getAttribute("data-min");
+  if (dispOccupe(iso, min)) return;
   dispToggleCell(DISP_DRAG.dossierId, iso, min, DISP_DRAG.mode);
 }, true);
 document.addEventListener("pointerup", () => {
@@ -8679,8 +8712,8 @@ function dispGrilleHtml(dossierId, clientId) {
     const lbl = min % 60 === 0 ? String(Math.floor(min / 60)).padStart(2, "0") + "h" : "";
     body += '<div class="disp-lbl">' + lbl + "</div>";
     cols.forEach((iso) => {
-      const on = dispEtat(dossierId, iso, min);
-      body += '<div class="disp-cell' + (on ? " on" : "") + '" data-iso="' + iso + '" data-min="' + min + '" data-dossier="' + dossierId + '" onpointerdown="dispStart(event,\'' + dossierId + "','" + clientId + "','" + iso + "'," + min + ')" onpointerenter="dispOver(\'' + dossierId + "','" + iso + "'," + min + ')"></div>';
+      const occ = dispOccupe(iso, min), on = !occ && dispEtat(dossierId, iso, min);
+      body += '<div class="disp-cell' + (occ ? " busy" : on ? " on" : "") + '" title="' + (occ ? "Créneau déjà pris par un autre rendez-vous" : "") + '" data-iso="' + iso + '" data-min="' + min + '" data-dossier="' + dossierId + '" onpointerdown="dispStart(event,\'' + dossierId + "','" + clientId + "','" + iso + "'," + min + ')" onpointerenter="dispOver(\'' + dossierId + "','" + iso + "'," + min + ')"></div>';
     });
   }
   const titreSemaine = debut.toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
@@ -16059,11 +16092,12 @@ function demoSeed() {
     stockApp: [],
     catalogue: [],
     inv: [],
-    disposClient: []
+    disposClient: [],
+    occupationRep: []
   };
 }
 function makeDemoSB() {
-  const KEY = { pieces_dossier: "pieces", stock_appareils: "stockApp", invitations: "inv", appareils_base: "appBase", dispos_client: "disposClient" };
+  const KEY = { pieces_dossier: "pieces", stock_appareils: "stockApp", invitations: "inv", appareils_base: "appBase", dispos_client: "disposClient", occupation_rep: "occupationRep" };
   const clone = (x) => JSON.parse(JSON.stringify(x));
   let seq = 0;
   const store = (t) => {
@@ -16107,6 +16141,14 @@ function makeDemoSB() {
       },
       in(col, vals) {
         filters.push((r) => (vals || []).includes(r[col]));
+        return b;
+      },
+      gte(col, val) {
+        filters.push((r) => r[col] >= val);
+        return b;
+      },
+      lt(col, val) {
+        filters.push((r) => r[col] < val);
         return b;
       },
       insert(rows) {
