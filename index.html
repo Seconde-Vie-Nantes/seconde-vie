@@ -9944,6 +9944,7 @@ function plus1an(dateStr) {
   return b.getFullYear() + "-" + String(b.getMonth() + 1).padStart(2, "0") + "-" + String(b.getDate()).padStart(2, "0");
 }
 function garVente(v) {
+  if (v.client_nom === LBC_NOM) return "";
   if (!v.client_id) return '<div class="m" style="margin-top:6px">Pas de garantie (client de passage)</div>';
   if (!v.archivee) return '<div class="m" style="margin-top:6px">Garantie 1 an · démarre à la validation de la vente</div>';
   const debut = v.date_rdv || v.date_effectue, fin = plus1an(debut);
@@ -10484,6 +10485,7 @@ function setVMois(k) {
   render();
 }
 function garVenteTexte(v) {
+  if (v.client_nom === LBC_NOM) return "";
   if (!v.client_id) return "Pas de garantie (client de passage)";
   if (!v.archivee) return "Garantie 1 an · démarre à la validation de la vente";
   const debut = v.date_rdv || v.date_effectue, fin = plus1an(debut);
@@ -10506,7 +10508,9 @@ function ventesBilanHtml() {
       const x = (S.stockApp || []).find((s) => s.id === l.appareil_id);
       return x ? x.nom : "appareil";
     }).join(", ");
-    return '<div class="card"><div class="row" style="align-items:center"><div><div class="t">' + esc(venteTitre(v)) + '</div><div class="m">' + esc(v.client_affiche || venteClient(v)) + " · Effectué le " + fr(v.date_effectue || v.date_rdv) + (v.lieu ? " · " + esc(v.lieu) : "") + '</div><div class="m">' + esc(garVenteTexte(v)) + (reserve ? " · Réservé : " + esc(reserve) : "") + '</div></div><div style="text-align:right"><div class="t">' + (v.prix == null ? "Prix non renseigné" : eur(v.prix)) + '</div></div><div style="display:flex;align-items:center;gap:10px;margin-left:auto"><button class="btn ghost sq" title="Modifier" aria-label="Modifier" onclick="editVente(\'' + v.id + '\')">' + ICON_EDIT + '</button><button class="btn ghost sq" title="Supprimer" aria-label="Supprimer" style="color:var(--bad);border-color:var(--bad)" onclick="deleteVente(\'' + v.id + '\')">' + ICON_TRASH + "</button></div></div></div>";
+    const garTxt = garVenteTexte(v);
+    const ligne2 = [garTxt, reserve ? "Réservé : " + reserve : ""].filter(Boolean).join(" · ");
+    return '<div class="card"><div class="row" style="align-items:center"><div><div class="t">' + esc(venteTitre(v)) + '</div><div class="m">' + esc(v.client_affiche || venteClient(v)) + " · Effectué le " + fr(v.date_effectue || v.date_rdv) + (v.lieu ? " · " + esc(v.lieu) : "") + "</div>" + (ligne2 ? '<div class="m">' + esc(ligne2) + "</div>" : "") + '</div><div style="text-align:right"><div class="t">' + (v.prix == null ? "Prix non renseigné" : eur(v.prix)) + '</div></div><div style="display:flex;align-items:center;gap:10px;margin-left:auto"><button class="btn ghost sq" title="Modifier" aria-label="Modifier" onclick="editVente(\'' + v.id + '\')">' + ICON_EDIT + '</button><button class="btn ghost sq" title="Supprimer" aria-label="Supprimer" style="color:var(--bad);border-color:var(--bad)" onclick="deleteVente(\'' + v.id + '\')">' + ICON_TRASH + "</button></div></div></div>";
   };
   const rows = doMois.length ? doMois.map(rowView).join("") : '<p class="m">Aucune vente effectuée sur ce mois.</p>';
   return `<h1>Ventes</h1><div class="two" style="margin-bottom:10px">` + bloc("Ce mois", arch.filter((v) => moisOf(v) === cur).reduce((t, v) => t + (+v.prix || 0), 0)) + bloc("Total", arch.reduce((t, v) => t + (+v.prix || 0), 0)) + '</div><div class="card">' + venteEntete() + "</div>" + (VNOUV_OPEN ? ventesFormHtml(null) : "") + sel + '<h2 style="margin-top:14px">Historique</h2>' + rows;
