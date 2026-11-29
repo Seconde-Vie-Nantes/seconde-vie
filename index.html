@@ -9599,6 +9599,65 @@ function vNouvToggle() {
   }
   render();
 }
+var VENTE_LBC_MODE = false, VENTE_LBC_KEY = null;
+var LBC_NOM = "Récap. leboncoin";
+function lbcFind(key) {
+  return (S.ventes || []).find((v) => !v.client_id && v.client_nom === LBC_NOM && String(v.date_rdv || "").slice(0, 7) === key);
+}
+function vLbcToggle() {
+  VENTE_LBC_MODE = !VENTE_LBC_MODE;
+  if (VENTE_LBC_MODE && !VENTE_LBC_KEY) VENTE_LBC_KEY = todayIso().slice(0, 7);
+  render();
+}
+function vLbcMoisAnChange() {
+  const m = $("vLbcMois").value, a = $("vLbcAn").value;
+  VENTE_LBC_KEY = a + "-" + m;
+  render();
+}
+function vLbcBodyHtml() {
+  const key = VENTE_LBC_KEY || todayIso().slice(0, 7);
+  const [anSel, moisSel] = key.split("-");
+  const anCur = +todayIso().slice(0, 4);
+  const moisNoms = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+  const moisOpts = moisNoms.map((n, i) => {
+    const v = String(i + 1).padStart(2, "0");
+    return '<option value="' + v + '"' + (v === moisSel ? " selected" : "") + ">" + n + "</option>";
+  }).join("");
+  const anOpts = [];
+  for (let y = anCur; y >= anCur - 6; y--) anOpts.push('<option value="' + y + '"' + (String(y) === anSel ? " selected" : "") + ">" + y + "</option>");
+  const existing = lbcFind(key);
+  return '<div class="two"><div><label>Mois</label><select id="vLbcMois" onchange="vLbcMoisAnChange()">' + moisOpts + '</select></div><div><label>Année</label><select id="vLbcAn" onchange="vLbcMoisAnChange()">' + anOpts.join("") + "</select></div></div>" + '<label>Montant total du mois sur leboncoin (€)</label><input id="vLbcMontant" inputmode="decimal" placeholder="0" oninput="numOnly(this)" value="' + (existing && existing.prix != null ? existing.prix : "") + '">' + (existing ? '<p class="m">Un montant est déjà enregistré pour ' + esc(moisLabel(key)) + " : il sera remplacé si tu enregistres." : "") + '<div id="vLbcErr" class="err"></div><button class="btn" onclick="saveLbcMois()">Enregistrer</button>';
+}
+async function saveLbcMois() {
+  const err = $("vLbcErr");
+  err.textContent = "";
+  const key = VENTE_LBC_KEY || todayIso().slice(0, 7);
+  const montantT = $("vLbcMontant").value.trim().replace(",", ".");
+  const montant = parseFloat(montantT);
+  if (montantT === "" || isNaN(montant) || montant < 0) {
+    err.textContent = "Montant invalide.";
+    return;
+  }
+  const existing = lbcFind(key);
+  const row = {
+    lignes: [{ appareil: LBC_NOM, categorie: null, modele: moisLabel(key) }],
+    prix: montant,
+    date_rdv: key + "-01",
+    date_effectue: key + "-01",
+    archivee: true,
+    envoi: false,
+    client_id: null,
+    client_nom: LBC_NOM
+  };
+  const { error } = existing ? await SB.from("ventes").update(row).eq("id", existing.id) : await SB.from("ventes").insert(row);
+  if (error) {
+    err.textContent = msgErr(error);
+    return;
+  }
+  VENTE_LBC_MODE = false;
+  flash(existing ? "Montant leboncoin mis à jour" : "Montant leboncoin enregistré");
+  await reload();
+}
 function venteEntete() {
   return '<h2 style="margin:0;' + (VNOUV_OPEN ? "margin-bottom:10px;" : "") + '"><button type="button" class="dep-tog" aria-expanded="' + (VNOUV_OPEN ? "true" : "false") + '" onclick="vNouvToggle()" style="background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px">Nouvelle vente <span aria-hidden="true" style="color:var(--mut)">' + (VNOUV_OPEN ? "▴" : "▾") + "</span></button></h2>";
 }
@@ -9837,8 +9896,12 @@ function ventesFormHtml(ed) {
   const envoiOn = t === "leboncoin" && !!ed && !!ed.envoi;
   const transpOpts = '<option value="">- Sélectionner -</option>' + Object.keys(TRANSPORTEURS).map((x) => "<option" + (ed && ed.transporteur === x ? " selected" : "") + ">" + x + "</option>").join("");
   const envOpts = ENVOI_STATUTS.map((x) => "<option" + (ed && ed.envoi_statut === x ? " selected" : "") + ">" + x + "</option>").join("");
+  const header = '<div class="row" style="align-items:center;justify-content:space-between;margin-bottom:6px"><div class="t" style="margin:0">' + (ed ? "Modifier la vente" : "Nouvelle vente") + "</div>" + (ed ? "" : '<button type="button" class="chip' + (VENTE_LBC_MODE ? " ok" : "") + '" onclick="vLbcToggle()">Vente leboncoin</button>') + "</div>";
+  if (!ed && VENTE_LBC_MODE) {
+    return '<div class="card" style="margin:8px 0">' + header + vLbcBodyHtml() + "</div>";
+  }
   return `<div class="card" style="margin:8px 0">
-      <div class="t" style="margin-bottom:6px">${ed ? "Modifier la vente" : "Nouvelle vente"}</div>
+      ${header}
       <div class="t" style="font-size:14px">Modèles de la vente</div>
       <div id="vLignes">${vLignesHtml()}</div>
       <div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px"><div class="t" style="font-size:14px">Ajouter un article</div>
