@@ -8832,6 +8832,18 @@ async function agEnregistrer() {
       await SB.from("dispos_client").delete().eq("dossier_id", dossierId);
       S.disposClient = (S.disposClient || []).filter((x) => x.dossier_id !== dossierId);
     }
+    if (dossierId) {
+      const upd = { date_rdv: date, heure_rdv_deb: deb, heure_rdv_fin: fin, lieu_rdv: corps.location || null };
+      const { error: eu } = await SB.from("dossiers").update(upd).eq("id", dossierId);
+      if (!eu) {
+        const dd = (S.dossiers || []).find((x) => x.id === dossierId);
+        if (dd) Object.assign(dd, upd);
+        SB.rpc("mail_manuel", { p_dossier: dossierId, p_type: "rdv" }).then(({ data, error }) => {
+          if (!error && data === "Envoyé") toast("Mail de rendez-vous envoyé au client");
+        }).catch(() => {
+        });
+      }
+    }
     AG.form = null;
     render();
     agRafraichir(true);
@@ -14817,7 +14829,7 @@ function mailsCard(d) {
     const coche = c ? '<span style="color:#1F8A3C;font-weight:700" title="Déjà envoyé">✓</span>' : '<span style="color:#B3261E;font-weight:700" title="Jamais envoyé">✗</span>';
     return '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn ghost small" onclick="mailManuel(\'' + d.id + '\',\'' + t + '\',this)">' + lbl + "</button>" + coche + '<span class="m">' + c + (c > 1 ? " envois" : c === 1 ? " envoi" : " envoi") + "</span></div>";
   };
-  return '<div class="card"><div class="t">Mails au client</div><p class="m">Renvoie un mail si le client ne l\'a pas reçu. Chaque appui compte comme un envoi (l\'envoi automatique au changement de statut compte aussi).</p><div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">' + bouton("devis", "Devis en cours") + bouton("encours", "En cours") + bouton("termine", "Réparation terminée") + bouton("remis", "Appareil remis") + bouton("avis", "Demander un avis") + '</div><div class="err" id="mailErr"></div></div>';
+  return '<div class="card"><div class="t">Mails au client</div><p class="m">Renvoie un mail si le client ne l\'a pas reçu. Chaque appui compte comme un envoi (l\'envoi automatique au changement de statut compte aussi).</p><div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">' + bouton("devis", "Devis en cours") + bouton("encours", "En cours") + bouton("termine", "Réparation terminée") + bouton("remis", "Appareil remis") + bouton("rdv", "Rendez-vous fixé") + bouton("avis", "Demander un avis") + '</div><div class="err" id="mailErr"></div></div>';
 }
 async function mailManuel(id, type, btn) {
   if (btn) btn.disabled = true;
