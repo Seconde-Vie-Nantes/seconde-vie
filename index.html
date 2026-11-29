@@ -7242,7 +7242,7 @@ function dashboardView() {
   const stCounts = STEPS.map((st) => ({ st, lbl: st === "Remis" ? "Remis ce mois" : lblS(st), n: st === "Remis" ? S.dossiers.filter((d) => d.statut === "Remis" && String(d.echeance || "").slice(0, 7) === cur).length : S.dossiers.filter((d) => d.statut === st).length }));
   const stMax = Math.max(1, ...stCounts.map((x) => x.n));
   const statutHtml = stCounts.map((x) => barRow(x.lbl, x.n, x.n / stMax * 100, x.st === "Remis" ? null : () => dashGo("dossiers", { tab: "rep", statut: x.st }))).join("");
-  const months = ultimes6(cur);
+  const months = ultimes6(cur).slice(-3);
   const archV = (S.ventes || []).filter((v) => v.archivee);
   const soldCount = {};
   archV.forEach((v) => venteLignes(v).forEach((l) => {
