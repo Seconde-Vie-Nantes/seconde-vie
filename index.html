@@ -8027,8 +8027,43 @@ async function frpSupprimer(id) {
   S.frpEntries = (S.frpEntries || []).filter((x) => x.id !== id);
   render();
 }
+/* Mes clés AHouse : liste de comptes/clés notés dans ce navigateur (localStorage), affichée dans l'Agenda */
+function ahouseLire() {
+  try {
+    const v = JSON.parse(localStorage.getItem("sv_ahouse") || "null");
+    if (Array.isArray(v) && v.length) return v;
+  } catch (e) {
+  }
+  return [{ id: "a" + Date.now(), compte: "", cle: "" }];
+}
+function ahouseEcrire(list) {
+  localStorage.setItem("sv_ahouse", JSON.stringify(list));
+}
+function ahouseAjouter() {
+  const list = ahouseLire();
+  list.push({ id: "a" + Date.now() + Math.random().toString(36).slice(2, 6), compte: "", cle: "" });
+  ahouseEcrire(list);
+  render();
+}
+function ahouseSupprimer(id) {
+  let list = ahouseLire().filter((x) => x.id !== id);
+  if (!list.length) list = [{ id: "a" + Date.now(), compte: "", cle: "" }];
+  ahouseEcrire(list);
+  render();
+}
+function ahouseChamp(id, champ, val) {
+  const list = ahouseLire();
+  const e = list.find((x) => x.id === id);
+  if (e) e[champ] = val;
+  ahouseEcrire(list);
+}
+function ahouseHtml() {
+  const list = ahouseLire();
+  const rows = list.map((x) => '<div class="row" style="gap:8px;align-items:center;margin-bottom:6px"><input placeholder="Nom du compte" value="' + esc(x.compte) + '" onchange="ahouseChamp(\'' + x.id + '\',\'compte\',this.value)" style="flex:1;min-width:0"><input placeholder="Clé" value="' + esc(x.cle) + '" onchange="ahouseChamp(\'' + x.id + '\',\'cle\',this.value)" style="flex:1;min-width:0"><button class="btn ghost sq" title="Supprimer" aria-label="Supprimer" onclick="ahouseSupprimer(\'' + x.id + "')\">" + ICON_TRASH + "</button></div>").join("");
+  return '<div class="card" style="margin-top:14px"><div class="t">Mes clés AHouse</div><p class="m" style="margin-top:2px">Nom du compte et clé, pour les retrouver et les ajouter chez les clients.</p><div style="margin-top:10px">' + rows + '</div><button class="btn ghost small" style="margin-top:8px" onclick="ahouseAjouter()">+ Ajouter une clé</button></div>';
+}
 /* ===== Agenda : Google Agenda (lecture et écriture ; synchro automatique chaque minute tant que l’onglet est ouvert) ===== */
-const GCAL_CLIENT_ID = "";
+const GCAL_CLIENT_ID = "588716225012-n0998oudvrf3196eh8cjg1nor92vbfrv.apps.googleusercontent.com";
 const GCAL_SCOPE = "https://www.googleapis.com/auth/calendar";
 const GCAL_REP_NOM = "Réparations";
 const GCAL_FUSEAU = "Europe/Paris";
@@ -8561,7 +8596,7 @@ function agVue() {
     ? "Semaine du " + agDebutSemaine(AG.jour).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })
     : AG.jour.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
   titre = titre.charAt(0).toUpperCase() + titre.slice(1);
-  let h = "<h1>Agenda</h1>";
+  let h = "<h1>Agenda</h1>" + ahouseHtml();
   if (!conf) {
     h += '<div class="card"><div class="t">Connexion à Google Agenda</div><p class="m">Une seule fois : crée un identifiant OAuth dans Google Cloud, puis colle-le ici.</p>' +
       '<ol class="m" style="padding-left:18px;line-height:1.6"><li>console.cloud.google.com : crée un projet.</li><li>API et services : active « Google Calendar API ».</li><li>Écran de consentement OAuth : type Externe, ajoute ton adresse Google comme « utilisateur test ».</li><li>Identifiants : Créer, puis ID client OAuth, type « Application Web ». Dans « Origines JavaScript autorisées », mets l’adresse exacte où tourne cette application.</li></ol>' +
