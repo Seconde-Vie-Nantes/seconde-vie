@@ -6857,6 +6857,13 @@ document.addEventListener("keydown", (e) => {
     toggleSidebar();
   }
 });
+document.addEventListener("input", (e) => {
+  const t = e.target;
+  if (t && t.tagName === "INPUT" && t.getAttribute("inputmode") === "decimal") {
+    const cleaned = t.value.replace(/[^0-9.,]/g, "");
+    if (cleaned !== t.value) t.value = cleaned;
+  }
+}, true);
 function setRepApp(hdr, body) {
   var app = document.getElementById("app");
   var first = app.firstElementChild;
