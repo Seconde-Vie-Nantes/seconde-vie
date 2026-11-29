@@ -8551,10 +8551,21 @@ function dispOver(iso, h) {
   dispToggleCell(iso, h, DISP_DRAG.mode);
 }
 function dispToggleCell(iso, h, mode) {
-  DISP_DRAG.pending.set(iso + "|" + h, { iso, h, mode });
+  const cle = iso + "|" + h;
+  if (DISP_DRAG.last === cle) return;
+  DISP_DRAG.last = cle;
+  DISP_DRAG.pending.set(cle, { iso, h, mode });
   const el = dispCellEl(iso, h);
   if (el) el.classList.toggle("on", mode);
 }
+document.addEventListener("pointermove", (ev) => {
+  if (!DISP_DRAG) return;
+  const el = document.elementFromPoint(ev.clientX, ev.clientY);
+  const cell = el && el.closest(".disp-cell");
+  if (!cell) return;
+  const iso = cell.getAttribute("data-iso"), h = +cell.getAttribute("data-h");
+  dispToggleCell(iso, h, DISP_DRAG.mode);
+}, true);
 document.addEventListener("pointerup", async () => {
   if (!DISP_DRAG) return;
   const { dossierId, clientId, pending } = DISP_DRAG;
