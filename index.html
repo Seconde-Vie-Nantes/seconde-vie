@@ -7054,7 +7054,7 @@ function dashGo(view, opt) {
     DOSS_TAB = opt.tab || "rep";
     DOSS_F = { statut: opt.statut || "", app: opt.app || "" };
   }
-  if (view === "ventes") VMOIS = opt.mois || null;
+  if (view === "ventes") VMOIS = opt.mois || "ALL";
   if (view === "stock") {
     STOCK_TAB = "pieces";
     STK_Q = "";
@@ -7265,8 +7265,8 @@ function dashboardView() {
   const appHtml = top.map(([name, n]) => barRow(name, n, n / tMax * 100, () => dashGo("dossiers", { tab: "rep", app: name }))).join("");
   const cd = caDetail(cur);
   const caGross = cd.rep + cd.ven;
-  const caCarte = '<div class="card chart-card" id="caMoisCard"><div class="chart-title">C.A. du mois</div><div class="dash-val" style="font-size:34px">' + eur(caGross) + '</div><div class="vbars" style="margin-top:10px">' + moisHtml + "</div></div>";
-  const benefCarte = '<div class="card chart-card" id="benefMoisCard"><div class="chart-title">Bénéf. du mois</div><div class="dash-val' + (cd.net < 0 ? " alert" : "") + '" style="font-size:34px">' + eur(cd.net) + '</div><div class="vbars" style="margin-top:10px">' + benefMoisHtml + "</div></div>";
+  const caCarte = '<div class="card chart-card" id="caMoisCard" style="cursor:pointer" onclick="if(!event.target.closest(\'.vcol\'))dashRun(' + dashReg(() => dashGo("ventes", {})) + ')"><div class="chart-title">C.A. du mois</div><div class="dash-val" style="font-size:34px">' + eur(caGross) + '</div><div class="vbars" style="margin-top:10px">' + moisHtml + "</div></div>";
+  const benefCarte = '<div class="card chart-card" id="benefMoisCard" style="cursor:pointer" onclick="if(!event.target.closest(\'.vcol\'))dashRun(' + dashReg(() => dashGo("ventes", {})) + ')"><div class="chart-title">Bénéf. du mois</div><div class="dash-val' + (cd.net < 0 ? " alert" : "") + '" style="font-size:34px">' + eur(cd.net) + '</div><div class="vbars" style="margin-top:10px">' + benefMoisHtml + "</div></div>";
   const topRow = '<div class="dash-top-row">' + benefCarte + caCarte + "</div>";
   const charts = '<div class="dash-charts"><div class="card chart-card"><div class="chart-title">Réparations en cours</div>' + statutHtml + '</div><div class="card chart-card"><div class="chart-title">Appareils les plus réparés</div>' + appHtml + '</div><div class="card chart-card"><div class="chart-title">Appareils les plus vendus</div>' + soldHtml + "</div></div>";
   const next = act.filter((d) => d.echeance).sort((x, y) => x.echeance < y.echeance ? -1 : x.echeance > y.echeance ? 1 : 0).slice(0, 6);
@@ -10532,9 +10532,10 @@ function ventesBilanHtml() {
   const premier = moisVentes.length ? [...moisVentes].sort()[0] : cur;
   const debut = premier < cur ? premier : cur;
   const keys = moisRange(debut, cur).sort().reverse();
-  const doMois = arch.filter((v) => moisOf(v) === mois).sort((a, b) => String(b.date_effectue || b.date_rdv).localeCompare(String(a.date_effectue || a.date_rdv)));
+  const doMois = mois === "ALL" ? arch.slice() : arch.filter((v) => moisOf(v) === mois);
+  doMois.sort((a, b) => String(b.date_effectue || b.date_rdv).localeCompare(String(a.date_effectue || a.date_rdv)));
   const bloc = (label, ttc) => '<div class="card"><div class="m">' + label + '</div><div class="t" style="font-size:22px">' + eur(ttc) + "</div></div>";
-  const sel = '<select onchange="setVMois(this.value)">' + keys.map((k) => '<option value="' + k + '"' + (k === mois ? " selected" : "") + ">" + esc(moisLabel(k)) + " (" + arch.filter((v) => moisOf(v) === k).length + ")" + (k === cur ? " (en cours)" : "") + "</option>").join("") + "</select>";
+  const sel = '<select onchange="setVMois(this.value)"><option value="ALL"' + (mois === "ALL" ? " selected" : "") + ">Toutes les périodes (" + arch.length + ")</option>" + keys.map((k) => '<option value="' + k + '"' + (k === mois ? " selected" : "") + ">" + esc(moisLabel(k)) + " (" + arch.filter((v) => moisOf(v) === k).length + ")" + (k === cur ? " (en cours)" : "") + "</option>").join("") + "</select>";
   const rowView = (v) => {
     const reserve = venteLignes(v).filter((l) => l.appareil_id).map((l) => {
       const x = (S.stockApp || []).find((s) => s.id === l.appareil_id);
@@ -10544,7 +10545,7 @@ function ventesBilanHtml() {
     const ligne2 = [garTxt, reserve ? "Réservé : " + reserve : ""].filter(Boolean).join(" · ");
     return '<div class="card"><div class="row" style="align-items:center"><div><div class="t">' + esc(venteTitre(v)) + '</div><div class="m">' + esc(v.client_affiche || venteClient(v)) + " · Effectué le " + fr(v.date_effectue || v.date_rdv) + (v.lieu ? " · " + esc(v.lieu) : "") + "</div>" + (ligne2 ? '<div class="m">' + esc(ligne2) + "</div>" : "") + '</div><div style="text-align:right"><div class="t">' + (v.prix == null ? "Prix non renseigné" : eur(v.prix)) + '</div></div><div style="display:flex;align-items:center;gap:10px;margin-left:auto"><button class="btn ghost sq" title="Modifier" aria-label="Modifier" onclick="editVente(\'' + v.id + '\')">' + ICON_EDIT + '</button><button class="btn ghost sq" title="Supprimer" aria-label="Supprimer" style="color:var(--bad);border-color:var(--bad)" onclick="deleteVente(\'' + v.id + '\')">' + ICON_TRASH + "</button></div></div></div>";
   };
-  const rows = doMois.length ? doMois.map(rowView).join("") : '<p class="m">Aucune vente effectuée sur ce mois.</p>';
+  const rows = doMois.length ? doMois.map(rowView).join("") : '<p class="m">Aucune vente effectuée' + (mois === "ALL" ? "." : " sur ce mois.") + "</p>";
   return `<h1>Ventes</h1><div class="two" style="margin-bottom:10px">` + bloc("Ce mois", arch.filter((v) => moisOf(v) === cur).reduce((t, v) => t + (+v.prix || 0), 0)) + bloc("Total", arch.reduce((t, v) => t + (+v.prix || 0), 0)) + '</div><div class="card">' + venteEntete() + "</div>" + (VNOUV_OPEN ? ventesFormHtml(null) : "") + sel + '<h2 style="margin-top:14px">Historique</h2>' + rows;
 }
 async function deleteVente(id) {
