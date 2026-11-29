@@ -124,6 +124,14 @@ body.lg .dash-page > h2:first-of-type{margin-top:6px}
 .vval.alert{color:var(--bad)}
 .vlbl{font-size:12px;color:var(--mut);margin-top:6px;text-transform:capitalize}
 .vcol:hover .vbar{opacity:.7}
+.vbars.mini{height:62px;gap:5px;padding-top:4px}
+.vbars.mini .vval{font-size:9px;margin-bottom:2px}
+.vbars.mini .vlbl{font-size:9px;margin-top:3px}
+.vbars.mini .vbar{max-width:20px;border-radius:4px 4px 2px 2px}
+.chart-card-mini{padding:10px 12px}
+.chart-card-mini .chart-title{margin-bottom:4px}
+.chart-card-mini .dash-val{font-size:21px!important}
+.chart-card-mini .m{font-size:12px}
 @media (min-width:900px){ .dash-charts{grid-template-columns:repeat(2,minmax(0,1fr))} }
 .focus-hl{box-shadow:0 0 0 3px rgba(31,77,63,.4)!important;transition:box-shadow .3s}
 
@@ -7246,8 +7254,8 @@ function dashboardView() {
   months.forEach((m) => { const cdm = caDetail(m.key); m.sum = cdm.rep + cdm.ven; m.benef = cdm.net; });
   const mMax = Math.max(1, ...months.map((m) => m.sum));
   const bMax = Math.max(1, ...months.map((m) => Math.abs(m.benef)));
-  const moisHtml = months.map((m) => '<div class="vcol" onclick="dashRun(' + dashReg(() => dashGo("ventes", { mois: m.key })) + ')"><div class="vval">' + eur(m.sum) + '</div><div class="vbar" style="height:' + Math.max(2, Math.round(m.sum / mMax * 130)) + 'px"></div><div class="vlbl">' + esc(m.lbl) + "</div></div>").join("");
-  const benefMoisHtml = months.map((m) => '<div class="vcol" onclick="dashRun(' + dashReg(() => dashGo("ventes", { mois: m.key })) + ')"><div class="vval' + (m.benef < 0 ? " alert" : "") + '">' + eur(m.benef) + '</div><div class="vbar" style="height:' + Math.max(2, Math.round(Math.abs(m.benef) / bMax * 130)) + "px" + (m.benef < 0 ? ";background:var(--bad)" : "") + '"></div><div class="vlbl">' + esc(m.lbl) + "</div></div>").join("");
+  const moisHtml = months.map((m) => '<div class="vcol" onclick="dashRun(' + dashReg(() => dashGo("ventes", { mois: m.key })) + ')"><div class="vval">' + eur(m.sum) + '</div><div class="vbar" style="height:' + Math.max(2, Math.round(m.sum / mMax * 40)) + 'px"></div><div class="vlbl">' + esc(m.lbl) + "</div></div>").join("");
+  const benefMoisHtml = months.map((m) => '<div class="vcol" onclick="dashRun(' + dashReg(() => dashGo("ventes", { mois: m.key })) + ')"><div class="vval' + (m.benef < 0 ? " alert" : "") + '">' + eur(m.benef) + '</div><div class="vbar" style="height:' + Math.max(2, Math.round(Math.abs(m.benef) / bMax * 40)) + "px" + (m.benef < 0 ? ";background:var(--bad)" : "") + '"></div><div class="vlbl">' + esc(m.lbl) + "</div></div>").join("");
   const countApp = {};
   S.dossiers.forEach((d) => {
     if (d.appareil) countApp[d.appareil] = (countApp[d.appareil] || 0) + 1;
@@ -7257,13 +7265,14 @@ function dashboardView() {
   const appHtml = top.map(([name, n]) => barRow(name, n, n / tMax * 100, () => dashGo("dossiers", { tab: "rep", app: name }))).join("");
   const cd = caDetail(cur);
   const caGross = cd.rep + cd.ven;
-  const caCarte = '<div class="card chart-card" id="caMoisCard"><div class="chart-title">C.A. du mois</div><div class="dash-val" style="font-size:34px">' + eur(caGross) + '</div><div class="m" style="margin-top:8px">Réparations et mods ' + eur(cd.rep) + " · Ventes " + eur(cd.ven) + '</div><div class="vbars" style="margin-top:10px">' + moisHtml + "</div></div>";
-  const benefCarte = '<div class="card chart-card" id="benefMoisCard"><div class="chart-title">Bénéf. du mois</div><div class="dash-val' + (cd.net < 0 ? " alert" : "") + '" style="font-size:34px">' + eur(cd.net) + '</div><div class="m" style="margin-top:8px">C.A. ' + eur(caGross) + " · Dépenses − " + eur(cd.dep) + '</div><div class="vbars" style="margin-top:10px">' + benefMoisHtml + "</div></div>";
-  const charts = '<div class="dash-top-row">' + benefCarte + caCarte + '</div><div class="dash-charts"><div class="card chart-card"><div class="chart-title">Réparations en cours</div>' + statutHtml + '</div><div class="card chart-card"><div class="chart-title">Appareils les plus réparés</div>' + appHtml + '</div><div class="card chart-card"><div class="chart-title">Appareils les plus vendus</div>' + soldHtml + "</div></div>";
+  const caCarte = '<div class="card chart-card chart-card-mini" id="caMoisCard"><div class="chart-title">C.A. du mois</div><div class="dash-val" style="font-size:21px">' + eur(caGross) + '</div><div class="m" style="margin-top:4px">Réparations et mods ' + eur(cd.rep) + " · Ventes " + eur(cd.ven) + '</div><div class="vbars mini" style="margin-top:6px">' + moisHtml + "</div></div>";
+  const benefCarte = '<div class="card chart-card chart-card-mini" id="benefMoisCard"><div class="chart-title">Bénéf. du mois</div><div class="dash-val' + (cd.net < 0 ? " alert" : "") + '" style="font-size:21px">' + eur(cd.net) + '</div><div class="m" style="margin-top:4px">C.A. ' + eur(caGross) + " · Dépenses − " + eur(cd.dep) + '</div><div class="vbars mini" style="margin-top:6px">' + benefMoisHtml + "</div></div>";
+  const topRow = '<div class="dash-top-row">' + benefCarte + caCarte + "</div>";
+  const charts = '<div class="dash-charts"><div class="card chart-card"><div class="chart-title">Réparations en cours</div>' + statutHtml + '</div><div class="card chart-card"><div class="chart-title">Appareils les plus réparés</div>' + appHtml + '</div><div class="card chart-card"><div class="chart-title">Appareils les plus vendus</div>' + soldHtml + "</div></div>";
   const next = act.filter((d) => d.echeance).sort((x, y) => x.echeance < y.echeance ? -1 : x.echeance > y.echeance ? 1 : 0).slice(0, 6);
   const rows = next.map((d) => `<div class="card" style="cursor:pointer" onclick="openD('` + d.id + `')"><div class="row" style="align-items:center"><div><div class="t">` + esc(d.appareil || "Réparation") + '</div><div class="m">' + esc(d.clients ? fullName(d.clients) : "") + '</div></div><span class="chip' + (d.echeance < today ? " late" : "") + '">' + fr(d.echeance) + "</span></div></div>").join("");
   const section = (titre, cartes) => "<h2>" + titre + '</h2><div class="dash-grid">' + cartes + "</div>";
-  return '<div class="dash-page"><h1>Tableau de bord</h1>' + section("Réparations", grp(["Réparations en cours", "À déposer", "En retard", "Prêts à récupérer"])) + section("Ventes", grp(["Ventes en cours", "Ventes du mois", "C.A. global", "Dépenses", "Bénéfice", "Appareils à commander", "Appareils réservés"])) + section("Stock", grp(["Pièces à commander", "Pièces réservées", "Stock bas"])) + "<h2>Statistiques</h2>" + charts + "<h2>Prochaines remises</h2>" + rows + "</div>";
+  return '<div class="dash-page"><h1>Tableau de bord</h1>' + topRow + section("Réparations", grp(["Réparations en cours", "À déposer", "En retard", "Prêts à récupérer"])) + section("Ventes", grp(["Ventes en cours", "Ventes du mois", "C.A. global", "Dépenses", "Bénéfice", "Appareils à commander", "Appareils réservés"])) + section("Stock", grp(["Pièces à commander", "Pièces réservées", "Stock bas"])) + "<h2>Statistiques</h2>" + charts + "<h2>Prochaines remises</h2>" + rows + "</div>";
 }
 var DASH_PAGE = null;
 function dashPage(key) {
