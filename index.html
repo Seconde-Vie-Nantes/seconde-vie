@@ -11596,7 +11596,6 @@ function cliVenteFormHtml(ed) {
       </div>
       <div style="display:flex;align-items:center;gap:10px;margin-top:10px">
         <span class="t" style="margin:0;font-size:16px;flex:1">${esc(nomCli)}</span>
-        <button class="btn ghost" type="button" title="Aller à l’espace du client" aria-label="Aller à l’espace du client" onclick="cliVenteAller('${esc(cid || "")}')" style="width:44px;height:36px;padding:0;margin:0;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none">${ICON_ARROW_RIGHT}</button>
       </div>
       <input type="hidden" id="vCli" value="${esc(cid || "")}">
       <div class="t" style="font-size:14px;margin-top:12px">Modèles de la vente</div>
