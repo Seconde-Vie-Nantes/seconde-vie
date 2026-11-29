@@ -8438,8 +8438,8 @@ function agSemaineHtml() {
     journee += '<div class="ag-toute-c">' + agEvtsJour(iso).filter((e) => e.toute).map((e) => agPastille(e)).join("") + "</div>";
     let blocs = "";
     const dossierSel0 = AG.form && AG.form.dossier;
-    if (dossierSel0) {
-      (S.disposClient || []).filter((x) => x.dossier_id === dossierSel0 && x.date === iso).forEach((x) => {
+    if (dossierSel0 || AG_DISPO_CLI) {
+      (S.disposClient || []).filter((x) => x.date === iso && (x.dossier_id === dossierSel0 || x.client_id === AG_DISPO_CLI)).forEach((x) => {
         const s = Math.max(AG_H0 * 60, agMinDe(String(x.heure_debut).slice(0, 5))), f = Math.min(AG_H1 * 60, agMinDe(String(x.heure_fin).slice(0, 5)));
         if (f > s) blocs += '<div class="disp-overlay" style="top:' + (s - AG_H0 * 60) / 60 * AG_PAS + "px;height:" + (f - s) / 60 * AG_PAS + 'px" title="Disponibilité indiquée par le client"></div>';
       });
@@ -8509,6 +8509,16 @@ function agFermerLecture() {
 /* ===== Disponibilités du client : grille à cliquer/glisser, même format que l'agenda (table dispos_client) ===== */
 var DISP_SEM = {};
 var DISP_DRAG = null;
+var AG_DISPO_CLI = null;
+function agDispoCliOptions() {
+  const cs = (S.clients || []).slice().sort((a, b) => fullName(a).localeCompare(fullName(b), "fr"));
+  return '<option value="">— Dispos d’un client —</option>' + cs.map((c) => '<option value="' + c.id + '"' + (c.id === AG_DISPO_CLI ? " selected" : "") + ">" + esc(fullName(c)) + "</option>").join("");
+}
+function agDispoCliSet(v) {
+  AG_DISPO_CLI = v || null;
+  const g = $("agGrille");
+  if (g) g.innerHTML = agGrilleHtml();
+}
 function dispSemaine(dossierId) {
   if (!DISP_SEM[dossierId]) {
     const d = /* @__PURE__ */ new Date();
@@ -8762,7 +8772,7 @@ function agVue() {
   }
   if (conf && connecte) {
     h += '<div class="ag-barre"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="ag-today-btn" onclick="agAujourdhui()">Aujourd’hui</button><div class="ag-nav"><button class="ag-nav-btn" onclick="agNav(-1)" aria-label="Précédent">‹</button><button class="ag-nav-btn" onclick="agNav(1)" aria-label="Suivant">›</button></div><span class="ag-titre">' + esc(titre) + '</span></div>' +
-      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="ag-switch"><button class="' + (AG.vue === "mois" ? "ag-actif" : "") + '" onclick="agVueMode(\'mois\')">Mois</button><button class="' + (AG.vue === "semaine" ? "ag-actif" : "") + '" onclick="agVueMode(\'semaine\')">Semaine</button></div><button class="ag-creer" onclick="agNouveau(agIso(AG.jour),540)">+ Créer</button></div></div>';
+      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><select onchange="agDispoCliSet(this.value)">' + agDispoCliOptions() + '</select><div class="ag-switch"><button class="' + (AG.vue === "mois" ? "ag-actif" : "") + '" onclick="agVueMode(\'mois\')">Mois</button><button class="' + (AG.vue === "semaine" ? "ag-actif" : "") + '" onclick="agVueMode(\'semaine\')">Semaine</button></div><button class="ag-creer" onclick="agNouveau(agIso(AG.jour),540)">+ Créer</button></div></div>';
     h += agFormHtml() + agLectureHtml();
     h += '<div id="agGrille" class="ag-cadre">' + agGrilleHtml() + "</div>";
   }
