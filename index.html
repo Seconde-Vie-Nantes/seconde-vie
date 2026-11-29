@@ -8835,12 +8835,15 @@ async function agEnregistrer() {
     if (dossierId) {
       const upd = { date_rdv: date, heure_rdv_deb: deb, heure_rdv_fin: fin, lieu_rdv: corps.location || null };
       const { error: eu } = await SB.from("dossiers").update(upd).eq("id", dossierId);
-      if (!eu) {
+      if (eu) {
+        toast("Rendez-vous créé, mais mail non envoyé : " + msgErr(eu));
+      } else {
         const dd = (S.dossiers || []).find((x) => x.id === dossierId);
         if (dd) Object.assign(dd, upd);
         SB.rpc("mail_manuel", { p_dossier: dossierId, p_type: "rdv" }).then(({ data, error }) => {
-          if (!error && data === "Envoyé") toast("Mail de rendez-vous envoyé au client");
-        }).catch(() => {
+          toast(error ? "Mail non envoyé : " + msgErr(error) : typeof data === "string" ? data : "Mail de rendez-vous envoyé au client");
+        }).catch((e2) => {
+          toast("Mail non envoyé : " + (e2 && e2.message ? e2.message : String(e2)));
         });
       }
     }
