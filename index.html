@@ -125,7 +125,7 @@ body.lg .dash-page > h2:first-of-type{margin-top:6px}
 .vlbl{font-size:12px;color:var(--mut);margin-top:6px;text-transform:capitalize}
 .vcol:hover .vbar{opacity:.7}
 .vbars.mini{height:62px;gap:5px;padding-top:4px}
-.vbars.mini .vval{font-size:9px;margin-bottom:2px}
+.vbars.mini .vval{font-size:7px;margin-bottom:2px;white-space:nowrap}
 .vbars.mini .vlbl{font-size:9px;margin-top:3px}
 .vbars.mini .vbar{max-width:20px;border-radius:4px 4px 2px 2px}
 .chart-card-mini{padding:10px 12px}
@@ -7242,7 +7242,7 @@ function dashboardView() {
   const stCounts = STEPS.map((st) => ({ st, lbl: st === "Remis" ? "Remis ce mois" : lblS(st), n: st === "Remis" ? S.dossiers.filter((d) => d.statut === "Remis" && String(d.echeance || "").slice(0, 7) === cur).length : S.dossiers.filter((d) => d.statut === st).length }));
   const stMax = Math.max(1, ...stCounts.map((x) => x.n));
   const statutHtml = stCounts.map((x) => barRow(x.lbl, x.n, x.n / stMax * 100, x.st === "Remis" ? null : () => dashGo("dossiers", { tab: "rep", statut: x.st }))).join("");
-  const months = ultimes6(cur).slice(-3);
+  const months = ultimes6(cur).slice(-5);
   const archV = (S.ventes || []).filter((v) => v.archivee);
   const soldCount = {};
   archV.forEach((v) => venteLignes(v).forEach((l) => {
