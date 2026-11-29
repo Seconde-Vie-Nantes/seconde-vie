@@ -28,6 +28,7 @@ button.dep-tog:focus-visible{outline:2px solid var(--brand);outline-offset:4px;b
 input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:6px}
 label{display:block;font-size:13px;font-weight:600;margin:8px 0 3px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .btn{width:100%;border:0;background:var(--brand);color:#fff;font-family:inherit;font-weight:600;font-size:15px;padding:12px;border-radius:12px;margin-top:8px;cursor:pointer}
 .btn.small{width:auto;padding:7px 12px;margin:0;font-size:13px}
 .err{color:var(--bad);font-size:13px;min-height:18px;margin:6px 0}
@@ -6357,7 +6358,7 @@ function pstOpts(p) {
 }
 const PUCES = [["Puce Switch V1", "Switch V1"], ["Puce Switch V2", "Switch V2"], ["Puce Switch Lite", "Switch Lite"], ["Puce Switch OLED", "Switch OLED"]];
 const GMAPS_KEY = "";
-const REP_NAV = [["accueil", "Accueil"], ["dashboard", "Tableau de bord"], ["clients", "Clients"], ["depenses", "Dépenses"], ["dossiers", "Réparations et ventes"], ["appareils", "Appareils"], ["stock", "Stock"], ["catalogue", "Nos prestations"], ["ventes", "Ventes"], ["agenda", "Agenda"], ["qualirepar", "Qualirépar"], ["new", "Nouvelle prestation"], ["newvente", "Nouvelle vente"], ["avisClients", "Avis clients"]];
+const REP_NAV = [["accueil", "Accueil"], ["dashboard", "Tableau de bord"], ["clients", "Clients"], ["depenses", "Dépenses"], ["dossiers", "Réparations et ventes"], ["appareils", "Appareils"], ["stock", "Stock"], ["catalogue", "Nos prestations"], ["ventes", "Ventes"], ["compta", "Comptabilité"], ["agenda", "Agenda"], ["qualirepar", "Qualirépar"], ["new", "Nouvelle prestation"], ["newvente", "Nouvelle vente"], ["avisClients", "Avis clients"]];
 const REP_NAV_AVIS = ["avis", "Suggestions & Bugs"];
 const REP_NAV_DBADMIN = ["dbadmin", "Bases de données"];
 const REP_NAV_ALL = REP_NAV.concat([REP_NAV_AVIS, REP_NAV_DBADMIN]);
@@ -7597,6 +7598,81 @@ async function deleteDepense(id) {
   }
   await reload();
 }
+/* Comptabilité : vue unifiée réparations + ventes + dépenses, avec filtres et calcul URSSAF adaptable */
+var COMPTA_F = { type: "", from: "", to: "" };
+var COMPTA_SORT = "recent";
+var COMPTA_MOIS = null;
+function comptaSet(k, v) {
+  COMPTA_F[k] = v;
+  render();
+}
+function comptaSortSet(v) {
+  COMPTA_SORT = v;
+  render();
+}
+function comptaResetFiltres() {
+  COMPTA_F = { type: "", from: "", to: "" };
+  render();
+}
+function comptaSetMois(v) {
+  COMPTA_MOIS = v;
+  render();
+}
+function urssafRates() {
+  let saved = {};
+  try {
+    saved = JSON.parse(localStorage.getItem("urssafRates") || "{}") || {};
+  } catch (e) {
+  }
+  return Object.assign({ vente: 12.3, reparation: 21.2 }, saved);
+}
+function urssafSetRate(k, v) {
+  const r = urssafRates();
+  r[k] = parseFloat(String(v).replace(",", ".")) || 0;
+  localStorage.setItem("urssafRates", JSON.stringify(r));
+  render();
+}
+function comptaPage() {
+  const cur = todayIso().slice(0, 7);
+  const reps = (S.dossiers || []).filter((d) => d.statut === "Remis" && d.echeance).map((d) => ({ id: d.id, type: "reparation", date: d.echeance, label: d.appareil || "Réparation", client: d.clients ? fullName(d.clients) : "", montant: +d.prix || 0, cat: "" }));
+  const ventes = (S.ventes || []).filter((v) => v.archivee).map((v) => ({ id: v.id, type: "vente", date: v.date_effectue || v.date_rdv, label: venteTitre(v), client: v.client_affiche || venteClient(v), montant: +v.prix || 0, cat: "" }));
+  const deps = (S.depenses || []).map((x) => ({ id: x.id, type: "depense", date: x.date, label: x.libelle, client: "", montant: -(+x.montant || 0), cat: x.categorie || "" }));
+  const all = [...reps, ...ventes, ...deps];
+  const list = all.filter((x) => (!COMPTA_F.type || COMPTA_F.type === x.type) && (!COMPTA_F.from || String(x.date) >= COMPTA_F.from) && (!COMPTA_F.to || String(x.date) <= COMPTA_F.to));
+  const tris = {
+    recent: (a, b) => String(b.date).localeCompare(String(a.date)),
+    ancien: (a, b) => String(a.date).localeCompare(String(b.date)),
+    montant_desc: (a, b) => b.montant - a.montant,
+    montant_asc: (a, b) => a.montant - b.montant
+  };
+  list.sort(tris[COMPTA_SORT] || tris.recent);
+  const sumEncaisse = list.filter((x) => x.montant > 0).reduce((t, x) => t + x.montant, 0);
+  const sumDepense = list.filter((x) => x.montant < 0).reduce((t, x) => t - x.montant, 0);
+  const net = sumEncaisse - sumDepense;
+  const bloc = (label, val, alert2) => '<div class="card"><div class="m">' + label + '</div><div class="t' + (alert2 ? " alert" : "") + '" style="font-size:20px">' + eur(val) + "</div></div>";
+  const cards = '<div class="three">' + bloc("Encaissé", sumEncaisse) + bloc("Dépensé", sumDepense) + bloc("Net", net, net < 0) + "</div>";
+  const TYPE_LABEL = { reparation: "Réparation", vente: "Vente", depense: "Dépense" };
+  const rowView = (x) => {
+    const montantTxt = (x.montant < 0 ? "− " : "") + eur(Math.abs(x.montant));
+    const openAttr = x.type === "reparation" ? ' style="cursor:pointer" onclick="openD(\'' + x.id + '\')"' : x.type === "vente" ? ' style="cursor:pointer" onclick="editVente(\'' + x.id + '\')"' : "";
+    return '<div class="card"' + openAttr + '><div class="row" style="align-items:center"><div><div class="t">' + esc(x.label) + '</div><div class="m">' + fr(x.date) + ' · <span class="chip">' + TYPE_LABEL[x.type] + "</span>" + (x.client ? " · " + esc(x.client) : "") + (x.cat ? " · " + esc(x.cat) : "") + '</div></div><div style="text-align:right;margin-left:auto"><div class="t' + (x.montant < 0 ? " alert" : "") + '">' + montantTxt + "</div></div></div></div>";
+  };
+  const rows = list.length ? list.map(rowView).join("") : '<p class="m">Aucune opération pour cette période.</p>';
+  const filtres = '<div style="display:flex;gap:8px;align-items:center;margin-top:10px"><button class="btn ghost sq" title="Supprimer les filtres" aria-label="Supprimer les filtres" onclick="comptaResetFiltres()">' + ICON_FILTER + '</button><div class="stk-filt" style="margin:0;flex:1"><select onchange="comptaSet(\'type\',this.value)">' + selOpts([["", "Tous types"], ["reparation", "Réparations"], ["vente", "Ventes"], ["depense", "Dépenses"]], COMPTA_F.type) + '</select><div class="date-wrap"><input type="date" value="' + esc(COMPTA_F.from) + '" onchange="comptaSet(\'from\',this.value)" placeholder="Du"><button type="button" class="date-x" title="Effacer" onclick="comptaSet(\'from\',\'\')">×</button></div><div class="date-wrap"><input type="date" value="' + esc(COMPTA_F.to) + '" onchange="comptaSet(\'to\',this.value)" placeholder="Au"><button type="button" class="date-x" title="Effacer" onclick="comptaSet(\'to\',\'\')">×</button></div><select onchange="comptaSortSet(this.value)">' + selOpts([["recent", "Trier : plus récentes"], ["ancien", "Trier : plus anciennes"], ["montant_desc", "Trier : montant décroissant"], ["montant_asc", "Trier : montant croissant"]], COMPTA_SORT) + "</select></div></div>";
+  const moisU = COMPTA_MOIS || cur;
+  const moisKeysSrc = all.map((x) => String(x.date || "").slice(0, 7)).filter(Boolean);
+  const premierU = moisKeysSrc.length ? [...moisKeysSrc].sort()[0] : cur;
+  const debutU = premierU < cur ? premierU : cur;
+  const keysU = moisRange(debutU, cur).sort().reverse();
+  const caVenteU = ventes.filter((v) => String(v.date).slice(0, 7) === moisU).reduce((t, v) => t + v.montant, 0);
+  const caRepU = reps.filter((d) => String(d.date).slice(0, 7) === moisU).reduce((t, d) => t + d.montant, 0);
+  const rates = urssafRates();
+  const urssafVente = caVenteU * rates.vente / 100;
+  const urssafRep = caRepU * rates.reparation / 100;
+  const urssafTotal = urssafVente + urssafRep;
+  const urssafHtml = '<div class="card" style="margin-top:14px"><h2 style="margin-top:0">URSSAF du mois</h2><select onchange="comptaSetMois(this.value)" style="margin-bottom:10px">' + keysU.map((k) => '<option value="' + k + '"' + (k === moisU ? " selected" : "") + ">" + esc(moisLabel(k)) + (k === cur ? " (en cours)" : "") + "</option>").join("") + '</select><div class="two"><div><label>Taux ventes (%)</label><input inputmode="decimal" value="' + rates.vente + '" onchange="urssafSetRate(\'vente\',this.value)"></div><div><label>Taux réparations (%)</label><input inputmode="decimal" value="' + rates.reparation + '" onchange="urssafSetRate(\'reparation\',this.value)"></div></div><div class="m" style="margin-top:10px">CA ventes ' + eur(caVenteU) + " × " + rates.vente + "% = " + eur(urssafVente) + '</div><div class="m">CA réparations ' + eur(caRepU) + " × " + rates.reparation + "% = " + eur(urssafRep) + '</div><div class="t" style="font-size:20px;margin-top:8px">À provisionner : ' + eur(urssafTotal) + "</div></div>";
+  return "<h1>Comptabilité</h1>" + cards + filtres + urssafHtml + '<h2 style="margin-top:14px">Toutes les opérations</h2>' + rows;
+}
 var REP_STATE = { arch: false, statut: "", paie: "", from: "", to: "", sort: "date", desc: true, vue: "cases" };
 function repSet(k, v) {
   REP_STATE[k] = v;
@@ -8522,6 +8598,7 @@ const REP = {
   },
   dashboard: () => dashboardView(),
   depenses: () => depensesPage(),
+  compta: () => comptaPage(),
   agenda: () => agVue(),
   frp: () => frpHtml(),
   liens: () => liensHtml(),
