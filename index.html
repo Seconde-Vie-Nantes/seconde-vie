@@ -10396,6 +10396,13 @@ function setVMois(k) {
   VMOIS = k;
   render();
 }
+function garVenteTexte(v) {
+  if (!v.client_id) return "Pas de garantie (client de passage)";
+  if (!v.archivee) return "Garantie 1 an · démarre à la validation de la vente";
+  const debut = v.date_rdv || v.date_effectue, fin = plus1an(debut);
+  const rest = left(fin);
+  return "Garantie jusqu’au " + fr(fin) + " · " + (rest < 0 ? "Garantie expirée" : jours(rest));
+}
 function ventesBilanHtml() {
   const arch = (S.ventes || []).filter((v) => v.archivee);
   const cur = todayIso().slice(0, 7);
@@ -10405,22 +10412,17 @@ function ventesBilanHtml() {
   const debut = premier < cur ? premier : cur;
   const keys = moisRange(debut, cur).sort().reverse();
   const doMois = arch.filter((v) => moisOf(v) === mois).sort((a, b) => String(b.date_effectue || b.date_rdv).localeCompare(String(a.date_effectue || a.date_rdv)));
-  const total = doMois.reduce((t, v) => t + (+v.prix || 0), 0);
-  const sansPrix = doMois.filter((v) => v.prix == null).length;
+  const bloc = (label, ttc) => '<div class="card"><div class="m">' + label + '</div><div class="t" style="font-size:22px">' + eur(ttc) + "</div></div>";
   const sel = '<select onchange="setVMois(this.value)">' + keys.map((k) => '<option value="' + k + '"' + (k === mois ? " selected" : "") + ">" + esc(moisLabel(k)) + " (" + arch.filter((v) => moisOf(v) === k).length + ")" + (k === cur ? " (en cours)" : "") + "</option>").join("") + "</select>";
-  const cards = doMois.map((v) => `<div class="card" id="vb-${esc(v.id)}"><div class="t">${esc(venteTitre(v))}</div>
-      <div class="m">${esc(v.client_affiche || venteClient(v))}</div>
-      <div class="m">Effectué le ${fr(v.date_effectue || v.date_rdv)}${v.lieu ? " · " + esc(v.lieu) : ""}</div>${garVente(v)}
-      <div class="row" style="margin-top:6px;align-items:center;justify-content:space-between"><span class="chip">${v.prix == null ? "Prix non renseigné" : eur(v.prix)}</span><div style="display:flex;gap:8px"><button class="btn ghost sq" title="Modifier" aria-label="Modifier" onclick="editVente('${v.id}')">${ICON_EDIT}</button><button class="btn ghost sq" title="Supprimer" aria-label="Supprimer" style="color:var(--bad);border-color:var(--bad)" onclick="deleteVente('${v.id}')">${ICON_TRASH}</button></div></div></div>`).join("");
-  const parMois = keys.filter((k) => k !== mois).map((k) => {
-    const l = arch.filter((v) => moisOf(v) === k), t = l.reduce((a, v) => a + (+v.prix || 0), 0);
-    return `<div class="card" style="cursor:pointer" onclick="setVMois('` + k + `')"><div class="row"><div class="t">` + esc(moisLabel(k)) + '</div><span class="chip">' + l.length + " vente" + (l.length > 1 ? "s" : "") + " · " + t + " €</span></div></div>";
-  }).join("");
-  return `<h1>Ventes</h1>${sel}
-    <div class="card" style="margin-top:8px"><div class="t">${esc(moisLabel(mois))}</div>
-      <div class="m">${doMois.length} vente${doMois.length > 1 ? "s" : ""} · Total ${total} €${sansPrix ? " · " + sansPrix + " sans prix" : ""}</div></div>
-    ${cards || '<p class="m">Aucune vente effectuée sur ce mois.</p>'}
-    ${parMois ? "<h2>Mois précédents</h2>" + parMois : ""}`;
+  const rowView = (v) => {
+    const reserve = venteLignes(v).filter((l) => l.appareil_id).map((l) => {
+      const x = (S.stockApp || []).find((s) => s.id === l.appareil_id);
+      return x ? x.nom : "appareil";
+    }).join(", ");
+    return '<div class="card"><div class="row" style="align-items:center"><div><div class="t">' + esc(venteTitre(v)) + '</div><div class="m">' + esc(v.client_affiche || venteClient(v)) + " · Effectué le " + fr(v.date_effectue || v.date_rdv) + (v.lieu ? " · " + esc(v.lieu) : "") + '</div><div class="m">' + esc(garVenteTexte(v)) + (reserve ? " · Réservé : " + esc(reserve) : "") + '</div></div><div style="text-align:right"><div class="t">' + (v.prix == null ? "Prix non renseigné" : eur(v.prix)) + '</div></div><div style="display:flex;align-items:center;gap:10px;margin-left:auto"><button class="btn ghost sq" title="Modifier" aria-label="Modifier" onclick="editVente(\'' + v.id + '\')">' + ICON_EDIT + '</button><button class="btn ghost sq" title="Supprimer" aria-label="Supprimer" style="color:var(--bad);border-color:var(--bad)" onclick="deleteVente(\'' + v.id + '\')">' + ICON_TRASH + "</button></div></div></div>";
+  };
+  const rows = doMois.length ? doMois.map(rowView).join("") : '<p class="m">Aucune vente effectuée sur ce mois.</p>';
+  return `<h1>Ventes</h1><div class="two" style="margin-bottom:10px">` + bloc("Ce mois", arch.filter((v) => moisOf(v) === cur).reduce((t, v) => t + (+v.prix || 0), 0)) + bloc("Total", arch.reduce((t, v) => t + (+v.prix || 0), 0)) + "</div>" + sel + '<h2 style="margin-top:14px">Historique</h2>' + rows;
 }
 async function deleteVente(id) {
   if (!confirm("Supprimer cette vente ?")) return;
