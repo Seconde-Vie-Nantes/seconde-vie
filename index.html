@@ -8502,12 +8502,22 @@ function agFormHtml() {
     '<label>Prestation liée (remplissage auto)</label><select id="agDos" onchange="agPrendreDossier()"><option value="">— Aucune (rendez-vous libre) —</option>' + opts + "</select>" +
     '<label>Titre *</label><input id="agTitre" value="' + esc(f.titre) + '">' +
     '<label>Date *</label><div class="date-wrap"><input id="agDate" type="date" value="' + esc(f.date) + '"><button type="button" class="date-x" title="Effacer" onclick="dateClear(\'agDate\')">×</button></div>' +
-    '<div class="two"><div><label>Début *</label><input id="agDeb" type="time" value="' + esc(f.debut) + '"></div><div><label>Fin *</label><input id="agFin" type="time" value="' + esc(f.fin) + '"></div></div>' +
+    '<div class="two"><div><label>Début *</label><input id="agDeb" type="time" value="' + esc(f.debut) + '" data-prev="' + esc(f.debut) + '" oninput="agDebChange(this.value)"></div><div><label>Fin *</label><input id="agFin" type="time" value="' + esc(f.fin) + '"></div></div>' +
     '<label>Lieu</label><input id="agLieu" value="' + esc(f.lieu) + '">' +
     '<label>Description</label><textarea id="agDesc" rows="4">' + esc(f.desc) + "</textarea>" +
     '<div class="err" id="agErr"></div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" onclick="agEnregistrer()">Enregistrer</button><button class="btn ghost" onclick="agAnnuler()">Annuler</button>' +
     (f.id ? '<button class="btn ghost" style="color:var(--bad);border-color:var(--bad)" onclick="agSupprimer()">Supprimer</button>' : "") + "</div></div>";
+}
+function agDebChange(v) {
+  const deb = $("agDeb"), fin = $("agFin");
+  if (!deb || !fin) return;
+  const prev = deb.getAttribute("data-prev");
+  if (prev && fin.value && v && agMinDe(v) !== agMinDe(prev)) {
+    const delta = agMinDe(v) - agMinDe(prev);
+    fin.value = agHmDe(agMinDe(fin.value) + delta);
+  }
+  deb.setAttribute("data-prev", v);
 }
 function agPrendreDossier() {
   const d = (S.dossiers || []).find((x) => x.id === $("agDos").value);
