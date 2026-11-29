@@ -570,6 +570,13 @@ body:not(.rep-nav).lg .app{margin-left:auto !important;margin-right:auto !import
 .ag-now{position:absolute;left:0;right:0;border-top:2px solid #ea4335;z-index:5;pointer-events:none}
 .ag-now::before{content:"";position:absolute;left:-5px;top:-4px;width:9px;height:9px;border-radius:50%;background:#ea4335}
 .ag-form{margin:8px 0 12px}
+.disp-grille{display:grid;grid-template-columns:40px repeat(7,minmax(0,1fr));gap:2px;margin-top:10px;user-select:none;-webkit-user-select:none}
+.disp-hd{font-size:10px;font-weight:600;text-align:center;padding:4px 2px;color:#70757a}
+.disp-hd.ag-auj{color:#1a73e8}
+.disp-lbl{font-size:10px;color:#70757a;text-align:right;padding-right:4px;align-self:center}
+.disp-cell{min-height:26px;border-radius:5px;background:#eceeec;cursor:pointer;touch-action:none}
+.disp-cell.on{background:var(--ok)}
+.disp-overlay{position:absolute;left:1px;right:1px;background:rgba(34,112,63,.28);border-radius:3px;pointer-events:none;z-index:1}
 .ag-statbar .btn,.ag-form .btn{width:auto;margin-top:0;padding:10px 16px}
 .sg-lbl{display:flex;align-items:center;gap:10px;margin:12px 0 0;font-size:14px;font-weight:500;cursor:pointer}
 .sg-case{width:18px;height:18px;min-width:18px;margin:0;padding:0;flex:0 0 18px;border-radius:4px;accent-color:var(--brand);cursor:pointer}
@@ -6453,7 +6460,8 @@ async function loadAll() {
     ventes: SB.from("ventes").select("*"),
     prets: SB.from("prets").select("*"),
     sav: SB.from("sav").select("*").order("created_at", { ascending: false }),
-    avoirs: SB.from("avoirs").select("*").order("date", { ascending: false })
+    avoirs: SB.from("avoirs").select("*").order("date", { ascending: false }),
+    disposClient: SB.from("dispos_client").select("*")
   };
   if (repOnly) {
     tasks.stock = SB.from("stock").select("*").order("sku");
@@ -6504,6 +6512,7 @@ async function loadAll() {
   if (out.sav.error) toast("SAV : " + msgErr(out.sav.error));
   else S.sav = out.sav.data || [];
   S.avoirs = out.avoirs.error ? [] : out.avoirs.data || [];
+  S.disposClient = out.disposClient.error ? [] : out.disposClient.data || [];
   if (repOnly) {
     if (out.depenses.error) {
       S.depenses = [];
@@ -8428,6 +8437,13 @@ function agSemaineHtml() {
     entetes += '<div class="ag-hd' + (iso === auj ? " ag-auj" : "") + '">' + noms[i] + " " + d.getDate() + "</div>";
     journee += '<div class="ag-toute-c">' + agEvtsJour(iso).filter((e) => e.toute).map((e) => agPastille(e)).join("") + "</div>";
     let blocs = "";
+    const dossierSel0 = AG.form && AG.form.dossier;
+    if (dossierSel0) {
+      (S.disposClient || []).filter((x) => x.dossier_id === dossierSel0 && x.date === iso).forEach((x) => {
+        const s = Math.max(AG_H0 * 60, agMinDe(String(x.heure_debut).slice(0, 5))), f = Math.min(AG_H1 * 60, agMinDe(String(x.heure_fin).slice(0, 5)));
+        if (f > s) blocs += '<div class="disp-overlay" style="top:' + (s - AG_H0 * 60) / 60 * AG_PAS + "px;height:" + (f - s) / 60 * AG_PAS + 'px" title="Disponibilité indiquée par le client"></div>';
+      });
+    }
     agBlocsJour(iso).forEach((b) => {
       const top = (b.s - AG_H0 * 60) / 60 * AG_PAS, haut = Math.max(18, (b.f - b.s) / 60 * AG_PAS - 2);
       blocs += '<div class="ag-blk ' + (b.e.modif ? "ag-rep" : "ag-ext") + '" title="' + esc(b.e.titre) + '" style="top:' + top + "px;height:" + haut + "px;left:" + b.c * 100 / b.n + "%;width:" + 100 / b.n + '%" onclick="event.stopPropagation();agEditer(' + b.e.k + ')">' + agHm(b.e.debut) + " " + esc(b.e.titre) + "</div>";
@@ -8490,6 +8506,102 @@ function agFermerLecture() {
   render();
 }
 
+/* ===== Disponibilités du client : grille à cliquer/glisser, même format que l'agenda (table dispos_client) ===== */
+var DISP_SEM = {};
+var DISP_DRAG = null;
+function dispSemaine(dossierId) {
+  if (!DISP_SEM[dossierId]) {
+    const d = /* @__PURE__ */ new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+    DISP_SEM[dossierId] = agIso(d);
+  }
+  return DISP_SEM[dossierId];
+}
+function dispSemaineNav(dossierId, delta) {
+  const base = new Date(dispSemaine(dossierId) + "T00:00");
+  base.setDate(base.getDate() + delta * 7);
+  DISP_SEM[dossierId] = agIso(base);
+  render();
+}
+function dispHas(dossierId, iso, h) {
+  return (S.disposClient || []).some((x) => x.dossier_id === dossierId && x.date === iso && +String(x.heure_debut).slice(0, 2) === h);
+}
+function dispCellEl(iso, h) {
+  return document.querySelector('.disp-cell[data-iso="' + iso + '"][data-h="' + h + '"]');
+}
+function dispStart(ev, dossierId, clientId, iso, h) {
+  ev.preventDefault();
+  const mode = !dispHas(dossierId, iso, h);
+  DISP_DRAG = { dossierId, clientId, mode, pending: /* @__PURE__ */ new Map() };
+  dispToggleCell(iso, h, mode);
+}
+function dispOver(iso, h) {
+  if (!DISP_DRAG) return;
+  dispToggleCell(iso, h, DISP_DRAG.mode);
+}
+function dispToggleCell(iso, h, mode) {
+  DISP_DRAG.pending.set(iso + "|" + h, { iso, h, mode });
+  const el = dispCellEl(iso, h);
+  if (el) el.classList.toggle("on", mode);
+}
+document.addEventListener("pointerup", async () => {
+  if (!DISP_DRAG) return;
+  const { dossierId, clientId, pending } = DISP_DRAG;
+  DISP_DRAG = null;
+  const changes = [...pending.values()];
+  if (!changes.length) return;
+  const toAdd = changes.filter((c) => c.mode && !dispHas(dossierId, c.iso, c.h));
+  const toRemove = changes.filter((c) => !c.mode && dispHas(dossierId, c.iso, c.h));
+  if (toAdd.length) {
+    const rows = toAdd.map((c) => ({ client_id: clientId, dossier_id: dossierId, date: c.iso, heure_debut: String(c.h).padStart(2, "0") + ":00", heure_fin: String(c.h + 1).padStart(2, "0") + ":00" }));
+    const ins = await SB.from("dispos_client").insert(rows).select("*");
+    if (!ins.error) {
+      const dejaLa = new Set((S.disposClient || []).map((x) => x.id));
+      S.disposClient = (S.disposClient || []).concat((ins.data || []).filter((r) => !dejaLa.has(r.id)));
+    } else toast(msgErr(ins.error));
+  }
+  for (const c of toRemove) {
+    const row = (S.disposClient || []).find((x) => x.dossier_id === dossierId && x.date === c.iso && +String(x.heure_debut).slice(0, 2) === c.h);
+    if (row) {
+      await SB.from("dispos_client").delete().eq("id", row.id);
+      S.disposClient = (S.disposClient || []).filter((x) => x.id !== row.id);
+    }
+  }
+  render();
+});
+function dispGrilleHtml(dossierId, clientId) {
+  const debutIso = dispSemaine(dossierId);
+  const debut = new Date(debutIso + "T00:00");
+  const noms = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+  const auj = agIso(/* @__PURE__ */ new Date());
+  const cols = [];
+  let head = "<div></div>";
+  for (let i = 0; i < 7; i++) {
+    const d = agAjoute(debut, i), iso = agIso(d);
+    head += '<div class="disp-hd' + (iso === auj ? " ag-auj" : "") + '">' + noms[i] + " " + d.getDate() + "</div>";
+    cols.push(iso);
+  }
+  let body = head;
+  for (let H = AG_H0; H < AG_H1; H++) {
+    body += '<div class="disp-lbl">' + String(H).padStart(2, "0") + "h</div>";
+    cols.forEach((iso) => {
+      const on = dispHas(dossierId, iso, H);
+      body += '<div class="disp-cell' + (on ? " on" : "") + '" data-iso="' + iso + '" data-h="' + H + '" onpointerdown="dispStart(event,\'' + dossierId + "','" + clientId + "','" + iso + "'," + H + ')" onpointerenter="dispOver(\'' + iso + "'," + H + ')"></div>';
+    });
+  }
+  const titreSemaine = debut.toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+  return '<div class="row" style="align-items:center;justify-content:space-between;margin-top:10px"><button class="btn ghost small" onclick="dispSemaineNav(\'' + dossierId + "',-1)\">‹ Préc.</button><div class=\"m\">Semaine du " + esc(titreSemaine) + '</div><button class="btn ghost small" onclick="dispSemaineNav(\'' + dossierId + "',1)\">Suiv. ›</button></div><div class=\"disp-grille\">" + body + '</div><p class="m" style="margin-top:6px">Touche ou glisse sur les cases pour indiquer les heures où tu es disponible.</p>';
+}
+function cliDossiersAttenteRdv(me) {
+  return (S.dossiers || []).filter((d) => d.client_id === me.id && d.statut !== "Remis" && !d.date_recup);
+}
+function cliDisposHtml(me) {
+  const ds = cliDossiersAttenteRdv(me);
+  if (!ds.length) return "";
+  return '<h2 data-page="Mes disponibilités">Mes disponibilités</h2>' + ds.map((d) => '<div class="card"><div class="t">' + esc(d.appareil || "Réparation") + "</div>" + (d.panne ? '<div class="m">' + esc(d.panne) + "</div>" : "") + dispGrilleHtml(d.id, me.id) + "</div>").join("");
+}
+
 /* Formulaire du rendez-vous de réparation, rempli à partir de la prestation choisie */
 function agFormHtml() {
   const f = AG.form;
@@ -8519,9 +8631,17 @@ function agDebChange(v) {
   }
   deb.setAttribute("data-prev", v);
 }
+function agGrilleRafraichir() {
+  if (AG.form) AG.form.dossier = $("agDos") ? $("agDos").value : "";
+  const g = $("agGrille");
+  if (g) g.innerHTML = agGrilleHtml();
+}
 function agPrendreDossier() {
   const d = (S.dossiers || []).find((x) => x.id === $("agDos").value);
-  if (!d) return;
+  if (!d) {
+    agGrilleRafraichir();
+    return;
+  }
   const c = d.clients || (S.clients || []).find((x) => x.id === d.client_id) || null;
   const nomCli = c ? fullName(c) : "";
   $("agTitre").value = [nomCli, d.appareil, d.panne].filter(Boolean).join(" · ");
@@ -8537,6 +8657,15 @@ function agPrendreDossier() {
     d.duree ? "Durée : " + d.duree : "",
     d.notes ? "Notes : " + d.notes : ""
   ].filter(Boolean).join("\n");
+  if (AG.form) {
+    AG.form.dossier = d.id;
+    AG.form.titre = $("agTitre").value;
+    AG.form.date = $("agDate").value;
+    AG.form.debut = $("agDeb").value;
+    AG.form.fin = $("agFin").value;
+    AG.form.desc = $("agDesc").value;
+  }
+  agGrilleRafraichir();
 }
 async function agEnregistrer() {
   const err = $("agErr");
@@ -8567,10 +8696,15 @@ async function agEnregistrer() {
     extendedProperties: { private: { source: "seconde-vie", dossierId: $("agDos").value } }
   };
   const id = AG.form && AG.form.id;
+  const dossierId = $("agDos").value;
   try {
     const cal = await agCalRep();
     const chemin = "/calendars/" + encodeURIComponent(cal) + "/events" + (id ? "/" + encodeURIComponent(id) : "");
     await agApi(chemin, { method: id ? "PATCH" : "POST", body: corps });
+    if (dossierId && (S.disposClient || []).some((x) => x.dossier_id === dossierId)) {
+      await SB.from("dispos_client").delete().eq("dossier_id", dossierId);
+      S.disposClient = (S.disposClient || []).filter((x) => x.dossier_id !== dossierId);
+    }
     AG.form = null;
     render();
     agRafraichir(true);
@@ -15593,6 +15727,7 @@ function cliView() {
   <h2 data-page="Mes informations">Mes informations</h2>${info}
   <h2 data-page="Mes appareils">Mes appareils</h2>${cliDevHtml(me)}
   <h2 data-page="Mes réparations">Mes réparations</h2>${cliRepHtml(me)}
+  ${cliDisposHtml(me)}
   <h2 data-page="Mes achats">Mes achats</h2>${cliVentesHtml(me)}
   `;
 }
@@ -15720,6 +15855,7 @@ function clDeskView(me) {
         ${nbAppareils ? '<div class="cl-tiles">' + (CL_DEV_MORE ? devs : devs.slice(0, 2)).map(devTuile).join("") + "</div>" : '<p class="cl-muted">Aucun appareil.</p>'}
         ${nbAppareils > 2 ? '<a href="#" class="cl-link" onclick="return clDevMore()">' + (CL_DEV_MORE ? "− Voir moins" : "+ Voir plus") + "</a>" : ""}
       </section>
+      ${cliDossiersAttenteRdv(me).length ? '<section class="cl-rep cl-rep-wide">' + cliDisposHtml(me) + "</section>" : ""}
     </main>
   </div>`;
 }
@@ -15828,11 +15964,12 @@ function demoSeed() {
     stock: [],
     stockApp: [],
     catalogue: [],
-    inv: []
+    inv: [],
+    disposClient: []
   };
 }
 function makeDemoSB() {
-  const KEY = { pieces_dossier: "pieces", stock_appareils: "stockApp", invitations: "inv", appareils_base: "appBase" };
+  const KEY = { pieces_dossier: "pieces", stock_appareils: "stockApp", invitations: "inv", appareils_base: "appBase", dispos_client: "disposClient" };
   const clone = (x) => JSON.parse(JSON.stringify(x));
   let seq = 0;
   const store = (t) => {
