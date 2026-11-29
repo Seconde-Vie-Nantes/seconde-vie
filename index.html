@@ -9862,7 +9862,7 @@ function plus1an(dateStr) {
 function garVente(v) {
   if (!v.client_id) return '<div class="m" style="margin-top:6px">Pas de garantie (client de passage)</div>';
   if (!v.archivee) return '<div class="m" style="margin-top:6px">Garantie 1 an · démarre à la validation de la vente</div>';
-  const debut = v.date_effectue || v.date_rdv, fin = plus1an(debut);
+  const debut = v.date_rdv || v.date_effectue, fin = plus1an(debut);
   const start = /* @__PURE__ */ new Date(debut + "T00:00"), end = /* @__PURE__ */ new Date(fin + "T00:00"), today = /* @__PURE__ */ new Date();
   today.setHours(0, 0, 0, 0);
   const pct = Math.min(100, Math.max(0, (today - start) / (end - start) * 100));
