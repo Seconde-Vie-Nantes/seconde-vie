@@ -6904,6 +6904,10 @@ function render() {
     }
     if (VIEW === "newvente" || VENTE_OPEN && VIEW === "dossiers" && !DOSSIER) attachPlaces();
     if (CLI_VENTE && VIEW === "clients" && !DOSSIER) attachPlaces();
+    if (VNOUV_OPEN && VIEW === "ventes") {
+      mpDraw("v");
+      attachPlaces();
+    }
     if (DOSSIER) paintDetail();
     if (VIEW === "dashboard" && !DOSSIER) {
       fitDashVals();
@@ -9581,6 +9585,23 @@ function infosManquantes(d) {
   return !(d.panne || "").trim() || d.prix == null || !d.duree || d.statut === "Remis" && !d.echeance;
 }
 var VENTE_OPEN = false, VT_SEL = null, VENTE_EDIT = null, VT_COMPAT = false;
+var VNOUV_OPEN = false;
+function vNouvToggle() {
+  VNOUV_OPEN = !VNOUV_OPEN;
+  if (VNOUV_OPEN) {
+    VENTE_EDIT = null;
+    VENTE_LIGNES = [];
+    VTYPE = "appareil";
+    VT_COMPAT = false;
+    VT_SEL = null;
+    MP.v = [];
+    PKS.v = { app: "", cat: "" };
+  }
+  render();
+}
+function venteEntete() {
+  return '<h2 style="margin:0;' + (VNOUV_OPEN ? "margin-bottom:10px;" : "") + '"><button type="button" class="dep-tog" aria-expanded="' + (VNOUV_OPEN ? "true" : "false") + '" onclick="vNouvToggle()" style="background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px">Nouvelle vente <span aria-hidden="true" style="color:var(--mut)">' + (VNOUV_OPEN ? "▴" : "▾") + "</span></button></h2>";
+}
 const COMPAT_PRE = "Compatible : ";
 function venteClient(v) {
   if (v.client_id) {
@@ -10307,6 +10328,7 @@ async function saveVente() {
     }
   }
   VENTE_OPEN = false;
+  VNOUV_OPEN = false;
   VENTE_EDIT = null;
   VENTE_LIGNES = [];
   VTYPE = "appareil";
@@ -10422,7 +10444,7 @@ function ventesBilanHtml() {
     return '<div class="card"><div class="row" style="align-items:center"><div><div class="t">' + esc(venteTitre(v)) + '</div><div class="m">' + esc(v.client_affiche || venteClient(v)) + " · Effectué le " + fr(v.date_effectue || v.date_rdv) + (v.lieu ? " · " + esc(v.lieu) : "") + '</div><div class="m">' + esc(garVenteTexte(v)) + (reserve ? " · Réservé : " + esc(reserve) : "") + '</div></div><div style="text-align:right"><div class="t">' + (v.prix == null ? "Prix non renseigné" : eur(v.prix)) + '</div></div><div style="display:flex;align-items:center;gap:10px;margin-left:auto"><button class="btn ghost sq" title="Modifier" aria-label="Modifier" onclick="editVente(\'' + v.id + '\')">' + ICON_EDIT + '</button><button class="btn ghost sq" title="Supprimer" aria-label="Supprimer" style="color:var(--bad);border-color:var(--bad)" onclick="deleteVente(\'' + v.id + '\')">' + ICON_TRASH + "</button></div></div></div>";
   };
   const rows = doMois.length ? doMois.map(rowView).join("") : '<p class="m">Aucune vente effectuée sur ce mois.</p>';
-  return `<h1>Ventes</h1><div class="two" style="margin-bottom:10px">` + bloc("Ce mois", arch.filter((v) => moisOf(v) === cur).reduce((t, v) => t + (+v.prix || 0), 0)) + bloc("Total", arch.reduce((t, v) => t + (+v.prix || 0), 0)) + "</div>" + sel + '<h2 style="margin-top:14px">Historique</h2>' + rows;
+  return `<h1>Ventes</h1><div class="two" style="margin-bottom:10px">` + bloc("Ce mois", arch.filter((v) => moisOf(v) === cur).reduce((t, v) => t + (+v.prix || 0), 0)) + bloc("Total", arch.reduce((t, v) => t + (+v.prix || 0), 0)) + '</div><div class="card">' + venteEntete() + "</div>" + (VNOUV_OPEN ? ventesFormHtml(null) : "") + sel + '<h2 style="margin-top:14px">Historique</h2>' + rows;
 }
 async function deleteVente(id) {
   if (!confirm("Supprimer cette vente ?")) return;
