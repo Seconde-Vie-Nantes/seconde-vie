@@ -11422,6 +11422,7 @@ function cliNum(id) {
 }
 function cliLignesHtml() {
   return VENTE_LIGNES.map((l, i) => {
+    if (l.piece_sku) return '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div style="display:flex;align-items:center;gap:10px"><div style="flex:none;width:40px;height:40px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center">' + ICON_IMG + '</div><div style="min-width:0;flex:1"><div style="font-size:18px;font-weight:600;line-height:1.25">Pièce · ' + esc(l.piece_nom) + (l.quantite > 1 ? " × " + l.quantite : "") + '</div><div class="m">Réservée du stock</div></div><button type="button" style="border:0;background:none;cursor:pointer;font-weight:700;font-size:20px;margin:0 2px" aria-label="Supprimer de la vente" title="Supprimer de la vente" onclick="cliLigneDel(' + i + ')">×</button></div></div>';
     const img = venteImage({ lignes: [l] });
     const titre = [l.modele || l.appareil, l.couleur, l.sn ? "SN " + l.sn : null].filter(Boolean).join(" · ");
     const edit = CLI_LIGNE_EDIT === i ? '<div style="display:grid;gap:6px;margin-top:8px"><input id="lnM" value="' + esc(l.modele || "") + '" placeholder="Nom de l’appareil"><input id="lnC" value="' + esc(l.couleur || "") + '" placeholder="Couleur"><input id="lnS" value="' + esc(l.sn || "") + '" placeholder="Numéro de série"><div class="row" style="gap:8px"><button type="button" class="chip ok" style="width:auto" onclick="cliLigneSauver(' + i + ')">Enregistrer</button><button type="button" class="chip" style="width:auto" onclick="cliLigneEditer(' + i + ')">Annuler</button></div></div>' : "";
@@ -11602,12 +11603,18 @@ function cliVenteFormHtml(ed) {
       <div id="vLignes">${cliLignesHtml()}</div>
       <button type="button" id="vPlus" class="btn ghost" title="Ajouter un modèle" aria-label="Ajouter un modèle" onclick="vPlusToggle()" style="width:34px;height:34px;padding:0;margin:6px 0 0;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center">+</button>
       <div id="vPicker" style="display:none;margin-top:8px">
+        <label>Type d’article</label><select id="vArtType" onchange="vArtTypeChange(this.value)"><option value="appareil"${VTYPE === "appareil" ? " selected" : ""}>Appareil</option><option value="piece"${VTYPE === "piece" ? " selected" : ""}>Pièce</option></select>
+        <div id="vApBox" style="display:${VTYPE === "piece" ? "none" : "block"}">
         <label>Type / marque / modèle</label><div id="mp-v"></div>
         <div id="vCouleurRow" style="display:none"><label>Couleur</label><input id="vCouleur" list="vCouleurDl" placeholder="Ex. Bleu" autocomplete="off" oninput="vAutoDev()"><datalist id="vCouleurDl"></datalist></div>
         <label>Appareil du stock</label>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select id="vAppId" style="flex:1;min-width:160px" onchange="cliStockChange()">${vStockOpts()}</select><button type="button" id="vStockAdd" class="chip" style="display:none;white-space:nowrap;width:auto" onclick="vStockAjout()">+ Ajouter au stock (1)</button><button type="button" id="vAchatBtn" class="chip" aria-pressed="false" title="À commander" aria-label="À commander" onclick="vAchatToggle()" style="width:auto;padding:6px 10px">${ICON_TRUCK}</button></div>
         <label>Quantité</label><input id="vQte" inputmode="numeric" oninput="numOnly(this)" value="1">
-        <button type="button" class="chip ok" onclick="vAddLigne()" style="width:auto">+ Ajouter ce modèle à la vente</button>
+        <button type="button" class="chip ok" onclick="vAddLigne()" style="width:auto">+ Ajouter ce modèle à la vente</button></div>
+        <div id="vPieceBox" style="display:${VTYPE === "piece" ? "block" : "none"}">
+        <label>Pièce (du stock)</label><select id="vPieceSku">${vPieceOpts()}</select>
+        <label>Quantité de cette pièce</label><input id="vPieceQte" inputmode="numeric" oninput="numOnly(this)" value="1">
+        <button type="button" class="chip ok" onclick="vAddLignePiece()" style="width:auto">+ Ajouter cette pièce à la vente</button></div>
       </div>
       <div class="t" style="margin-top:14px">Paiement</div>
       <div class="two"><div><label>Prix (€) *</label><input id="vPrix" inputmode="decimal" placeholder="obligatoire" oninput="numOnly(this);cliVenteTotaux()" value="${val(basePrix)}"></div>
