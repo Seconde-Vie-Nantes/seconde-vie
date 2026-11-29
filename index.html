@@ -10341,7 +10341,7 @@ async function acheterReserver(id, idx) {
 async function rdvFait(id) {
   const v = (S.ventes || []).find((x) => x.id === id);
   if (!v) return;
-  const { error } = await SB.from("ventes").update({ archivee: true, date_effectue: todayIso(), client_affiche: venteClient(v) }).eq("id", id);
+  const { error } = await SB.from("ventes").update({ archivee: true, date_effectue: v.date_rdv || todayIso(), client_affiche: venteClient(v) }).eq("id", id);
   if (error) {
     toast(msgErr(error));
     return;
