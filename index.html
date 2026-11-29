@@ -30,6 +30,7 @@ label{display:block;font-size:13px;font-weight:600;margin:8px 0 3px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .btn{width:100%;border:0;background:var(--brand);color:#fff;font-family:inherit;font-weight:600;font-size:15px;padding:12px;border-radius:12px;margin-top:8px;cursor:pointer}
+.btn:disabled{background:var(--line);color:#8a948e;cursor:default}
 .btn.small{width:auto;padding:7px 12px;margin:0;font-size:13px}
 .err{color:var(--bad);font-size:13px;min-height:18px;margin:6px 0}
 .hide{display:none!important}
@@ -8534,63 +8535,97 @@ function dispSemaineNav(dossierId, delta) {
   DISP_SEM[dossierId] = agIso(base);
   render();
 }
+var DISP_PEND = {};
 function dispHas(dossierId, iso, min) {
   return (S.disposClient || []).some((x) => x.dossier_id === dossierId && x.date === iso && agMinDe(String(x.heure_debut).slice(0, 5)) === min);
+}
+function dispPend(dossierId) {
+  if (!DISP_PEND[dossierId]) DISP_PEND[dossierId] = /* @__PURE__ */ new Map();
+  return DISP_PEND[dossierId];
+}
+function dispEnAttente(dossierId) {
+  const p = DISP_PEND[dossierId];
+  return p ? p.size : 0;
+}
+function dispEtat(dossierId, iso, min) {
+  const p = DISP_PEND[dossierId], cle = iso + "|" + min;
+  if (p && p.has(cle)) return p.get(cle).mode;
+  return dispHas(dossierId, iso, min);
 }
 function dispCellEl(iso, min) {
   return document.querySelector('.disp-cell[data-iso="' + iso + '"][data-min="' + min + '"]');
 }
+function dispSaveBtnRafraichir(dossierId) {
+  const btn = document.getElementById("disp-save-" + dossierId);
+  if (!btn) return;
+  const n = dispEnAttente(dossierId);
+  btn.disabled = !n;
+  btn.textContent = n ? "Enregistrer mes disponibilités (" + n + ")" : "Enregistrer mes disponibilités";
+}
 function dispStart(ev, dossierId, clientId, iso, min) {
   ev.preventDefault();
-  const mode = !dispHas(dossierId, iso, min);
-  DISP_DRAG = { dossierId, clientId, mode, pending: /* @__PURE__ */ new Map() };
-  dispToggleCell(iso, min, mode);
+  const mode = !dispEtat(dossierId, iso, min);
+  DISP_DRAG = { dossierId, clientId, mode, last: null };
+  dispToggleCell(dossierId, iso, min, mode);
 }
-function dispOver(iso, min) {
-  if (!DISP_DRAG) return;
-  dispToggleCell(iso, min, DISP_DRAG.mode);
+function dispOver(dossierId, iso, min) {
+  if (!DISP_DRAG || DISP_DRAG.dossierId !== dossierId) return;
+  dispToggleCell(dossierId, iso, min, DISP_DRAG.mode);
 }
-function dispToggleCell(iso, min, mode) {
+function dispToggleCell(dossierId, iso, min, mode) {
   const cle = iso + "|" + min;
-  if (DISP_DRAG.last === cle) return;
-  DISP_DRAG.last = cle;
-  DISP_DRAG.pending.set(cle, { iso, min, mode });
+  if (DISP_DRAG && DISP_DRAG.last === cle) return;
+  if (DISP_DRAG) DISP_DRAG.last = cle;
+  const pend = dispPend(dossierId);
+  if (mode === dispHas(dossierId, iso, min)) pend.delete(cle);
+  else pend.set(cle, { iso, min, mode });
   const el = dispCellEl(iso, min);
   if (el) el.classList.toggle("on", mode);
+  dispSaveBtnRafraichir(dossierId);
 }
 document.addEventListener("pointermove", (ev) => {
   if (!DISP_DRAG) return;
   const el = document.elementFromPoint(ev.clientX, ev.clientY);
   const cell = el && el.closest(".disp-cell");
-  if (!cell) return;
+  if (!cell || cell.getAttribute("data-dossier") !== DISP_DRAG.dossierId) return;
   const iso = cell.getAttribute("data-iso"), min = +cell.getAttribute("data-min");
-  dispToggleCell(iso, min, DISP_DRAG.mode);
+  dispToggleCell(DISP_DRAG.dossierId, iso, min, DISP_DRAG.mode);
 }, true);
-document.addEventListener("pointerup", async () => {
-  if (!DISP_DRAG) return;
-  const { dossierId, clientId, pending } = DISP_DRAG;
+document.addEventListener("pointerup", () => {
   DISP_DRAG = null;
-  const changes = [...pending.values()];
-  if (!changes.length) return;
-  const toAdd = changes.filter((c) => c.mode && !dispHas(dossierId, c.iso, c.min));
-  const toRemove = changes.filter((c) => !c.mode && dispHas(dossierId, c.iso, c.min));
+});
+async function dispEnregistrer(dossierId, clientId) {
+  const pend = DISP_PEND[dossierId];
+  if (!pend || !pend.size) return;
+  const changes = [...pend.values()];
+  const toAdd = changes.filter((c) => c.mode);
+  const toRemove = changes.filter((c) => !c.mode);
   if (toAdd.length) {
     const rows = toAdd.map((c) => ({ client_id: clientId, dossier_id: dossierId, date: c.iso, heure_debut: agHmDe(c.min), heure_fin: agHmDe(c.min + 30) }));
     const ins = await SB.from("dispos_client").insert(rows).select("*");
     if (!ins.error) {
       const dejaLa = new Set((S.disposClient || []).map((x) => x.id));
       S.disposClient = (S.disposClient || []).concat((ins.data || []).filter((r) => !dejaLa.has(r.id)));
-    } else toast(msgErr(ins.error));
+    } else {
+      toast(msgErr(ins.error));
+      return;
+    }
   }
   for (const c of toRemove) {
     const row = (S.disposClient || []).find((x) => x.dossier_id === dossierId && x.date === c.iso && agMinDe(String(x.heure_debut).slice(0, 5)) === c.min);
     if (row) {
-      await SB.from("dispos_client").delete().eq("id", row.id);
+      const { error } = await SB.from("dispos_client").delete().eq("id", row.id);
+      if (error) {
+        toast(msgErr(error));
+        return;
+      }
       S.disposClient = (S.disposClient || []).filter((x) => x.id !== row.id);
     }
   }
+  DISP_PEND[dossierId] = /* @__PURE__ */ new Map();
+  toast("Disponibilités enregistrées");
   render();
-});
+}
 function dispGrilleHtml(dossierId, clientId) {
   const debutIso = dispSemaine(dossierId);
   const debut = new Date(debutIso + "T00:00");
@@ -8608,12 +8643,13 @@ function dispGrilleHtml(dossierId, clientId) {
     const lbl = min % 60 === 0 ? String(Math.floor(min / 60)).padStart(2, "0") + "h" : "";
     body += '<div class="disp-lbl">' + lbl + "</div>";
     cols.forEach((iso) => {
-      const on = dispHas(dossierId, iso, min);
-      body += '<div class="disp-cell' + (on ? " on" : "") + '" data-iso="' + iso + '" data-min="' + min + '" onpointerdown="dispStart(event,\'' + dossierId + "','" + clientId + "','" + iso + "'," + min + ')" onpointerenter="dispOver(\'' + iso + "'," + min + ')"></div>';
+      const on = dispEtat(dossierId, iso, min);
+      body += '<div class="disp-cell' + (on ? " on" : "") + '" data-iso="' + iso + '" data-min="' + min + '" data-dossier="' + dossierId + '" onpointerdown="dispStart(event,\'' + dossierId + "','" + clientId + "','" + iso + "'," + min + ')" onpointerenter="dispOver(\'' + dossierId + "','" + iso + "'," + min + ')"></div>';
     });
   }
   const titreSemaine = debut.toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
-  return '<div class="row" style="align-items:center;justify-content:space-between;margin-top:10px"><button class="btn ghost small" onclick="dispSemaineNav(\'' + dossierId + "',-1)\">‹ Préc.</button><div class=\"m\">Semaine du " + esc(titreSemaine) + '</div><button class="btn ghost small" onclick="dispSemaineNav(\'' + dossierId + "',1)\">Suiv. ›</button></div><div class=\"disp-grille\">" + body + '</div><p class="m" style="margin-top:6px">Touche ou glisse sur les cases pour indiquer tes disponibilités, par tranches de 30 minutes.</p>';
+  const nPend = dispEnAttente(dossierId);
+  return '<div class="row" style="align-items:center;justify-content:space-between;margin-top:10px"><button class="btn ghost small" onclick="dispSemaineNav(\'' + dossierId + "',-1)\">‹ Préc.</button><div class=\"m\">Semaine du " + esc(titreSemaine) + '</div><button class="btn ghost small" onclick="dispSemaineNav(\'' + dossierId + "',1)\">Suiv. ›</button></div><div class=\"disp-grille\">" + body + '</div><p class="m" style="margin-top:6px">Touche ou glisse sur les cases pour indiquer tes disponibilités, par tranches de 30 minutes.</p><button type="button" id="disp-save-' + dossierId + '" class="btn" style="margin-top:8px" ' + (nPend ? "" : "disabled") + ' onclick="dispEnregistrer(\'' + dossierId + "','" + clientId + '\')">' + (nPend ? "Enregistrer mes disponibilités (" + nPend + ")" : "Enregistrer mes disponibilités") + "</button>";
 }
 function cliDossiersAttenteRdv(me) {
   return (S.dossiers || []).filter((d) => d.client_id === me.id && d.statut !== "Remis" && !d.date_recup);
