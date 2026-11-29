@@ -8660,10 +8660,11 @@ const REP = {
     <div id="stkL">${stkHtml(STK_Q)}</div>
     ${S.stock.some((s) => /Puce/.test(s.nom)) ? "" : '<button class="btn ghost" onclick="seedPuces()">Ajouter les puces Switch au stock</button>'}`;
     const appTab = `
-    <input id="aQ" placeholder="Rechercher un appareil" value="${esc(APP_Q)}" oninput="APP_Q=this.value;$('aL').innerHTML=appStkHtml()">
-    ${appControls()}
-    <div id="aL" style="margin-top:8px">${appStkHtml()}</div>
-    ${DEV_EDIT ? "" : `<details style="margin-top:10px"><summary class="btn ghost small" style="display:inline-block;list-style:none;cursor:pointer">+ Ajouter un appareil à vendre</summary><div class="card" style="margin-top:8px">
+    <div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap;margin-top:4px">
+      <button class="btn sq" id="appAddB" title="${APP_ADD ? "Fermer le formulaire" : "Ajouter un appareil"}" aria-label="${APP_ADD ? "Fermer le formulaire" : "Ajouter un appareil"}" onclick="appAddToggle()"${DEV_EDIT ? " disabled" : ""}><span class="ic${APP_ADD ? " minus" : ""}"></span></button>
+      <input id="aQ" placeholder="Rechercher un appareil" value="${esc(APP_Q)}" oninput="APP_Q=this.value;$('aL').innerHTML=appStkHtml()" style="flex:1;min-width:0;margin:0">
+    </div>
+    <div id="appAdd" class="card${APP_ADD && !DEV_EDIT ? "" : " hide"}">
       <label>Type / marque / modèle</label><div id="mp-a"></div>
       <label>Modèle exact (si absent de la liste)</label><input id="aExact" placeholder="Ex. PS5 Slim Blanc" oninput="aExactChange(this.value)">
       <div id="aCouleurBox" style="display:none"><label>Couleur</label><select id="aCouleur"></select></div>
@@ -8671,7 +8672,9 @@ const REP = {
       <label>Grade</label><select id="aGrade"><option value="">- Aucun -</option><option>A</option><option>B</option><option>C</option><option>HS</option></select>
       <button class="btn" onclick="addAppareil()">Ajouter au stock</button>
       <div class="err" id="aErr"></div>
-    </div></details>`}`;
+    </div>
+    ${appControls()}
+    <div id="aL" style="margin-top:8px">${appStkHtml()}</div>`;
     return `<h1>Stock</h1>` + tabs + (STOCK_TAB === "appareils" ? appTab : piecesTab);
   }
 };
@@ -10016,7 +10019,18 @@ function vCompatChange(on) {
   mpDraw("v");
 }
 var DEV_SEL = null;
-var APP_Q = "", DEV_EDIT = null;
+var APP_Q = "", DEV_EDIT = null, APP_ADD = false;
+function appAddToggle() {
+  APP_ADD = !APP_ADD;
+  const b = $("appAddB");
+  if (b) {
+    b.querySelector(".ic").classList.toggle("minus", APP_ADD);
+    b.title = APP_ADD ? "Fermer le formulaire" : "Ajouter un appareil";
+    b.setAttribute("aria-label", b.title);
+  }
+  const box = $("appAdd");
+  if (box) box.classList.toggle("hide", !APP_ADD);
+}
 function appStkHtml() {
   const all = S.stockApp || [];
   if (!all.length) return '<p class="m">Aucun appareil à vendre pour le moment.</p>';
@@ -10140,6 +10154,7 @@ async function addAppareil() {
   DEV_SEL = null;
   MP.a = [];
   PKS.a = { app: "", cat: "" };
+  APP_ADD = false;
   flash("Appareil ajouté au stock");
   await reload();
 }
