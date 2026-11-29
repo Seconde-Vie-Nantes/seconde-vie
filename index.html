@@ -539,6 +539,8 @@ body:not(.rep-nav).lg .app{margin-left:auto !important;margin-right:auto !import
 .ag-today-btn{border:1px solid #dadce0;background:#fff;color:#3c4043;border-radius:4px;padding:8px 14px;font-size:14px;font-weight:500;cursor:pointer;width:auto;margin:0}
 .ag-today-btn:hover{background:#f1f3f4}
 .ag-titre{font-size:20px;color:#3c4043;font-weight:400;margin-left:6px}
+@keyframes ag-spin{to{transform:rotate(360deg)}}
+.ag-spin-actif svg{animation:ag-spin .8s linear infinite}
 .ag-switch{display:flex;border:1px solid #dadce0;border-radius:4px;overflow:hidden}
 .ag-switch button{border:0;border-right:1px solid #dadce0;background:#fff;color:#3c4043;padding:8px 16px;font-size:14px;cursor:pointer;width:auto;margin:0}
 .ag-switch button:last-child{border-right:0}
@@ -8266,15 +8268,23 @@ async function agRafraichir(manuel) {
   if (AG.busy || !agClientId()) return;
   if (!agConnecte() && !manuel) return;
   AG.busy = true;
+  const btnR = document.getElementById("agRefreshBtn");
+  if (btnR) btnR.classList.add("ag-spin-actif");
   try {
     await agChargerEvts();
+    if (AG_DISPO_CLI) await agRafraichirDisposClient();
     AG.sync = new Date();
     AG.err = "";
   } catch (e) {
     AG.err = e.message || String(e);
   }
   AG.busy = false;
+  if (btnR) btnR.classList.remove("ag-spin-actif");
   agRendu();
+}
+async function agRafraichirDisposClient() {
+  const { data, error } = await SB.from("dispos_client").select("*");
+  if (!error) S.disposClient = data || [];
 }
 function agRendu() {
   const g = document.getElementById("agGrille"), s = document.getElementById("agStatut");
@@ -8819,7 +8829,7 @@ function agVue() {
       '</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" onclick="agRafraichir(true)">Actualiser</button><button class="btn ghost" onclick="agConnecter()">Reconnecter</button><button class="btn ghost" onclick="agDeconnecter()">Déconnecter</button></div></div>';
   }
   if (conf && connecte) {
-    h += '<div class="ag-barre" style="flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding-bottom:4px"><button class="ag-today-btn" onclick="agAujourdhui()">Aujourd’hui</button><div class="ag-nav"><button class="ag-nav-btn" onclick="agNav(-1)" aria-label="Précédent">‹</button><button class="ag-nav-btn" onclick="agNav(1)" aria-label="Suivant">›</button></div><span class="ag-titre" style="white-space:nowrap">' + esc(titre) + '</span><div class="ag-switch" style="flex:none">' + '<button class="' + (AG.vue === "mois" ? "ag-actif" : "") + '" onclick="agVueMode(\'mois\')">Mois</button><button class="' + (AG.vue === "semaine" ? "ag-actif" : "") + '" onclick="agVueMode(\'semaine\')">Semaine</button></div><button class="ag-creer" style="flex:none" onclick="agNouveau(agIso(AG.jour),540)">+ Créer</button><button class="btn ghost sq" style="flex:none;margin-left:auto" title="Recharger l’agenda" aria-label="Recharger l’agenda" onclick="agRafraichir(true)">' + ICON_REFRESH + "</button></div>" +
+    h += '<div class="ag-barre" style="flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding-bottom:4px"><button class="ag-today-btn" onclick="agAujourdhui()">Aujourd’hui</button><div class="ag-nav"><button class="ag-nav-btn" onclick="agNav(-1)" aria-label="Précédent">‹</button><button class="ag-nav-btn" onclick="agNav(1)" aria-label="Suivant">›</button></div><span class="ag-titre" style="white-space:nowrap">' + esc(titre) + '</span><div class="ag-switch" style="flex:none">' + '<button class="' + (AG.vue === "mois" ? "ag-actif" : "") + '" onclick="agVueMode(\'mois\')">Mois</button><button class="' + (AG.vue === "semaine" ? "ag-actif" : "") + '" onclick="agVueMode(\'semaine\')">Semaine</button></div><button class="ag-creer" style="flex:none" onclick="agNouveau(agIso(AG.jour),540)">+ Créer</button><button class="btn ghost sq" style="flex:none;margin-left:auto" title="Recharger l’agenda" aria-label="Recharger l’agenda" id="agRefreshBtn" onclick="agRafraichir(true)">' + ICON_REFRESH + "</button></div>" +
       '<div style="margin:0 0 10px"><select onchange="agDispoCliSet(this.value)">' + agDispoCliOptions() + "</select></div>";
     h += agFormHtml() + agLectureHtml();
     h += '<div id="agGrille" class="ag-cadre">' + agGrilleHtml() + "</div>";
