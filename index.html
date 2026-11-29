@@ -10391,7 +10391,7 @@ function ventesBilanHtml() {
   const cards = doMois.map((v) => `<div class="card" id="vb-${esc(v.id)}"><div class="t">${esc(venteTitre(v))}</div>
       <div class="m">${esc(v.client_affiche || venteClient(v))}</div>
       <div class="m">Effectué le ${fr(v.date_effectue || v.date_rdv)}${v.lieu ? " · " + esc(v.lieu) : ""}</div>${garVente(v)}
-      <div class="row" style="margin-top:6px;align-items:center;justify-content:space-between"><span class="chip">${v.prix == null ? "Prix non renseigné" : eur(v.prix)}</span><button class="chip" style="color:var(--bad);border-color:var(--bad)" onclick="deleteVente('${v.id}')">Supprimer</button></div></div>`).join("");
+      <div class="row" style="margin-top:6px;align-items:center;justify-content:space-between"><span class="chip">${v.prix == null ? "Prix non renseigné" : eur(v.prix)}</span><div style="display:flex;gap:8px"><button class="btn ghost sq" title="Modifier" aria-label="Modifier" onclick="editVente('${v.id}')">${ICON_EDIT}</button><button class="btn ghost sq" title="Supprimer" aria-label="Supprimer" style="color:var(--bad);border-color:var(--bad)" onclick="deleteVente('${v.id}')">${ICON_TRASH}</button></div></div></div>`).join("");
   const parMois = keys.filter((k) => k !== mois).map((k) => {
     const l = arch.filter((v) => moisOf(v) === k), t = l.reduce((a, v) => a + (+v.prix || 0), 0);
     return `<div class="card" style="cursor:pointer" onclick="setVMois('` + k + `')"><div class="row"><div class="t">` + esc(moisLabel(k)) + '</div><span class="chip">' + l.length + " vente" + (l.length > 1 ? "s" : "") + " · " + t + " €</span></div></div>";
