@@ -1,467 +1,714 @@
-(function () {
-  "use strict";
+/* ════════════════════════════════════════════════
+   SECONDE VIE — Vente V1 (logique boutique)
+   ════════════════════════════════════════════════ */
 
-  /* ---------- Référentiels ---------- */
-  var CATS = ["Smartphone", "PC / Mac", "Console", "Manette", "Jeu vidéo", "Enceinte", "Accessoire", "Autre"];
-  var MARQUES = {
-    "Smartphone": ["Apple", "Samsung", "Xiaomi", "Google", "Autre"],
-    "PC / Mac": ["Apple", "Dell", "HP", "Lenovo", "Asus", "Autre"],
-    "Console": ["Nintendo", "Sony", "Microsoft", "Autre"],
-    "Manette": ["Nintendo", "Sony", "Microsoft", "Autre"],
-    "Jeu vidéo": ["Nintendo", "Sony", "Microsoft", "Autre"],
-    "Enceinte": ["JBL", "Bose", "Autre"],
-    "Accessoire": ["Autre"],
-    "Autre": ["Autre"]
-  };
-  var CONNECTIQUES = ["USB-C", "Lightning", "Micro-USB", "Jack 3.5mm", "HDMI", "Autre"];
-  var STORAGE_OPTS = ["32 Go", "64 Go", "128 Go", "256 Go", "512 Go", "1 To"];
-  var CABLE_LENGTHS = ["0.5 m", "1 m", "1.5 m", "2 m", "3 m"];
+var SALE_BRANDS={Manette:['PlayStation','Xbox','Nintendo'],Console:['PlayStation','Xbox','Nintendo'],Smartphone:['iPhone','Samsung']};
+var PS_FALLBACK='https://media.direct.playstation.com/is/image/psdglobal/FallbackImage';
+var PRICE_KEYS=['neuf','mod','recA','recB','recC','occ'];
 
-  /* ---------- Etat ---------- */
-  var ST = { q: "", cat: "", brand: "", photoOnly: false, hideSold: false, sort: "none" };
-  var PREVIEW_KEY = "sv_boutique_preview";
-  var ADMIN = false;
-
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
-  }
-  function eur(n) {
-    if (n == null || isNaN(n)) return "";
-    return Number(n).toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + " €";
-  }
-  function slugify(s) {
-    return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "article";
-  }
-  function loadPreview() {
-    try {
-      return JSON.parse(localStorage.getItem(PREVIEW_KEY) || "[]");
-    } catch (e) {
-      return [];
-    }
-  }
-  function savePreview(list) {
-    try {
-      localStorage.setItem(PREVIEW_KEY, JSON.stringify(list));
-    } catch (e) {}
-  }
-  var PREVIEW = loadPreview();
-
-  function allProduits() {
-    return (window.PRODUITS || []).concat(PREVIEW);
-  }
-
-  /* ---------- Prix / photo d'un produit ---------- */
-  function premierePhoto(p) {
-    for (var i = 0; i < (p.versions || []).length; i++) {
-      var v = p.versions[i];
-      for (var j = 0; j < (v.colors || []).length; j++) {
-        var c = v.colors[j];
-        if (c.photos && c.photos.length) return c.photos[0];
-      }
-    }
-    return null;
-  }
-  function aUnePhoto(p) {
-    return !!premierePhoto(p);
-  }
-  function prixMinMax(p) {
-    var prix = [];
-    (p.versions || []).forEach(function (v) {
-      (v.colors || []).forEach(function (c) {
-        if (c.prix != null && c.prix !== "") prix.push(+c.prix);
-      });
-    });
-    if (!prix.length) return null;
-    return { min: Math.min.apply(null, prix), max: Math.max.apply(null, prix) };
-  }
-
-  /* ---------- Barre de catégories + sous-marques ---------- */
-  function renderCatbar() {
-    var prods = allProduits();
-    var presentes = CATS.filter(function (c) {
-      return prods.some(function (p) { return p.cat === c; });
-    });
-    var html = '<button type="button" class="cat-chip ' + (ST.cat === "" ? "on" : "") + '" onclick="setCat(\'\')">Tous</button>' +
-      presentes.map(function (c) {
-        return '<button type="button" class="cat-chip ' + (ST.cat === c ? "on" : "") + '" onclick="setCat(\'' + esc(c) + "')\">" + esc(c) + "</button>";
-      }).join("");
-    document.getElementById("catbarIn").innerHTML = html;
-
-    var sub = document.getElementById("subbrands");
-    if (!ST.cat) {
-      sub.innerHTML = "";
-      return;
-    }
-    var marques = [...new Set(prods.filter(function (p) { return p.cat === ST.cat; }).map(function (p) { return p.brand; }).filter(Boolean))];
-    sub.innerHTML = marques.length
-      ? '<button type="button" class="cat-chip ' + (ST.brand === "" ? "on" : "") + '" onclick="setBrand(\'\')">Toutes marques</button>' +
-        marques.map(function (m) {
-          return '<button type="button" class="cat-chip ' + (ST.brand === m ? "on" : "") + '" onclick="setBrand(\'' + esc(m) + "')\">" + esc(m) + "</button>";
-        }).join("")
-      : "";
-  }
-  window.setCat = function (c) {
-    ST.cat = c;
-    ST.brand = "";
-    renderCatbar();
-    renderGrid();
-  };
-  window.setBrand = function (b) {
-    ST.brand = b;
-    renderCatbar();
-    renderGrid();
-  };
-
-  /* ---------- Grille ---------- */
-  function cardHtml(p) {
-    var mm = prixMinMax(p);
-    var photo = premierePhoto(p);
-    return '<div class="card">' +
-      (p.vedette ? '<span class="star">★ Sélection</span>' : "") +
-      (p.sold ? '<span class="sold-badge">Rupture</span>' : "") +
-      '<div class="photo">' + (photo ? '<img src="' + esc(photo) + '" alt="">' : "📦") + "</div>" +
-      '<div class="info">' +
-      '<span class="brand-cat">' + esc([p.brand, p.cat].filter(Boolean).join(" · ")) + "</span>" +
-      "<h3>" + esc(p.titre || "Sans titre") + "</h3>" +
-      (p.desc ? '<p class="desc">' + esc(p.desc) + "</p>" : "") +
-      (mm ? '<div class="price">' + (mm.min !== mm.max ? '<span class="from">dès</span>' + eur(mm.min) : eur(mm.min)) + "</div>" : "") +
-      "</div>" +
-      (p.draft ? '<span class="draft-badge">Brouillon</span>' : "") +
-      "</div>";
-  }
-  function renderGrid() {
-    var term = ST.q.trim().toLowerCase();
-    var list = allProduits().filter(function (p) {
-      if (ST.cat && p.cat !== ST.cat) return false;
-      if (ST.brand && p.brand !== ST.brand) return false;
-      if (ST.photoOnly && !aUnePhoto(p)) return false;
-      if (ST.hideSold && p.sold) return false;
-      if (term && [p.titre, p.brand, p.cat, p.desc].filter(Boolean).join(" ").toLowerCase().indexOf(term) < 0) return false;
-      return true;
-    });
-    var cmp = {
-      "price-asc": function (a, b) { return (prixMinMax(a) ? prixMinMax(a).min : 1e12) - (prixMinMax(b) ? prixMinMax(b).min : 1e12); },
-      "price-desc": function (a, b) { return (prixMinMax(b) ? prixMinMax(b).min : -1) - (prixMinMax(a) ? prixMinMax(a).min : -1); },
-      "name-asc": function (a, b) { return String(a.titre || "").localeCompare(String(b.titre || ""), "fr"); },
-      "name-desc": function (a, b) { return String(b.titre || "").localeCompare(String(a.titre || ""), "fr"); }
-    }[ST.sort];
-    if (cmp) list = list.slice().sort(cmp);
-    var grid = document.getElementById("grid");
-    grid.innerHTML = list.length ? list.map(cardHtml).join("") : '<p class="no-results">Aucun article ne correspond à ta recherche.</p>';
-    document.getElementById("shopTitle").textContent = ST.cat || ST.q || ST.brand ? "Résultats" : "Sélectionné pour vous";
-  }
-
-  window.onSearch = function (v) {
-    ST.q = v || "";
-    renderGrid();
-  };
-  window.togglePhoto = function (btn) {
-    ST.photoOnly = !ST.photoOnly;
-    btn.classList.toggle("on", ST.photoOnly);
-    renderGrid();
-  };
-  window.toggleHideSold = function (btn) {
-    ST.hideSold = !ST.hideSold;
-    btn.classList.toggle("on", ST.hideSold);
-    renderGrid();
-  };
-  window.setSort = function (v) {
-    ST.sort = v;
-    renderGrid();
-  };
-
-  /* ---------- Mode admin ---------- */
-  window.toggleAdmin = function () {
-    ADMIN = !ADMIN;
-    document.getElementById("adminBtn").classList.toggle("on", ADMIN);
-    document.getElementById("saveFileBtn").style.display = ADMIN ? "" : "none";
-    document.getElementById("resetBtn").style.display = ADMIN && PREVIEW.length ? "" : "none";
-    document.querySelector(".fab").style.display = ADMIN ? "" : "none";
-  };
-  window.clearPreview = function () {
-    if (!confirm("Effacer les articles ajoutés en aperçu (non enregistrés) ?")) return;
-    PREVIEW = [];
-    savePreview(PREVIEW);
-    document.getElementById("resetBtn").style.display = "none";
-    renderCatbar();
-    renderGrid();
-  };
-  window.saveDataFile = function () {
-    var articles = (window.ARTICLES || []).map(function (a) { return JSON.stringify(a, null, 2); }).join(",\n  ");
-    var produits = allProduits().map(function (p) { return JSON.stringify(p, null, 2); }).join(",\n  ");
-    var content = "/* Fichier généré depuis la boutique (bouton Enregistrer). */\n" +
-      "var ARTICLES = [\n  " + articles + (articles ? "\n" : "") + "];\n\n" +
-      "var PRODUITS = [\n  " + produits + (produits ? "\n" : "") + "];\n";
-    var blob = new Blob([content], { type: "text/javascript" });
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "data.js";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    toastMsg("data.js téléchargé — remplace assets/data.js par ce fichier, puis envoie-le pour mise en ligne.");
-  };
-  function toastMsg(msg) {
-    var t = document.createElement("div");
-    t.textContent = msg;
-    t.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#17261f;color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;z-index:999;max-width:90vw;text-align:center";
-    document.body.appendChild(t);
-    setTimeout(function () { t.remove(); }, 3500);
-  }
-
-  /* ---------- Formulaire d'ajout ---------- */
-  var FORM = {};
-  function resetForm() {
-    FORM = { connectique: [], versions: [{ label: "", colors: [{ nom: "", prix: "", photos: [] }] }], activeVer: 0, storage: [], compat: [], cable: { embouts: [], lengths: [] } };
-  }
-  window.openAdd = function () {
-    resetForm();
-    document.getElementById("formTitle").textContent = "Nouvel article";
-    ["f_id", "f_title", "f_desc"].forEach(function (id) { document.getElementById(id).value = ""; });
-    document.getElementById("f_cat").value = "";
-    document.getElementById("f_sold").checked = false;
-    document.getElementById("f_vedette").checked = false;
-    document.getElementById("f_boite").checked = false;
-    document.getElementById("f_cable").checked = false;
-    document.getElementById("f_draft").checked = false;
-    document.getElementById("f_verCount").value = "1";
-    renderConn();
-    refreshBrandOptions("");
-    refreshCompat();
-    refreshStorage();
-    renderVerTabs();
-    renderColorEditor();
-    toggleCableEditor(true);
-    document.getElementById("formOverlay").classList.add("open");
-  };
-  window.closeOverlay = function (id) {
-    document.getElementById(id).classList.remove("open");
-  };
-
-  function renderConn() {
-    document.getElementById("f_conn").innerHTML = CONNECTIQUES.map(function (c) {
-      var on = FORM.connectique.indexOf(c) > -1;
-      return '<label class="conn-opt"><input type="checkbox" ' + (on ? "checked" : "") + ' onchange="toggleConn(\'' + esc(c) + "')\"> " + esc(c) + "</label>";
-    }).join("");
-  }
-  window.toggleConn = function (c) {
-    var i = FORM.connectique.indexOf(c);
-    if (i > -1) FORM.connectique.splice(i, 1);
-    else FORM.connectique.push(c);
-  };
-
-  window.refreshBrandOptions = function () {
-    var cat = document.getElementById("f_cat").value;
-    var sel = document.getElementById("f_brand");
-    var opts = MARQUES[cat] || ["Autre"];
-    sel.innerHTML = '<option value="">—</option>' + opts.map(function (m) { return '<option>' + esc(m) + "</option>"; }).join("");
-    document.getElementById("brandField").style.display = cat ? "" : "none";
-    document.getElementById("idPreview").textContent = slugify(document.getElementById("f_title").value) || "mon_article";
-  };
-
-  window.refreshStorage = function () {
-    var cat = document.getElementById("f_cat").value;
-    var show = cat === "Smartphone";
-    document.getElementById("storageField").style.display = show ? "" : "none";
-    if (!show) return;
-    var pick = document.getElementById("storagePick");
-    pick.innerHTML = '<option value="">+ Ajouter un stockage…</option>' + STORAGE_OPTS.map(function (s) { return "<option>" + s + "</option>"; }).join("");
-    renderStorageList();
-  };
-  function renderStorageList() {
-    document.getElementById("storageList").innerHTML = FORM.storage.map(function (s, i) {
-      return '<span class="chip-item">' + esc(s.label) + ' <input type="number" style="width:70px;border:1px solid var(--line);border-radius:6px;margin-left:4px" value="' + (s.delta || 0) + '" oninput="setStorageDelta(' + i + ',this.value)" placeholder="+€"> <button onclick="delStorage(' + i + ')">×</button></span>';
-    }).join("");
-  }
-  window.addStorage = function (label) {
-    if (!label) return;
-    FORM.storage.push({ label: label, delta: 0 });
-    renderStorageList();
-  };
-  window.setStorageDelta = function (i, v) {
-    FORM.storage[i].delta = +v || 0;
-  };
-  window.delStorage = function (i) {
-    FORM.storage.splice(i, 1);
-    renderStorageList();
-  };
-
-  window.refreshCompat = function () {
-    var cat = document.getElementById("f_cat").value;
-    var show = cat === "Manette";
-    document.getElementById("compatField").style.display = show ? "" : "none";
-    if (!show) return;
-    var pick = document.getElementById("compatPick");
-    pick.innerHTML = '<option value="">+ Ajouter un appareil compatible…</option>' + CATS.map(function (c) { return "<option>" + c + "</option>"; }).join("");
-    renderCompatList();
-  };
-  function renderCompatList() {
-    document.getElementById("compatList").innerHTML = FORM.compat.map(function (c, i) {
-      return '<span class="chip-item">' + esc(c) + ' <button onclick="delCompat(' + i + ')">×</button></span>';
-    }).join("");
-  }
-  window.addCompat = function (c) {
-    if (!c || FORM.compat.indexOf(c) > -1) return;
-    FORM.compat.push(c);
-    renderCompatList();
-  };
-  window.delCompat = function (i) {
-    FORM.compat.splice(i, 1);
-    renderCompatList();
-  };
-
-  window.setVersionCount = function (n) {
-    n = parseInt(n, 10) || 1;
-    while (FORM.versions.length < n) FORM.versions.push({ label: "V" + (FORM.versions.length + 1), colors: [{ nom: "", prix: "", photos: [] }] });
-    FORM.versions.length = n;
-    if (FORM.activeVer >= n) FORM.activeVer = 0;
-    renderVerTabs();
-    renderColorEditor();
-  };
-  function renderVerTabs() {
-    var box = document.getElementById("versionTabs");
-    if (FORM.versions.length <= 1) {
-      box.style.display = "none";
-      box.innerHTML = "";
-      return;
-    }
-    box.style.display = "";
-    box.innerHTML = '<div class="ver-tabs">' + FORM.versions.map(function (v, i) {
-      return '<button type="button" class="' + (FORM.activeVer === i ? "on" : "") + '" onclick="setActiveVer(' + i + ')">' +
-        '<input type="text" value="' + esc(v.label || "V" + (i + 1)) + '" style="width:60px;border:0;background:none;color:inherit;font:inherit;text-align:center" onclick="event.stopPropagation()" oninput="renameVer(' + i + ',this.value)"></button>';
-    }).join("") + "</div>";
-  }
-  window.setActiveVer = function (i) {
-    FORM.activeVer = i;
-    renderVerTabs();
-    renderColorEditor();
-  };
-  window.renameVer = function (i, v) {
-    FORM.versions[i].label = v;
-  };
-
-  window.renderColorEditor = renderColorEditor;
-  function renderColorEditor() {
-    var v = FORM.versions[FORM.activeVer];
-    document.getElementById("verActiveLbl").textContent = FORM.versions.length > 1 ? "— " + (v.label || "V" + (FORM.activeVer + 1)) : "";
-    document.getElementById("f_colors").innerHTML = v.colors.map(function (c, i) {
-      return '<div class="color-row"><div class="color-top">' +
-        '<input type="text" placeholder="Couleur (ex. Minuit)" value="' + esc(c.nom) + '" oninput="setColorField(' + i + ',\'nom\',this.value)">' +
-        '<input type="number" placeholder="Prix €" value="' + (c.prix == null ? "" : c.prix) + '" oninput="setColorField(' + i + ',\'prix\',this.value)">' +
-        (v.colors.length > 1 ? '<button onclick="delColor(' + i + ')">×</button>' : "") +
-        "</div>" +
-        '<input type="file" accept="image/*" multiple onchange="addColorPhotos(' + i + ',this.files)">' +
-        (c.photos && c.photos.length ? '<div class="chip-row" style="margin-top:6px">' + c.photos.map(function (ph, j) { return '<span class="chip-item"><img src="' + ph + '" style="width:28px;height:28px;object-fit:cover;border-radius:4px"> <button onclick="delColorPhoto(' + i + "," + j + ')">×</button></span>'; }).join("") + "</div>" : "") +
-        "</div>";
-    }).join("") + '<button type="button" class="btn-cancel" style="margin-top:4px" onclick="addColor()">+ Ajouter une couleur</button>';
-  }
-  window.setColorField = function (i, field, val) {
-    var v = FORM.versions[FORM.activeVer];
-    v.colors[i][field] = field === "prix" ? (val === "" ? "" : +val) : val;
-  };
-  window.addColor = function () {
-    FORM.versions[FORM.activeVer].colors.push({ nom: "", prix: "", photos: [] });
-    renderColorEditor();
-  };
-  window.delColor = function (i) {
-    FORM.versions[FORM.activeVer].colors.splice(i, 1);
-    renderColorEditor();
-  };
-  window.addColorPhotos = function (i, files) {
-    var v = FORM.versions[FORM.activeVer];
-    var remaining = files.length;
-    Array.prototype.forEach.call(files, function (f) {
-      var r = new FileReader();
-      r.onload = function () {
-        v.colors[i].photos = v.colors[i].photos || [];
-        v.colors[i].photos.push(r.result);
-        remaining--;
-        if (remaining === 0) renderColorEditor();
-      };
-      r.readAsDataURL(f);
-    });
-  };
-  window.delColorPhoto = function (i, j) {
-    FORM.versions[FORM.activeVer].colors[i].photos.splice(j, 1);
-    renderColorEditor();
-  };
-
-  window.toggleCableEditor = function (forceHide) {
-    var on = !forceHide && document.getElementById("f_cable").checked;
-    document.getElementById("cableField").style.display = on ? "" : "none";
-    if (!on) return;
-    var connBox = document.getElementById("cb_embouts");
-    connBox.innerHTML = CONNECTIQUES.map(function (c) {
-      var checked = FORM.cable.embouts.indexOf(c) > -1;
-      return '<label class="conn-opt"><input type="checkbox" ' + (checked ? "checked" : "") + ' onchange="toggleCableEmbout(\'' + esc(c) + "')\"> " + esc(c) + "</label>";
-    }).join("");
-    document.getElementById("cb_lenPick").innerHTML = '<option value="">+ Ajouter une longueur…</option>' + CABLE_LENGTHS.map(function (l) { return "<option>" + l + "</option>"; }).join("");
-    renderCableLengths();
-  };
-  window.toggleCableEmbout = function (c) {
-    var i = FORM.cable.embouts.indexOf(c);
-    if (i > -1) FORM.cable.embouts.splice(i, 1);
-    else FORM.cable.embouts.push(c);
-  };
-  function renderCableLengths() {
-    document.getElementById("cb_lengths").innerHTML = FORM.cable.lengths.map(function (l, i) {
-      return '<span class="chip-item">' + esc(l.label) + ' <input type="number" style="width:70px;border:1px solid var(--line);border-radius:6px;margin-left:4px" value="' + (l.prix || 0) + '" oninput="setCableLenPrix(' + i + ',this.value)" placeholder="€"> <button onclick="delCableLen(' + i + ')">×</button></span>';
-    }).join("");
-  }
-  window.addCableLength = function (label) {
-    if (!label) return;
-    FORM.cable.lengths.push({ label: label, prix: 0 });
-    renderCableLengths();
-  };
-  window.setCableLenPrix = function (i, v) {
-    FORM.cable.lengths[i].prix = +v || 0;
-  };
-  window.delCableLen = function (i) {
-    FORM.cable.lengths.splice(i, 1);
-    renderCableLengths();
-  };
-
-  window.saveArticle = function () {
-    var titre = document.getElementById("f_title").value.trim();
-    if (!titre) {
-      alert("Le titre est obligatoire.");
-      return;
-    }
-    var id = document.getElementById("f_id").value.trim() || slugify(titre);
-    var produit = {
-      id: id,
-      cat: document.getElementById("f_cat").value,
-      brand: document.getElementById("f_brand").value,
-      titre: titre,
-      desc: document.getElementById("f_desc").value.trim(),
-      connectique: FORM.connectique.slice(),
-      versions: FORM.versions,
-      storage: FORM.storage,
-      compat: FORM.compat,
-      vedette: document.getElementById("f_vedette").checked,
-      boite: document.getElementById("f_boite").checked,
-      cable: document.getElementById("f_cable").checked ? FORM.cable : null,
-      sold: document.getElementById("f_sold").checked,
-      draft: document.getElementById("f_draft").checked
-    };
-    PREVIEW.push(produit);
-    savePreview(PREVIEW);
-    closeOverlay("formOverlay");
-    document.getElementById("resetBtn").style.display = "";
-    renderCatbar();
-    renderGrid();
-    toastMsg("Article ajouté à l'aperçu. Pense à « 💾 Enregistrer » pour le garder définitivement.");
-  };
-
-  /* input listener pour l'id auto depuis le titre */
-  document.addEventListener("DOMContentLoaded", function () {
-    document.getElementById("f_title").addEventListener("input", function () {
-      document.getElementById("idPreview").textContent = slugify(this.value) || "mon_article";
-    });
-    renderCatbar();
-    renderGrid();
-    document.querySelector(".fab").style.display = "none";
+function getBrand(a){ if(a&&a.brand)return a.brand; return brandFromTitle(a&&a.title); }
+function brandFromTitle(t){
+  if(!t)return null;
+  if(/iphone/i.test(t))return 'iPhone';
+  if(/samsung|galaxy/i.test(t))return 'Samsung';
+  if(/ps5|ps4|ps3|ps2|ps1|playstation|dualsense|dualshock/i.test(t))return 'PlayStation';
+  if(/xbox/i.test(t))return 'Xbox';
+  if(/nintendo|switch/i.test(t))return 'Nintendo';
+  return null;
+}
+function bClass(b){return b?'brand-'+b.toLowerCase().replace(/[^a-z0-9]/g,''):'';}
+/* couleurs à afficher en boutique : 1re version si versions, sinon colors */
+function displayColors(a){
+  if(a.versions&&a.versions.length)return normColors(a.versions[0].colors);
+  return normColors(a.colors);
+}
+/* prix mini tous grades / toutes couleurs / toutes versions confondus */
+function minPrice(a){
+  var m=null;
+  function scan(cols){normColors(cols).forEach(function(c){PRICE_KEYS.forEach(function(k){var v=c.prix&&c.prix[k];if(v&&(m===null||v<m))m=v;});});}
+  if(a.versions&&a.versions.length)a.versions.forEach(function(v){scan(v.colors);});
+  else scan(a.colors);
+  return m;
+}
+function bestPrice(a){var mp=minPrice(a);return mp===null?99999:mp;}
+function firstImg(a){var dc=displayColors(a),c=dc.length?dc[0]:null;if(c&&c.imgs&&c.imgs.length)return c.imgs[0];if(/playstation|dualsense|ps5|ps4/i.test((a.brand||'')+(a.title||'')))return PS_FALLBACK;return null;}
+function normColors(arr){
+  if(!arr)return [];
+  return arr.map(function(c){
+    if(typeof c==='string')return {name:c,hex:'#cccccc',imgs:[],imgsMod:[],prix:{}};
+    return {name:c.name,hex:c.hex||'#cccccc',imgs:(c.imgs||[]).slice(),imgsMod:(c.imgsMod||[]).slice(),prix:c.prix||{}};
   });
+}
+function escapeHtml(s){return (s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function slugify(s){return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');}
+
+/* données : localStorage (aperçu admin) sinon valeurs du fichier
+   DATA_VERSION : si tu changes les articles du fichier, incrémente
+   ce numéro dans data.js pour ignorer l'ancien cache du navigateur. */
+var arts;
+(function(){
+  try{
+    var savedV=localStorage.getItem('sv_version');
+    var saved=localStorage.getItem('sv_arts');
+    if(saved && String(savedV)===String(DATA_VERSION)){arts=JSON.parse(saved);}
+    else{arts=DEF.slice();localStorage.removeItem('sv_arts');}
+  }catch(e){arts=DEF.slice();}
+})();
+function saveArts(){try{localStorage.setItem('sv_arts',JSON.stringify(arts));localStorage.setItem('sv_version',String(DATA_VERSION));}catch(e){}}
+function clearPreview(){try{localStorage.removeItem('sv_arts');localStorage.removeItem('sv_version');}catch(e){}arts=DEF.slice();render();alert('Aperçu réinitialisé avec les articles du fichier.');}
+
+var filter='vedette',brandFilter='all',sortMode='none',q='';
+var photoOnly=false,hideSold=false,admin=false,editId=null,curColors=[];
+
+/* Catégories de la barre + types masquables */
+var CAT_LIST=[['vedette','★ Sélection'],['all','Tout voir'],['Manette','Manettes'],['Console','Consoles'],['Smartphone','Smartphones'],['PC / Mac','PC & Mac'],['Jeu vidéo','Jeux'],['Enceinte','Enceintes'],['Accessoire','Accessoires']];
+var hiddenCats=[];
+(function(){
+  try{var h=localStorage.getItem('sv_hidden');if(h)hiddenCats=JSON.parse(h);else if(typeof HIDDEN_CATS!=='undefined')hiddenCats=HIDDEN_CATS.slice();}
+  catch(e){hiddenCats=(typeof HIDDEN_CATS!=='undefined')?HIDDEN_CATS.slice():[];}
+})();
+function saveHidden(){try{localStorage.setItem('sv_hidden',JSON.stringify(hiddenCats));}catch(e){}}
+function isCatHidden(c){return hiddenCats.indexOf(c)>=0;}
+function toggleCatHidden(c){var k=hiddenCats.indexOf(c);if(k<0)hiddenCats.push(c);else hiddenCats.splice(k,1);saveHidden();renderCatbar();render();}
+function renderCatbar(){
+  var box=document.getElementById('catbarIn');if(!box)return;box.innerHTML='';
+  CAT_LIST.forEach(function(c){
+    var key=c[0],label=c[1];
+    // les pseudo-catégories vedette/all ne se masquent pas
+    var masquable=(key!=='vedette'&&key!=='all');
+    if(masquable&&isCatHidden(key)&&!admin)return; // caché côté client
+    var wrap=document.createElement('span');wrap.style.cssText='display:inline-flex;align-items:center;position:relative';
+    var btn=document.createElement('button');btn.className='cat'+(filter===key?' is-active':'')+((masquable&&isCatHidden(key))?' is-hidden-cat':'');
+    btn.setAttribute('data-f',key);btn.textContent=label;
+    btn.onclick=function(){setFilter(key,btn);};
+    wrap.appendChild(btn);
+    if(admin&&masquable){
+      var eye=document.createElement('button');eye.className='cat-eye';eye.type='button';
+      eye.innerHTML=isCatHidden(key)?'🚫':'👁';
+      eye.title=isCatHidden(key)?'Masqué aux clients — cliquer pour afficher':'Visible — cliquer pour masquer';
+      eye.onclick=function(e){e.stopPropagation();toggleCatHidden(key);};
+      wrap.appendChild(eye);
+    }
+    box.appendChild(wrap);
+  });
+}
+var curVersions=[{desc:'',colors:[]}],curVerIndex=0; // chaque version: {desc, colors:[...]}
+
+/* ─── Grille ─── */
+function render(){
+  var grid=document.getElementById('grid'),list=[];
+  for(var i=0;i<arts.length;i++){
+    var a=arts[i];
+    if(!admin&&isCatHidden(a.cat))continue; // type masqué côté client
+    if(filter==='vedette'&&!a.vedette)continue;
+    if(filter!=='vedette'&&filter!=='all'&&a.cat!==filter)continue;
+    if(brandFilter!=='all'&&getBrand(a)!==brandFilter)continue;
+    if(q&&a.title.toLowerCase().indexOf(q)<0)continue;
+    if(photoOnly&&!firstImg(a))continue;
+    if(hideSold&&a.sold)continue;
+    list.push(a);
+  }
+  var titles={vedette:'Sélectionné pour vous',all:'Tous les articles',Smartphone:'Smartphones','PC / Mac':'PC & Mac',Console:'Consoles',Manette:'Manettes','Jeu vidéo':'Jeux',Enceinte:'Enceintes',Accessoire:'Accessoires'};
+  document.getElementById('shopTitle').innerHTML=(titles[filter]||'Articles')+' <span class="count">('+list.length+')</span>';
+
+  if(sortMode==='price-asc')list.sort(function(a,b){return bestPrice(a)-bestPrice(b);});
+  else if(sortMode==='price-desc')list.sort(function(a,b){return bestPrice(b)-bestPrice(a);});
+  else if(sortMode==='name-asc')list.sort(function(a,b){return a.title.localeCompare(b.title,'fr');});
+  else if(sortMode==='name-desc')list.sort(function(a,b){return b.title.localeCompare(a.title,'fr');});
+
+  renderSubBrands();
+
+  if(!list.length){grid.innerHTML='<div class="empty"><div class="big">🌿</div><p>Aucun article ne correspond.</p></div>';return;}
+
+  var h='';
+  for(var i=0;i<list.length;i++){
+    var a=list[i],img=firstImg(a),mp=minPrice(a),brand=getBrand(a);
+    var psFallback=img===PS_FALLBACK;
+    h+='<a class="card" href="article.html?id='+encodeURIComponent(a.id)+'">';
+    h+='<div class="card-media"'+(psFallback?' style="background:transparent"':'')+'>';
+    h+=img?'<img src="'+img+'" alt="'+escapeHtml(a.title)+'" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'"><span class="ph" style="display:none">📦</span>':'<span class="ph">'+(EMOJI[a.cat]||'📦')+'</span>';
+    if(a.sold)h+='<div class="media-sold"><span>Rupture de stock</span></div>';
+    if(a.vedette)h+='<span class="badge badge-star">★ Sélection</span>';
+    if(a.draft)h+='<span class="badge badge-draft">Brouillon</span>';
+    h+='</div>';
+    h+='<div class="card-body"><h3 class="card-title">'+escapeHtml(a.title)+'</h3>';
+    h+='<div class="card-foot"><div>'+(mp!==null?'<span class="price-label">À partir de</span><span class="price">'+mp+' €</span>':'<span class="price" style="font-size:1rem;color:var(--faint)">Indisponible</span>')+'</div>';
+    h+='<div class="tags"><span class="tag">'+a.cat+'</span>'+(brand?'<span class="tag tag-brand '+bClass(brand)+'">'+brand+'</span>':'')+'</div></div></div>';
+    h+='<div class="card-admin">';
+    h+='<button class="iconbtn" title="'+(a.sold?'Remettre en stock':'Marquer rupture')+'" onclick="event.preventDefault();event.stopPropagation();toggleSold(\''+a.id+'\')">'+(a.sold?'📦':'🚫')+'</button>';
+    h+='<button class="iconbtn" title="'+(a.draft?'Marquer complète':'Marquer incomplète')+'" onclick="event.preventDefault();event.stopPropagation();toggleDraft(\''+a.id+'\')">'+(a.draft?'📤':'📝')+'</button>';
+    h+='<button class="iconbtn" title="Modifier" onclick="event.preventDefault();event.stopPropagation();openEdit(\''+a.id+'\')">✏️</button>';
+    h+='<button class="iconbtn" title="Supprimer" onclick="event.preventDefault();event.stopPropagation();delArt(\''+a.id+'\')">🗑</button>';
+    h+='</div></a>';
+  }
+  grid.innerHTML=h;
+}
+
+function renderSubBrands(){
+  var box=document.getElementById('subbrands'),brands=SALE_BRANDS[filter];
+  if(!brands){box.innerHTML='';box.style.display='none';return;}
+  box.style.display='flex';
+  var h='<button class="subpill'+(brandFilter==='all'?' is-on':'')+'" onclick="setBrand(\'all\')">Toutes les marques</button>';
+  brands.forEach(function(b){h+='<button class="subpill'+(brandFilter===b?' is-on':'')+'" onclick="setBrand(\''+b+'\')">'+b+'</button>';});
+  box.innerHTML=h;
+}
+
+function setFilter(f,el){filter=f;brandFilter='all';renderCatbar();render();}
+function setBrand(b){brandFilter=b;render();}
+function setSort(v){sortMode=v;render();}
+function togglePhoto(el){photoOnly=!photoOnly;el.classList.toggle('is-on',photoOnly);render();}
+function toggleHideSold(el){hideSold=!hideSold;el.classList.toggle('is-on',hideSold);render();}
+function toggleSold(id){for(var i=0;i<arts.length;i++)if(arts[i].id===id){arts[i].sold=!arts[i].sold;break;}saveArts();render();}
+function toggleDraft(id){for(var i=0;i<arts.length;i++)if(arts[i].id===id){arts[i].draft=!arts[i].draft;break;}saveArts();render();}
+function delArt(id){if(!confirm('Supprimer cet article de l\'aperçu ?'))return;arts=arts.filter(function(a){return a.id!==id;});saveArts();render();}
+
+function onSearch(v){q=(v||'').toLowerCase();if(q){filter='all';brandFilter='all';var cats=document.querySelectorAll('.cat');for(var i=0;i<cats.length;i++)cats[i].classList.toggle('is-active',cats[i].dataset.f==='all');}render();}
+
+/* ════════════ FORMULAIRE ════════════ */
+function openAdd(){editId=null;fillForm(null);document.getElementById('formTitle').textContent='Nouvel article';hideCode();openOverlay('formOverlay');}
+function openEdit(id){var a=null;for(var i=0;i<arts.length;i++)if(arts[i].id===id){a=arts[i];break;}if(!a)return;editId=id;fillForm(a);document.getElementById('formTitle').textContent='Modifier l\'article';hideCode();openOverlay('formOverlay');}
+
+function fillForm(a){
+  document.getElementById('f_id').value=a?a.id:'';
+  document.getElementById('f_title').value=a?a.title:'';
+  document.getElementById('f_desc').value=a?(a.desc||''):'';
+  document.getElementById('f_cat').value=a?a.cat:'';
+  refreshBrandOptions(a?a.brand:'');
+  curCompat=(a&&a.compat)?a.compat.map(normCompatItem):[];
+  refreshCompat();
+  curStorage=(a&&a.storage)?a.storage.map(function(x){return {size:x.size,sup:x.sup||0};}):[];
+  refreshStorage();
+  curConn=(a&&a.conn)?(Array.isArray(a.conn)?a.conn.slice():[a.conn]):[];
+  renderConn();
+  // Charge les versions (compat : ancien format colors → 1 version)
+  if(a&&a.versions&&a.versions.length){
+    curVersions=a.versions.map(function(v){
+      var cols=normColors(v.colors);
+      return {title:v.title||'',desc:v.desc||'',link:v.link||'',colors:cols};
+    });
+  }else{
+    var cols=normColors(a?a.colors:[]);
+    if(a&&a.prix&&Object.keys(a.prix).length){cols.forEach(function(c){if(!c.prix||!Object.keys(c.prix).length)c.prix=Object.assign({},a.prix);});}
+    curVersions=[{title:'',desc:'',link:'',colors:cols}];
+  }
+  curVerIndex=0;
+  curColors=curVersions[0].colors;
+  document.getElementById('f_verCount').value=String(curVersions.length);
+  document.getElementById('f_vedette').checked=!!(a&&a.vedette);
+  document.getElementById('f_boite').checked=!!(a&&a.boiteOption);
+  // option câble
+  curCable=(a&&a.cable)?{fixed:a.cable.fixed||'',embouts:(a.cable.embouts||[]).slice(),lengths:(a.cable.lengths||[]).map(function(L){return {len:L.len,price:L.price||0};})}:{fixed:'',embouts:[],lengths:[]};
+  document.getElementById('f_cable').checked=!!(a&&a.cable);
+  toggleCableEditor();
+  document.getElementById('f_sold').checked=!!(a&&a.sold);
+  document.getElementById('f_draft').checked=!!(a&&a.draft);
+  renderVersionTabs();
+  renderColorEditor();
+}
+
+/* Change le nombre de versions (menu déroulant) */
+function setVersionCount(n){
+  n=parseInt(n,10)||1;
+  // ajoute des versions vides si besoin
+  while(curVersions.length<n)curVersions.push({title:'',desc:'',link:'',colors:[]});
+  // retire les versions en trop (les dernières)
+  if(curVersions.length>n)curVersions=curVersions.slice(0,n);
+  if(curVerIndex>=curVersions.length)curVerIndex=curVersions.length-1;
+  curColors=curVersions[curVerIndex].colors;
+  renderVersionTabs();
+  renderColorEditor();
+}
+/* Bascule sur une version */
+function switchVersion(i){
+  // sauvegarde la desc courante avant de changer
+  saveCurrentVersionDesc();
+  curVerIndex=i;curColors=curVersions[i].colors;
+  renderVersionTabs();renderColorEditor();
+}
+function saveCurrentVersionDesc(){
+  var d=document.getElementById('f_verDesc'),t=document.getElementById('f_verTitle'),l=document.getElementById('f_verLink');
+  if(curVersions[curVerIndex]){
+    if(d)curVersions[curVerIndex].desc=d.value;
+    if(t)curVersions[curVerIndex].title=t.value;
+    if(l)curVersions[curVerIndex].link=l.value;
+  }
+}
+/* Affiche les onglets V1/V2/V3 + le champ mini-description de la version active */
+function renderVersionTabs(){
+  var wrap=document.getElementById('versionTabs');
+  if(curVersions.length<=1){wrap.innerHTML='';wrap.style.display='none';return;}
+  wrap.style.display='';
+  var h='<div class="ver-btns">';
+  for(var i=0;i<curVersions.length;i++){
+    var t=curVersions[i].title?(': '+curVersions[i].title):'';
+    h+='<button type="button" class="ver-btn'+(i===curVerIndex?' is-on':'')+'" onclick="switchVersion('+i+')">V'+(i+1)+'</button>';
+  }
+  h+='</div>';
+  var v=curVersions[curVerIndex];
+  h+='<div class="field" style="margin-top:.6rem"><label>Titre de la version V'+(curVerIndex+1)+'</label><input type="text" id="f_verTitle" placeholder="ex. Édition Standard" value="'+escapeAttr(v.title||'')+'"></div>';
+  h+='<div class="field"><label>Mini-description de la version V'+(curVerIndex+1)+'</label><input type="text" id="f_verDesc" placeholder="ex. différences entre les appareils" value="'+escapeAttr(v.desc||'')+'"></div>';
+  h+='<div class="field"><label>Lien vers une autre annonce <span style="font-weight:400;color:var(--faint)">(si cette version est un appareil à part)</span></label><input type="text" id="f_verLink" placeholder="ex. manette_ps5_edge" value="'+escapeAttr(v.link||'')+'"></div>';
+  wrap.innerHTML=h;
+  var dt=document.getElementById('f_verTitle');if(dt)dt.addEventListener('input',function(){curVersions[curVerIndex].title=dt.value;});
+  var d=document.getElementById('f_verDesc');if(d)d.addEventListener('input',function(){curVersions[curVerIndex].desc=d.value;});
+  var dl=document.getElementById('f_verLink');if(dl)dl.addEventListener('input',function(){curVersions[curVerIndex].link=dl.value;});
+}
+function escapeAttr(s){return (s||'').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+
+/* Marque dépend du type d'appareil */
+function refreshBrandOptions(selected){
+  var cat=document.getElementById('f_cat').value;
+  var brands=(typeof BRANDS_BY_CAT!=='undefined'&&BRANDS_BY_CAT[cat])?BRANDS_BY_CAT[cat]:[];
+  var wrap=document.getElementById('brandField'),sel=document.getElementById('f_brand');
+  if(!brands.length){wrap.style.display='none';sel.innerHTML='<option value="">—</option>';return;}
+  wrap.style.display='';
+  var h='<option value="">— Choisir une marque —</option>';
+  brands.forEach(function(b){h+='<option value="'+b+'"'+(b===selected?' selected':'')+'>'+b+'</option>';});
+  sel.innerHTML=h;
+}
+
+/* ─── Connectique de l'appareil (1 principal + jack en option) ─── */
+var curConn=[];
+function renderConn(){
+  var box=document.getElementById('f_conn');if(!box)return;box.innerHTML='';
+  var mains=['Non vérifié','USB-C','USB micro-B','USB-A','Lightning','Propriétaire'];
+  var hasJack=curConn.indexOf('Jack 3.5mm')>=0;
+  var mainSel=curConn.filter(function(x){return x!=='Jack 3.5mm';})[0]||'';
+  var wrap=document.createElement('div');wrap.style.cssText='display:flex;flex-wrap:wrap;gap:.6rem;align-items:center';
+  // connecteur principal : menu déroulant (choix unique)
+  var sel=document.createElement('select');sel.style.cssText='font-size:.85rem;padding:.45rem .7rem;border:1px solid var(--line);border-radius:8px;background:#fff';
+  var sh='<option value="">— Connecteur principal —</option>';
+  mains.forEach(function(m){sh+='<option value="'+m+'"'+(mainSel===m?' selected':'')+'>'+m+'</option>';});
+  sel.innerHTML=sh;
+  sel.onchange=function(){
+    var jack=curConn.indexOf('Jack 3.5mm')>=0;
+    curConn=[];
+    if(sel.value)curConn.push(sel.value);
+    if(jack)curConn.push('Jack 3.5mm');
+  };
+  wrap.appendChild(sel);
+  // jack : case à part
+  var jlab=document.createElement('label');jlab.style.cssText='display:inline-flex;align-items:center;gap:.4rem;font-size:.85rem;font-weight:600;color:var(--mid);cursor:pointer';
+  var jchk=document.createElement('input');jchk.type='checkbox';jchk.checked=hasJack;jchk.style.cssText='accent-color:var(--leaf);width:17px;height:17px';
+  jchk.onchange=function(){
+    var k=curConn.indexOf('Jack 3.5mm');
+    if(jchk.checked){if(k<0)curConn.push('Jack 3.5mm');}
+    else if(k>=0)curConn.splice(k,1);
+  };
+  jlab.appendChild(jchk);jlab.appendChild(document.createTextNode('+ Prise Jack 3.5mm'));
+  wrap.appendChild(jlab);
+  box.appendChild(wrap);
+}
+
+/* ─── Option câble ─── */
+var curCable={fixed:'',embouts:[],lengths:[]};
+function toggleCableEditor(){
+  var on=document.getElementById('f_cable').checked;
+  document.getElementById('cableField').style.display=on?'':'none';
+  if(on)renderCableEditor();
+}
+function renderCableEditor(){
+  var tips=(typeof CABLE_TIPS!=='undefined'?CABLE_TIPS:[]);
+  // embouts dispo (chips multi)
+  var ebox=document.getElementById('cb_embouts');ebox.innerHTML='';
+  var ewrap=document.createElement('div');ewrap.style.cssText='display:flex;flex-wrap:wrap;gap:.35rem';
+  tips.forEach(function(t){
+    var on=curCable.embouts.indexOf(t)>=0;
+    var chip=document.createElement('button');chip.type='button';chip.className='color-chip'+(on?' active':'');chip.textContent=t;
+    chip.onclick=function(){var k=curCable.embouts.indexOf(t);if(k<0)curCable.embouts.push(t);else curCable.embouts.splice(k,1);renderCableEditor();};
+    ewrap.appendChild(chip);
+  });
+  ebox.appendChild(ewrap);
+  // longueurs + prix
+  var lbox=document.getElementById('cb_lengths');lbox.innerHTML='';
+  curCable.lengths.forEach(function(L,idx){
+    var row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:.5rem;background:#fff;border:1px solid var(--line);border-radius:8px;padding:.4rem .6rem;margin-bottom:.35rem';
+    var name=document.createElement('strong');name.textContent=L.len;name.style.cssText='font-size:.85rem;flex:1';
+    var lab=document.createElement('span');lab.textContent='prix';lab.style.cssText='font-size:.78rem;color:var(--mid)';
+    var inp=document.createElement('input');inp.type='number';inp.min='0';inp.value=L.price||'';inp.placeholder='0';inp.style.cssText='width:70px;padding:.3rem .4rem;border:1px solid var(--line);border-radius:6px';
+    inp.oninput=function(){var v=parseFloat(inp.value);L.price=(isNaN(v)||v<0)?0:v;};
+    var eur=document.createElement('span');eur.textContent='€';eur.style.fontSize='.8rem';
+    var rm=document.createElement('button');rm.type='button';rm.textContent='✕';rm.style.cssText='border:none;background:none;cursor:pointer;color:#e03e3e';
+    rm.onclick=function(){curCable.lengths.splice(idx,1);renderCableEditor();};
+    row.appendChild(name);row.appendChild(lab);row.appendChild(inp);row.appendChild(eur);row.appendChild(rm);lbox.appendChild(row);
+  });
+  // menu d'ajout de longueur
+  var pick=document.getElementById('cb_lenPick');
+  var taken=curCable.lengths.map(function(x){return x.len;});
+  var ph='<option value="">+ Ajouter une longueur…</option>';
+  (typeof CABLE_LENGTHS!=='undefined'?CABLE_LENGTHS:[]).forEach(function(l){if(taken.indexOf(l)<0)ph+='<option value="'+l+'">'+l+'</option>';});
+  pick.innerHTML=ph;
+}
+function addCableLength(len){
+  if(!len)return;
+  if(curCable.lengths.some(function(x){return x.len===len;}))return;
+  curCable.lengths.push({len:len,price:0});
+  renderCableEditor();
+}
+
+/* ─── Stockage (smartphones) ─── */
+var curStorage=[]; // [{size, sup}]
+function refreshStorage(){
+  var cat=document.getElementById('f_cat').value;
+  var field=document.getElementById('storageField');
+  if(cat!=='Smartphone'){field.style.display='none';return;}
+  field.style.display='';
+  var pick=document.getElementById('storagePick');
+  var taken=curStorage.map(function(x){return x.size;});
+  var h='<option value="">+ Ajouter un stockage…</option>';
+  (typeof STORAGES!=='undefined'?STORAGES:[]).forEach(function(s){if(taken.indexOf(s)<0)h+='<option value="'+s+'">'+s+'</option>';});
+  pick.innerHTML=h;
+  renderStorage();
+}
+function addStorage(size){
+  if(!size)return;
+  if(curStorage.some(function(x){return x.size===size;}))return;
+  curStorage.push({size:size,sup:0});
+  refreshStorage();
+}
+function renderStorage(){
+  var box=document.getElementById('storageList');box.innerHTML='';
+  if(!curStorage.length){var i=document.createElement('div');i.style.cssText='font-size:.8rem;color:var(--faint);margin-bottom:.4rem';i.textContent='Aucun stockage. (Optionnel)';box.appendChild(i);return;}
+  curStorage.forEach(function(s,idx){
+    var row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:.5rem;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:.4rem .6rem;margin-bottom:.35rem';
+    var name=document.createElement('strong');name.textContent=s.size;name.style.cssText='font-size:.85rem;flex:1';
+    var lab=document.createElement('span');lab.textContent='supplément +';lab.style.cssText='font-size:.78rem;color:var(--mid)';
+    var inp=document.createElement('input');inp.type='number';inp.min='0';inp.value=s.sup||'';inp.placeholder='0';inp.style.cssText='width:70px;padding:.3rem .4rem;border:1px solid var(--line);border-radius:6px';
+    inp.oninput=function(){var v=parseFloat(inp.value);s.sup=(isNaN(v)||v<0)?0:v;};
+    var eur=document.createElement('span');eur.textContent='€';eur.style.fontSize='.8rem';
+    var rm=document.createElement('button');rm.type='button';rm.textContent='✕';rm.style.cssText='border:none;background:none;cursor:pointer;color:#e03e3e';
+    rm.onclick=function(){curStorage.splice(idx,1);refreshStorage();};
+    row.appendChild(name);row.appendChild(lab);row.appendChild(inp);row.appendChild(eur);row.appendChild(rm);box.appendChild(row);
+  });
+}
+
+/* ─── Compatibilité (manettes) ─── */
+var curCompat=[]; // [{device, modes:[...]}]
+function normCompatItem(x){
+  if(x.modes)return {device:x.device,modes:x.modes.slice()};
+  return {device:x.device,modes:[x.adapter?'Avec adaptateur':'Par câble']};
+}
+function refreshCompat(){
+  var cat=document.getElementById('f_cat').value;
+  var field=document.getElementById('compatField');
+  if(cat!=='Manette'){field.style.display='none';return;}
+  field.style.display='';
+  var pick=document.getElementById('compatPick');
+  var taken=curCompat.map(function(x){return x.device;});
+  var h='<option value="">+ Ajouter un appareil compatible…</option>';
+  (typeof COMPAT_DEVICES!=='undefined'?COMPAT_DEVICES:[]).forEach(function(d){
+    if(taken.indexOf(d)<0)h+='<option value="'+d+'">'+d+'</option>';
+  });
+  pick.innerHTML=h;
+  renderCompat();
+}
+function addCompat(device){
+  if(!device)return;
+  if(curCompat.some(function(x){return x.device===device;}))return;
+  curCompat.push({device:device,modes:['Par câble']});
+  refreshCompat();
+}
+function renderCompat(){
+  var box=document.getElementById('compatList');box.innerHTML='';
+  if(!curCompat.length){var i=document.createElement('div');i.style.cssText='font-size:.8rem;color:var(--faint);margin-bottom:.4rem';i.textContent='Aucun appareil sélectionné.';box.appendChild(i);return;}
+  var modes=(typeof COMPAT_MODES!=='undefined'?COMPAT_MODES:['Par câble','Avec adaptateur','Bluetooth','Adaptateur sans fil']);
+  curCompat.forEach(function(c,idx){
+    if(!c.modes)c.modes=[];
+    var card=document.createElement('div');card.style.cssText='background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin-bottom:.4rem';
+    var head=document.createElement('div');head.style.cssText='display:flex;align-items:center;gap:.5rem;margin-bottom:.4rem';
+    var name=document.createElement('strong');name.textContent=c.device;name.style.cssText='font-size:.85rem;flex:1';
+    var rm=document.createElement('button');rm.type='button';rm.textContent='✕';rm.style.cssText='border:none;background:none;cursor:pointer;color:#e03e3e';
+    rm.onclick=function(){curCompat.splice(idx,1);refreshCompat();};
+    head.appendChild(name);head.appendChild(rm);card.appendChild(head);
+    var mwrap=document.createElement('div');mwrap.style.cssText='display:flex;flex-wrap:wrap;gap:.35rem';
+    modes.forEach(function(m){
+      var on=c.modes.indexOf(m)>=0;
+      var chip=document.createElement('button');chip.type='button';chip.className='color-chip'+(on?' active':'');chip.textContent=m;
+      chip.onclick=function(){var k=c.modes.indexOf(m);if(k<0)c.modes.push(m);else c.modes.splice(k,1);renderCompat();};
+      mwrap.appendChild(chip);
+    });
+    card.appendChild(mwrap);
+    box.appendChild(card);
+  });
+}
+
+var GRADE_LABELS=[['neuf','Neuf'],['mod','Modifié'],['recA','Grade A'],['recB','Grade B'],['recC','Grade C'],['occ','Occasion']];
+function renderColorEditor(){
+  var box=document.getElementById('f_colors');box.innerHTML='';
+  var lbl=document.getElementById('verActiveLbl');if(lbl)lbl.textContent=curVersions.length>1?('— Version V'+(curVerIndex+1)):'';
+
+  // Ajout d'une couleur (nom + hexa)
+  var add=document.createElement('div');add.style.cssText='display:flex;gap:.4rem;margin-bottom:.3rem';
+  add.innerHTML='<input type="text" id="cc_name" placeholder="Nom de la couleur (ex. Blanc)" style="flex:1"><input type="color" id="cc_hex" value="#888888" style="width:46px;padding:3px"><button type="button" class="color-chip" style="background:var(--leaf);color:#fff;border-color:var(--leaf)" id="cc_add">+ Ajouter</button>';
+  box.appendChild(add);
+  document.getElementById('cc_add').onclick=function(){
+    var nm=document.getElementById('cc_name').value.trim(),hx=document.getElementById('cc_hex').value;
+    if(!nm){alert('Indiquez un nom de couleur');return;}
+    if(curColors.some(function(x){return x.name.toLowerCase()===nm.toLowerCase();})){alert('Couleur déjà ajoutée');return;}
+    curColors.push({name:nm,hex:hx,imgs:[],prix:{}});renderColorEditor();
+  };
+
+  if(!curColors.length){var info=document.createElement('div');info.style.cssText='font-size:.8rem;color:var(--faint);padding:.5rem 0';info.textContent='Ajoute au moins une couleur. La 1re couleur et sa 1re photo servent d\'image principale.';box.appendChild(info);return;}
+
+  curColors.forEach(function(c,idx){
+    if(!c.imgs)c.imgs=[];if(!c.prix)c.prix={};
+    var card=document.createElement('div');card.style.cssText='border:1px solid var(--line);border-radius:10px;padding:.7rem;margin-top:.5rem;background:var(--paper)';
+    // en-tête couleur
+    var head=document.createElement('div');head.style.cssText='display:flex;align-items:center;gap:.5rem;margin-bottom:.6rem';
+    head.innerHTML='<span style="width:20px;height:20px;border-radius:4px;border:1px solid #000;background:'+c.hex+'"></span><strong style="font-size:.88rem">'+c.name+'</strong>'+(idx===0?'<span style="font-size:.62rem;font-weight:700;color:var(--leaf-deep);background:var(--mist);padding:.1rem .4rem;border-radius:50px">par défaut</span>':'');
+    var up=document.createElement('button');up.type='button';up.textContent='↑';up.style.cssText='margin-left:auto;width:26px;height:26px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;'+(idx===0?'opacity:.3':'');
+    up.onclick=function(){if(idx>0){var t=curColors[idx-1];curColors[idx-1]=curColors[idx];curColors[idx]=t;renderColorEditor();}};
+    var dn=document.createElement('button');dn.type='button';dn.textContent='↓';dn.style.cssText='width:26px;height:26px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;margin-left:.3rem;'+(idx===curColors.length-1?'opacity:.3':'');
+    dn.onclick=function(){if(idx<curColors.length-1){var t=curColors[idx+1];curColors[idx+1]=curColors[idx];curColors[idx]=t;renderColorEditor();}};
+    var del=document.createElement('button');del.type='button';del.textContent='✕';del.style.cssText='margin-left:.3rem;border:none;background:none;cursor:pointer;color:#e03e3e';
+    del.onclick=function(){curColors.splice(idx,1);renderColorEditor();};
+    head.appendChild(up);head.appendChild(dn);head.appendChild(del);card.appendChild(head);
+
+    // PRIX par grade (entre la couleur et les photos) — grades selon le type
+    var curCat=document.getElementById('f_cat').value;
+    var grades=(typeof gradesFor==='function')?gradesFor(curCat):GRADE_LABELS.map(function(g){return [g[0],g[1]];});
+    var plabel=document.createElement('div');plabel.style.cssText='font-size:.72rem;font-weight:700;color:var(--mid);margin-bottom:.3rem';plabel.textContent='Prix par état (€) — laisser vide = Indisponible';card.appendChild(plabel);
+    var pgrid=document.createElement('div');pgrid.className='price-grid';pgrid.style.marginBottom='.6rem';
+    grades.forEach(function(g){
+      var cell=document.createElement('div');
+      var lab=document.createElement('label');lab.textContent=g[1];lab.style.fontSize='.7rem';
+      var inp=document.createElement('input');inp.type='number';inp.min='0';inp.value=(c.prix&&c.prix[g[0]])||'';
+      inp.oninput=function(){var v=parseFloat(inp.value);if(isNaN(v)||v<=0)delete c.prix[g[0]];else c.prix[g[0]]=v;};
+      cell.appendChild(lab);cell.appendChild(inp);pgrid.appendChild(cell);
+    });
+    card.appendChild(pgrid);
+
+    // PHOTOS (standard)
+    var ilabel=document.createElement('div');ilabel.style.cssText='font-size:.72rem;font-weight:700;color:var(--mid);margin-bottom:.3rem';ilabel.textContent='Photos';card.appendChild(ilabel);
+    c.imgs.forEach(function(url,ui){
+      var row=document.createElement('div');row.style.cssText='display:flex;gap:.4rem;align-items:center;margin-bottom:.35rem';
+      var inp=document.createElement('input');inp.type='text';inp.value=url;inp.placeholder='https://… (photo '+(ui+1)+')';inp.style.flex='1';
+      inp.oninput=function(){c.imgs[ui]=inp.value.trim();};
+      var rm=document.createElement('button');rm.type='button';rm.textContent='🗑';rm.style.cssText='border:none;background:none;cursor:pointer';
+      rm.onclick=function(){c.imgs.splice(ui,1);renderColorEditor();};
+      row.appendChild(inp);row.appendChild(rm);card.appendChild(row);
+    });
+    var addImg=document.createElement('button');addImg.type='button';addImg.textContent='+ Ajouter une photo';addImg.style.cssText='font-size:.78rem;font-weight:600;color:var(--leaf-deep);background:var(--mist);border:1px dashed var(--line);border-radius:8px;padding:.35rem .7rem;cursor:pointer';
+    addImg.onclick=function(){c.imgs.push('');renderColorEditor();};
+    card.appendChild(addImg);
+
+    // PHOTOS spécifiques au grade Modifié (Manette + Console uniquement)
+    var showMod=(curCat==='Manette'||curCat==='Console');
+    if(showMod){
+    if(!c.imgsMod)c.imgsMod=[];
+    var mlabel=document.createElement('div');mlabel.style.cssText='font-size:.72rem;font-weight:700;color:var(--mid);margin:.6rem 0 .3rem';mlabel.textContent='Photos du grade « Modifié » (optionnel)';card.appendChild(mlabel);
+    c.imgsMod.forEach(function(url,ui){
+      var row=document.createElement('div');row.style.cssText='display:flex;gap:.4rem;align-items:center;margin-bottom:.35rem';
+      var inp=document.createElement('input');inp.type='text';inp.value=url;inp.placeholder='https://… (modifié '+(ui+1)+')';inp.style.flex='1';
+      inp.oninput=function(){c.imgsMod[ui]=inp.value.trim();};
+      var rm=document.createElement('button');rm.type='button';rm.textContent='🗑';rm.style.cssText='border:none;background:none;cursor:pointer';
+      rm.onclick=function(){c.imgsMod.splice(ui,1);renderColorEditor();};
+      row.appendChild(inp);row.appendChild(rm);card.appendChild(row);
+    });
+    var addImgM=document.createElement('button');addImgM.type='button';addImgM.textContent='+ Photo modifié';addImgM.style.cssText='font-size:.78rem;font-weight:600;color:#8a4e00;background:#fde7cf;border:1px dashed #e0a060;border-radius:8px;padding:.35rem .7rem;cursor:pointer';
+    addImgM.onclick=function(){c.imgsMod.push('');renderColorEditor();};
+    card.appendChild(addImgM);
+    }
+    box.appendChild(card);
+  });
+}
+
+function cleanColorList(list){
+  return (list||[]).map(function(c){
+    var prix={};PRICE_KEYS.forEach(function(k){var v=c.prix&&c.prix[k];if(v&&v>0)prix[k]=v;});
+    return {name:c.name,hex:c.hex,imgs:(c.imgs||[]).filter(function(u){return u&&u.trim();}),imgsMod:(c.imgsMod||[]).filter(function(u){return u&&u.trim();}),prix:prix};
+  });
+}
+function collectForm(){
+  var title=document.getElementById('f_title').value.trim();
+  if(!title){alert('Le titre est obligatoire');return null;}
+  var cat=document.getElementById('f_cat').value;
+  if(!cat){alert('Choisis un type d\'appareil');return null;}
+  var id=document.getElementById('f_id').value.trim();
+  if(!id)id=slugify(title);
+  id=slugify(id);
+  var isDraft=document.getElementById('f_draft').checked;
+  saveCurrentVersionDesc();
+
+  // nettoie chaque version
+  var cleanVersions=curVersions.map(function(v){
+    return {title:(v.title||'').trim(),desc:(v.desc||'').trim(),link:(v.link||'').trim(),colors:cleanColorList(v.colors)};
+  });
+  // au moins une couleur quelque part
+  var anyColor=cleanVersions.some(function(v){return v.colors.length;});
+  if(!anyColor){alert('Ajoute au moins une couleur (avec ses prix) sur une version.');return null;}
+  // au moins un prix (sauf brouillon)
+  var anyPrice=cleanVersions.some(function(v){return v.colors.some(function(c){return Object.keys(c.prix).length;});});
+  if(!anyPrice&&!isDraft){alert('Indiquez au moins un prix, ou cochez « Annonce incomplète »');return null;}
+
+  var base={id:id,title:title,cat:document.getElementById('f_cat').value,brand:document.getElementById('f_brand').value,desc:document.getElementById('f_desc').value.trim(),vedette:document.getElementById('f_vedette').checked,boiteOption:document.getElementById('f_boite').checked,sold:document.getElementById('f_sold').checked,draft:isDraft};
+  if(curConn.length){base.conn=curConn.slice();}
+  if(base.cat==='Manette'&&curCompat.length){base.compat=curCompat.filter(function(x){return x.modes&&x.modes.length;}).map(function(x){return {device:x.device,modes:x.modes.slice()};});}
+  if(base.cat==='Smartphone'&&curStorage.length){base.storage=curStorage.map(function(x){return {size:x.size,sup:x.sup||0};});}
+  if(document.getElementById('f_cable').checked){
+    var lens=curCable.lengths.filter(function(L){return L.price&&L.price>0;});
+    if(!curCable.embouts.length||!lens.length){alert('Option câble : choisis au moins un embout et une longueur avec un prix.');return null;}
+    var fixedFromConn=(curConn.length&&curConn[0]!=='Non vérifié')?curConn[0]:'';
+    base.cable={fixed:fixedFromConn,embouts:curCable.embouts.slice(),lengths:lens.map(function(L){return {len:L.len,price:L.price};})};
+  }
+  if(cleanVersions.length>1){base.versions=cleanVersions;}
+  else{base.colors=cleanVersions[0].colors;} // 1 seule version → format simple
+  return base;
+}
+
+function saveArticle(){
+  var d=collectForm();if(!d)return;
+  if(editId!==null){for(var i=0;i<arts.length;i++)if(arts[i].id===editId){var merged=Object.assign({},arts[i],d);if(d.versions){delete merged.colors;}else{delete merged.versions;}delete merged.prix;if(!d.compat)delete merged.compat;if(!d.storage)delete merged.storage;if(!d.cable)delete merged.cable;if(!d.conn)delete merged.conn;arts[i]=merged;break;}}
+  else{if(arts.some(function(a){return a.id===d.id;})){alert('Cet identifiant existe déjà : '+d.id);return;}arts.push(d);}
+  saveArts();render();closeOverlay('formOverlay');
+}
+
+/* ─── Génération du code mk(...) ─── */
+function q1(s){return "'"+String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+"'";}
+function genCode(){
+  var d=collectForm();if(!d)return;
+  var prixParts=[];PRICE_KEYS.forEach(function(k){if(d.prix[k])prixParts.push(k+':'+d.prix[k]);});
+  var prixStr='{ '+prixParts.join(', ')+' }';
+  var optParts=[];
+  if(d.vedette)optParts.push('vedette:true');
+  if(d.sold)optParts.push('sold:true');
+  if(d.draft)optParts.push('draft:true');
+  if(d.desc)optParts.push('desc:'+q1(d.desc));
+  if(d.colors&&d.colors.length){
+    var cols=d.colors.map(function(c){var imgs=(c.imgs||[]).map(q1).join(', ');return '{ name:'+q1(c.name)+', hex:'+q1(c.hex)+', imgs:['+imgs+'] }';}).join(',\n      ');
+    optParts.push('colors:[\n      '+cols+'\n    ]');
+  }
+  var optStr=optParts.length?'{\n    '+optParts.join(',\n    ')+'\n  }':'{}';
+  var code='  mk('+q1(d.id)+', '+q1(d.title)+', '+q1(d.cat)+', '+q1(d.brand)+',\n    '+prixStr+',\n    '+optStr+'\n  ),';
+  var out=document.getElementById('codeOut');out.style.display='block';
+  document.getElementById('codeText').value=code;
+  out.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function hideCode(){var o=document.getElementById('codeOut');if(o)o.style.display='none';}
+function copyCode(){var t=document.getElementById('codeText');t.select();t.setSelectionRange(0,99999);try{document.execCommand('copy');var b=document.getElementById('copyBtn');var old=b.textContent;b.textContent='✓ Copié';setTimeout(function(){b.textContent=old;},1500);}catch(e){alert('Copie impossible, sélectionnez le texte manuellement.');}}
+
+/* ─── ENREGISTRER : génère et télécharge un data.js complet ─── */
+function colorToCode(c){
+  var imgs=(c.imgs||[]).filter(function(u){return u&&u.trim();}).map(q1).join(', ');
+  var imgsMod=(c.imgsMod||[]).filter(function(u){return u&&u.trim();}).map(q1).join(', ');
+  var pp=[];PRICE_KEYS.forEach(function(k){if(c.prix&&c.prix[k])pp.push(k+':'+c.prix[k]);});
+  var prixStr=pp.length?', prix:{ '+pp.join(', ')+' }':'';
+  var modStr=imgsMod?', imgsMod:['+imgsMod+']':'';
+  return '{ name:'+q1(c.name)+', hex:'+q1(c.hex)+', imgs:['+imgs+']'+modStr+prixStr+' }';
+}
+function artToCode(a){
+  var optParts=[];
+  if(a.vedette)optParts.push('vedette:true');
+  if(a.boiteOption)optParts.push('boiteOption:true');
+  if(a.sold)optParts.push('sold:true');
+  if(a.draft)optParts.push('draft:true');
+  if(a.desc)optParts.push('desc:'+q1(a.desc));
+  if(a.conn){var cn=(Array.isArray(a.conn)?a.conn:[a.conn]).map(q1).join(', ');optParts.push('conn:['+cn+']');}
+  if(a.compat&&a.compat.length){
+    var cc=a.compat.map(function(x){var n=normCompatItem(x);var modes=n.modes.map(q1).join(', ');return '{ device:'+q1(x.device)+', modes:['+modes+'] }';}).join(', ');
+    optParts.push('compat:['+cc+']');
+  }
+  if(a.storage&&a.storage.length){
+    var ss=a.storage.map(function(x){return '{ size:'+q1(x.size)+', sup:'+(x.sup||0)+' }';}).join(', ');
+    optParts.push('storage:['+ss+']');
+  }
+  if(a.cable){
+    var emb=(a.cable.embouts||[]).map(q1).join(', ');
+    var lns=(a.cable.lengths||[]).map(function(L){return '{ len:'+q1(L.len)+', price:'+(L.price||0)+' }';}).join(', ');
+    optParts.push('cable:{ fixed:'+q1(a.cable.fixed||'')+', embouts:['+emb+'], lengths:['+lns+'] }');
+  }
+  if(a.versions&&a.versions.length>1){
+    var vers=a.versions.map(function(v){
+      var cols=normColors(v.colors).map(colorToCode).join(',\n        ');
+      var extra='';
+      if(v.title)extra+=' title:'+q1(v.title)+',';
+      extra+=' desc:'+q1(v.desc||'')+',';
+      if(v.link)extra+=' link:'+q1(v.link)+',';
+      return '{'+extra+' colors:[\n        '+cols+'\n      ] }';
+    }).join(',\n    ');
+    optParts.push('versions:[\n    '+vers+'\n  ]');
+  }else{
+    var srcCols=(a.versions&&a.versions.length)?a.versions[0].colors:a.colors;
+    if(srcCols&&srcCols.length){
+      var cols=normColors(srcCols).map(colorToCode).join(',\n      ');
+      optParts.push('colors:[\n      '+cols+'\n    ]');
+    }
+  }
+  var optStr=optParts.length?'{\n    '+optParts.join(',\n    ')+'\n  }':'{}';
+  return '  mk('+q1(a.id)+', '+q1(a.title)+', '+q1(a.cat)+', '+q1(a.brand||'')+',\n    '+optStr+'\n  )';
+}
+function buildDataFile(){
+  function arr(a){return '['+a.map(function(x){return q1(x);}).join(',')+']';}
+  function etatLines(list){return list.map(function(e){return "  ['"+e[0]+"','"+e[1].replace(/'/g,"\\'")+"','"+e[2].replace(/'/g,"\\'")+"']";}).join(',\n');}
+  function brandsObj(){var ks=Object.keys(BRANDS_BY_CAT);return ks.map(function(k){return "  "+(/[^A-Za-z]/.test(k)?("'"+k+"'"):k)+":"+arr(BRANDS_BY_CAT[k]);}).join(',\n');}
+  var header=
+"/* ════════════════════════════════════════════════════════════════\n"+
+"   SECONDE VIE — DONNÉES DES ARTICLES\n"+
+"   Fichier généré par le bouton « Enregistrer » du mode Admin.\n"+
+"   Pour publier : remplace l'ancien assets/data.js par celui-ci.\n"+
+"   ════════════════════════════════════════════════════════════════ */\n\n"+
+"var EMOJI={Smartphone:'📱','PC / Mac':'💻',Console:'🎮',Manette:'🕹','Jeu vidéo':'🎯',Enceinte:'🔊',Accessoire:'🎧',Autre:'📦'};\n\n"+
+"var HIDDEN_CATS="+arr(hiddenCats)+";\n\n"+
+"var DATA_VERSION="+(typeof DATA_VERSION!=='undefined'?(DATA_VERSION+1):1)+";\n\n"+
+"var ETATS_MOD=[\n"+etatLines(ETATS_MOD)+"\n];\n"+
+"var ETATS_STD=[\n"+etatLines(ETATS_STD)+"\n];\n"+
+"var ETATS=ETATS_STD;\nvar ETATS_M=ETATS_MOD;\n"+
+"function gradesFor(cat){return (cat==='Manette'||cat==='Console')?ETATS_MOD:ETATS_STD;}\n\n"+
+"var BRANDS_BY_CAT={\n"+brandsObj()+"\n};\n"+
+"var STORAGES="+arr(STORAGES)+";\n"+
+"var COMPAT_DEVICES="+arr(COMPAT_DEVICES)+";\n"+
+"var COMPAT_MODES="+arr(COMPAT_MODES)+";\n"+
+"var CONNECTIQUES="+arr(CONNECTIQUES)+";\n"+
+"var CABLE_TIPS="+arr(CABLE_TIPS)+";\n"+
+"var CABLE_LENGTHS="+arr(CABLE_LENGTHS)+";\n\n"+
+"function mk(id,title,cat,brand,opts){\n"+
+"  return Object.assign(\n"+
+"    {id:id,title:title,cat:cat,brand:brand||'',desc:'',sold:false,vedette:false,boiteOption:false,draft:false,colors:[]},\n"+
+"    opts||{}\n"+
+"  );\n"+
+"}\n\n"+
+"var DEF=[\n\n";
+  var body=arts.map(artToCode).join(',\n\n');
+  return header+body+'\n\n];\n';
+}
+function saveDataFile(){
+  if(!arts.length){alert('Aucun article à enregistrer.');return;}
+  var content=buildDataFile();
+  var blob=new Blob([content],{type:'text/javascript;charset=utf-8'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');a.href=url;a.download='data.js';document.body.appendChild(a);a.click();
+  setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url);},100);
+}
+
+function toggleAdmin(){admin=!admin;try{localStorage.setItem('sv_admin',admin?'1':'0');}catch(e){}document.body.classList.toggle('admin',admin);var b=document.getElementById('adminBtn');b.classList.toggle('is-on',admin);b.textContent=admin?'⚙ Admin ✓':'⚙ Admin';['resetBtn','saveFileBtn'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=admin?'':'none';});renderCatbar();render();}
+function openOverlay(id){document.getElementById(id).classList.add('open');}
+function closeOverlay(id){document.getElementById(id).classList.remove('open');}
+document.addEventListener('click',function(e){if(e.target.classList&&e.target.classList.contains('overlay'))e.target.classList.remove('open');});
+
+/* aperçu live de l'identifiant (adresse) */
+function updateIdPreview(){
+  var idEl=document.getElementById('f_id'),tEl=document.getElementById('f_title'),pv=document.getElementById('idPreview');
+  if(!pv)return;
+  var val=(idEl.value.trim()||tEl.value.trim());
+  pv.textContent=slugify(val)||'mon_article';
+}
+(function(){
+  var idEl=document.getElementById('f_id'),tEl=document.getElementById('f_title');
+  if(idEl)idEl.addEventListener('input',updateIdPreview);
+  if(tEl)tEl.addEventListener('input',updateIdPreview);
+})();
+
+/* restaurer le mode admin (partagé entre pages) AVANT le 1er rendu */
+(function(){
+  var on=false;try{on=localStorage.getItem('sv_admin')==='1';}catch(e){}
+  if(on){admin=true;document.body.classList.add('admin');var b=document.getElementById('adminBtn');if(b){b.classList.add('is-on');b.textContent='⚙ Admin ✓';}['resetBtn','saveFileBtn'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display='';});}
+})();
+
+renderCatbar();
+render();
+
+/* ouverture éditeur via ?edit=ID */
+(function(){
+  var m=/[?&]edit=([^&]*)/.exec(location.search);
+  if(m){var id=decodeURIComponent(m[1]);if(!admin){admin=true;document.body.classList.add('admin');var b2=document.getElementById('adminBtn');if(b2){b2.classList.add('is-on');b2.textContent='⚙ Admin ✓';}['resetBtn','saveFileBtn'].forEach(function(id2){var el=document.getElementById(id2);if(el)el.style.display='';});renderCatbar();}openEdit(id);}
 })();
