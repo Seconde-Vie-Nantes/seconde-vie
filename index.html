@@ -18,7 +18,7 @@
 *{box-sizing:border-box}
 html{overscroll-behavior:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:pan-x pan-y;overscroll-behavior:none}
-@media (max-width:899px){input,select,textarea{font-size:16px!important}}
+@media (max-width:899px){input:not([type="date"]):not([type="color"]):not([type="checkbox"]):not([type="radio"]),select,textarea{font-size:16px!important}}
 .app{max-width:480px;margin:0 auto;padding:20px 20px 100px;width:100%}
 .card,.modal .card{width:100%}
 img{max-width:100%}
@@ -245,6 +245,7 @@ body.lg .cli-head{padding:0 14px 4px}
 .stk-filt>*{min-width:0}
 .stk-filt select{padding:8px 6px;font-size:13px;width:100%;box-sizing:border-box}
 @media (max-width:600px){.stk-filt{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:420px){.stk-filt{grid-template-columns:1fr}}
 .stk-nm{display:flex;align-items:center;gap:8px;min-width:0}
 .stk-th{flex:none;width:40px;height:40px;padding:0;border:0;border-radius:8px;background:#EEF1EC;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;color:inherit}
 .stk-th img{width:100%;height:100%;object-fit:contain;background:#fff;display:block}
@@ -11124,7 +11125,7 @@ function cliAddToggle() {
   $("addBox").classList.toggle("hide", !CLI_ADD);
 }
 var CLI_SORT = "creation_recent";
-var CLI_F = { compte: "", infos: "", app: "", rep: "" };
+var CLI_F = { compte: "", infos: "", app: "", rep: "", paie: "" };
 function cliCmp(a, b) {
   if (CLI_SORT === "creation_recent" || CLI_SORT === "creation_ancien") {
     const ca = a.created_at || "", cb = b.created_at || "";
@@ -11144,11 +11145,16 @@ function cliPasFiltre(c) {
   if (f.app === "no" && avec) return false;
   const enCours = S.dossiers.some((d) => d.client_id === c.id && d.statut !== "Remis");
   if (f.rep === "ok" && !enCours) return false;
+  if (f.paie) {
+    const doit = S.dossiers.some((d) => d.client_id === c.id && payInfo(d).prix != null && payInfo(d).reste > 0);
+    if (f.paie === "doit" && !doit) return false;
+    if (f.paie === "ok" && doit) return false;
+  }
   return true;
 }
 function cliFiltresHtml() {
   const sel = (k, all, opts) => `<select data-fk="${k}" onchange="cliSet('${k}',this.value)">${selOpts([["", all]].concat(opts), CLI_F[k])}</select>`;
-  return '<button class="btn ghost sq" type="button" title="Supprimer les filtres" aria-label="Supprimer les filtres" onclick="cliResetFiltres()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16l-6 8v6l-4 2v-8z"/><path d="M4 20L20 4"/></svg></button>' + sel("compte", "Tous les comptes", [["ok", "Compte créé"], ["no", "Sans compte"]]) + sel("infos", "Toutes les infos", [["ok", "Infos vérifiées"], ["ko", "Infos à vérifier"]]) + sel("app", "Tous les appareils", [["ok", "Avec appareil"], ["no", "Sans appareil"]]) + sel("rep", "Toutes les réparations", [["ok", "Réparation en cours (non remise)"]]) + `<select onchange="cliSet('sort',this.value)">${selOpts([["nom", "Trier : nom"], ["creation_recent", "Trier : création, récents d’abord"], ["creation_ancien", "Trier : création, anciens d’abord"]], CLI_SORT)}</select>`;
+  return '<button class="btn ghost sq" type="button" title="Supprimer les filtres" aria-label="Supprimer les filtres" onclick="cliResetFiltres()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16l-6 8v6l-4 2v-8z"/><path d="M4 20L20 4"/></svg></button>' + sel("compte", "Tous les comptes", [["ok", "Compte créé"], ["no", "Sans compte"]]) + sel("infos", "Toutes les infos", [["ok", "Infos vérifiées"], ["ko", "Infos à vérifier"]]) + sel("app", "Tous les appareils", [["ok", "Avec appareil"], ["no", "Sans appareil"]]) + sel("rep", "Toutes les réparations", [["ok", "Réparation en cours (non remise)"]]) + sel("paie", "Tous les paiements", [["doit", "Doit encore payer"], ["ok", "À jour / payé"]]) + `<select onchange="cliSet('sort',this.value)">${selOpts([["nom", "Trier : nom"], ["creation_recent", "Trier : création, récents d’abord"], ["creation_ancien", "Trier : création, anciens d’abord"]], CLI_SORT)}</select>`;
 }
 function cliToggleTrash() {
   CLI_TRASH = !CLI_TRASH;
@@ -11160,6 +11166,7 @@ function cliResetFiltres() {
   CLI_F.infos = "";
   CLI_F.app = "";
   CLI_F.rep = "";
+  CLI_F.paie = "";
   document.querySelectorAll("select[data-fk]").forEach(function (e) { e.value = ""; });
   CLI_NOANIM = true;
   $("cliL").innerHTML = cliHtml(nz($("cliQ").value));
@@ -16008,7 +16015,7 @@ function cliView() {
     ${profForm(me, "Confirmer mes informations", "confirmProfile")}`;
   if (clDesk()) return clDeskView(me);
   const info = cliInfo(me);
-  return head + (PARAM_OPEN ? `<div class="card"><div class="t">Paramètres</div><button class="btn ghost small" style="margin-top:8px" onclick="PROF_EDIT=true;PARAM_OPEN=false;render()">Modifier mes informations</button><button class="btn ghost small" style="margin-top:8px" onclick="logout()">Déconnexion</button></div>` : "") + `<h1>Bonjour ${esc(me.prenom)}</h1>
+  return head + (PARAM_OPEN ? `<div class="card"><div class="t">Paramètres</div><button class="btn ghost small" style="margin-top:8px" onclick="PROF_EDIT=true;PARAM_OPEN=false;render()">Modifier mes informations</button><a class="btn ghost small" style="margin-top:8px;display:block;text-align:center" href="avis.html">Laisser un avis</a><button class="btn ghost small" style="margin-top:8px" onclick="logout()">Déconnexion</button></div>` : "") + `<h1>Bonjour ${esc(me.prenom)}</h1>
   ${pretsClientHtml(me)}
   <h2 data-page="Mes informations">Mes informations</h2>${info}
   <h2 data-page="Mes appareils">Mes appareils</h2>${cliDevHtml(me)}
@@ -16047,6 +16054,7 @@ function clDeskHead(me) {
           <a href="#" class="${CL_DESK_PAGE === "appareils" ? "on" : ""}" onclick="return clOpen('appareils')">Mes appareils</a>
           <a href="#" class="${CL_DESK_PAGE === "reparations" ? "on" : ""}" onclick="return clOpen('reparations')">Mes réparations</a>
           <a href="#" class="${CL_DESK_PAGE === "infos" ? "on" : ""}" onclick="return clOpen('infos')">Mes infos</a>
+          <a href="avis.html">Laisser un avis</a>
         </div>
       </div>
       <div class="cl-head-r"><span class="cl-name">${esc(fullName(me))}</span><button class="cl-out" onclick="logout()">Déconnexion</button></div>
