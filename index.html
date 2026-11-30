@@ -11920,7 +11920,7 @@ function abAddToggle() {
   $("abAdd").classList.toggle("hide", !ouvrir);
 }
 function appareilsHtml() {
-  const head = '<h1>Appareils</h1><p class="m">Base générale des appareils (type · marque · modèle). Elle sert à classer les pièces.</p>';
+  const head = '<h1>Appareils</h1>';
   if (S.appBaseErr) return head + '<div class="card"><div class="t">Base non créée</div><div class="m">La table « appareils_base » n’existe pas encore dans la base de données. Elle doit être créée une fois (voir le message d’installation).</div></div>';
   AB_MM.abT = false;
   AB_MM.abM = false;
@@ -15819,18 +15819,28 @@ async function stkQrOpen() {
   try {
     await video.play();
   } catch (e) {}
+  /* La BarcodeDetector native d'Android « accepte » parfois un format sans jamais rien détecter
+     (module Google Play Services manquant) : on utilise toujours ZXing, fiable sur tous les appareils. */
   QR_USE_NATIVE = false;
-  if ("BarcodeDetector" in window) {
-    try {
-      QR_DETECTOR = new window.BarcodeDetector({ formats: BARCODE_FORMATS });
-      QR_USE_NATIVE = true;
-    } catch (e) {
-      QR_USE_NATIVE = false;
-    }
-  }
-  if (!QR_USE_NATIVE) {
-    await stkQrLoadZXing();
-    if (window.ZXing) QR_ZXING_READER = new window.ZXing.BrowserMultiFormatReader();
+  await stkQrLoadZXing();
+  if (window.ZXing) {
+    const hints = new Map();
+    hints.set(window.ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+      window.ZXing.BarcodeFormat.CODE_128,
+      window.ZXing.BarcodeFormat.CODE_39,
+      window.ZXing.BarcodeFormat.CODE_93,
+      window.ZXing.BarcodeFormat.CODABAR,
+      window.ZXing.BarcodeFormat.EAN_13,
+      window.ZXing.BarcodeFormat.EAN_8,
+      window.ZXing.BarcodeFormat.UPC_A,
+      window.ZXing.BarcodeFormat.UPC_E,
+      window.ZXing.BarcodeFormat.ITF,
+      window.ZXing.BarcodeFormat.QR_CODE
+    ]);
+    hints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
+    QR_ZXING_READER = new window.ZXing.BrowserMultiFormatReader(hints);
+  } else {
+    toast("Le lecteur de code barre n'a pas pu se charger");
   }
   QR_CANVAS = document.createElement("canvas");
   QR_BUSY = false;
@@ -15848,10 +15858,7 @@ async function stkQrLoop(video) {
       ctx.drawImage(video, 0, 0, w, h);
       let text = null;
       try {
-        if (QR_USE_NATIVE && QR_DETECTOR) {
-          const codes = await QR_DETECTOR.detect(QR_CANVAS);
-          if (codes && codes.length) text = codes[0].rawValue;
-        } else if (QR_ZXING_READER) {
+        if (QR_ZXING_READER) {
           const res = QR_ZXING_READER.decodeFromCanvas(QR_CANVAS);
           if (res && res.getText) text = res.getText();
         }
