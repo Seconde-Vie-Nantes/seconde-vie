@@ -6369,7 +6369,7 @@ function pstOpts(p) {
 }
 const PUCES = [["Puce Switch V1", "Switch V1"], ["Puce Switch V2", "Switch V2"], ["Puce Switch Lite", "Switch Lite"], ["Puce Switch OLED", "Switch OLED"]];
 const GMAPS_KEY = "";
-const REP_NAV = [["accueil", "Accueil"], ["dashboard", "Tableau de bord"], ["clients", "Clients"], ["depenses", "Dépenses"], ["dossiers", "Réparations et ventes"], ["appareils", "Appareils"], ["stock", "Stock"], ["catalogue", "Nos prestations"], ["ventes", "Ventes"], ["compta", "Comptabilité"], ["agenda", "Agenda"], ["qualirepar", "Qualirépar"], ["new", "Nouvelle prestation"], ["newvente", "Nouvelle vente"], ["avisClients", "Avis clients"]];
+const REP_NAV = [["accueil", "Accueil"], ["dashboard", "Tableau de bord"], ["clients", "Clients"], ["depenses", "Dépenses"], ["dossiers", "Réparations et ventes"], ["appareils", "Appareils"], ["stock", "Stock"], ["catalogue", "Nos prestations"], ["ventes", "Ventes"], ["compta", "Comptabilité"], ["agenda", "Agenda"], ["qualirepar", "Qualirépar"], ["testmail", "Test mail"], ["new", "Nouvelle prestation"], ["newvente", "Nouvelle vente"], ["avisClients", "Avis clients"]];
 const REP_NAV_AVIS = ["avis", "Suggestions & Bugs"];
 const REP_NAV_DBADMIN = ["dbadmin", "Bases de données"];
 const REP_NAV_ALL = REP_NAV.concat([REP_NAV_AVIS, REP_NAV_DBADMIN]);
@@ -8947,6 +8947,7 @@ const REP = {
   dashboard: () => dashboardView(),
   depenses: () => depensesPage(),
   compta: () => comptaPage(),
+  testmail: () => testMailPage(),
   agenda: () => agVue(),
   frp: () => frpHtml(),
   liens: () => liensHtml(),
@@ -14836,6 +14837,82 @@ function qualireparHtml() {
     const cli = clientDeAppareil(null, d0);
     return '<div class="card"><div class="t">' + esc(d0.appareil) + " · " + esc(d0.panne || "") + "</div>" + (cli ? '<div class="m" style="font-size:12px">' + esc(cli) + "</div>" : "") + '<div class="m">' + esc(d0.statut || "") + " · appareil non lié</div>" + photosBloc("dossier", d0.id) + "</div>";
   }).join("") : '<p class="m">Aucune réparation.</p>');
+}
+const MAIL_TEST_TYPES = [
+  ["devis", "Devis en cours"],
+  ["encours", "Réparation en cours"],
+  ["termine", "Réparation terminée"],
+  ["remis", "Appareil remis"],
+  ["avis", "Demande d’avis"],
+  ["rappel", "Rappel de récupération"],
+  ["rdv", "Rendez-vous fixé"]
+];
+function mailTestSujet(type) {
+  return {
+    devis: "Votre appareil est bien chez nous",
+    encours: "Votre réparation est en cours",
+    termine: "Votre iPhone 13 (exemple) est prêt !",
+    remis: "Merci !",
+    avis: "Votre avis sur la réparation de votre iPhone 13 (exemple)",
+    rappel: "Votre iPhone 13 (exemple) vous attend",
+    rdv: "Votre rendez-vous est fixé"
+  }[type] || "";
+}
+function mailTestCorps(type) {
+  const prenom = "Camille", appareil = "iPhone 13 (exemple)", reste = eur(49.9), site = "https://seconde-vie-nantes.github.io/seconde-vie/";
+  if (type === "devis") return "Bonjour " + prenom + ",\n\nNous avons bien reçu votre " + appareil + ". Un devis va vous être proposé.\n\nVous retrouverez le suivi de votre réparation dans votre espace client : " + site + "\n\nÀ bientôt.";
+  if (type === "encours") return "Bonjour " + prenom + ",\n\nLa réparation de votre " + appareil + " est maintenant en cours.\n\nÀ bientôt.";
+  if (type === "termine") return "Bonjour " + prenom + ",\n\nLa réparation de votre " + appareil + " est terminée. Vous pouvez venir le récupérer dès maintenant.\n\nIl vous reste " + reste + " à régler.\n\nVous retrouvez le détail de votre réparation dans votre espace client : " + site + "\n\nÀ bientôt.";
+  if (type === "remis") return "Bonjour " + prenom + ",\n\nNous confirmons que votre " + appareil + " vous a bien été remis. Merci de votre confiance !\n\nN’hésitez pas à nous laisser un avis : " + site + "avis.html?d=exemple\n\nÀ bientôt.";
+  if (type === "avis") return "Bonjour " + prenom + ",\n\nSuite à la réparation de votre " + appareil + ", vous pouvez nous laisser un avis.\n\nLaissez votre avis en quelques secondes ici :\n" + site + "avis.html?d=exemple\n\nMerci, et à bientôt.";
+  if (type === "rappel") return "Bonjour " + prenom + ",\nPetit rappel : votre " + appareil + " réparé vous attend.\nIl vous reste 12 jours pour venir le récupérer.\nReste à régler : " + reste + "\n\nÀ bientôt.";
+  if (type === "rdv") {
+    const gcal = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent("Rendez-vous Seconde Vie - " + appareil) + "&dates=20261205T100000Z/20261205T110000Z&details=" + encodeURIComponent("Rendez-vous pour votre " + appareil + " chez Seconde Vie.") + "&location=" + encodeURIComponent("Atelier Seconde Vie");
+    return "Bonjour " + prenom + ",\n\nVotre rendez-vous pour votre " + appareil + " est fixé au 05/12/2026 à 11:00 (Atelier Seconde Vie).\n\n" + gcal + "\n\nÀ bientôt.";
+  }
+  return "";
+}
+function mailApercuHtml(corps) {
+  const paras = corps.split("\n\n");
+  const body = paras.map((p) => {
+    if (/^https?:\/\/\S+$/.test(p.trim())) {
+      return '<div style="text-align:center;margin:20px 0"><a href="' + esc(p.trim()) + '" style="background:#1f4d3f;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:8px;display:inline-block">Ajouter au calendrier</a></div>';
+    }
+    return '<p style="margin:0 0 18px">' + esc(p).split("\n").join("<br>") + "</p>";
+  }).join("");
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0">' +
+    '<div style="background:#f2f4f1;padding:32px 12px;font-family:Arial,Helvetica,sans-serif">' +
+    '<div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e3e7e3">' +
+    '<div style="background:#ffffff;padding:24px 28px;text-align:center;border-bottom:1px solid #eef1ee">' +
+    '<img src="https://seconde-vie-reparation.fr/logo.png" alt="Seconde Vie" height="36" style="height:36px;width:auto;display:inline-block;border:0">' +
+    "</div>" +
+    '<div style="padding:28px 28px 8px;font-size:16px;line-height:1.7;color:#1f2b25">' + body + "</div>" +
+    '<div style="padding:18px 28px 26px;border-top:1px solid #eef1ee;margin-top:8px">' +
+    '<p style="margin:0;font-size:12px;color:#8a948e;line-height:1.6">Seconde Vie · Réparation de smartphones &amp; consoles · Nantes<br>' +
+    '<a href="https://seconde-vie-reparation.fr" style="color:#8a948e;text-decoration:underline">seconde-vie-reparation.fr</a></p>' +
+    "</div></div></div></body></html>";
+}
+function testMailPage() {
+  const dest = (ME && ME.email) || "ton adresse";
+  const cards = MAIL_TEST_TYPES.map(([t, lbl]) => {
+    const corps = mailTestCorps(t);
+    const apercu = mailApercuHtml(corps);
+    return '<div class="card"><div class="t">' + esc(lbl) + '</div><p class="m" style="margin-top:2px">Sujet : « ' + esc(mailTestSujet(t)) + ' »</p>' +
+      '<iframe style="width:100%;border:1px solid var(--line);border-radius:8px;min-height:380px;margin-top:10px;background:#f2f4f1" srcdoc="' + esc(apercu) + '"></iframe>' +
+      '<div style="margin-top:10px"><button class="btn ghost" id="mt-btn-' + t + '" onclick="mailTestEnvoyer(\'' + t + '\')">Envoyer ce mail test à ' + esc(dest) + '</button></div></div>';
+  }).join("");
+  return '<h1>Test mail</h1><p class="m">Aperçu de chaque mail envoyé aux clients, avec des informations d’exemple inventées. Le bouton envoie un vrai mail à ta propre adresse (' + esc(dest) + '), avec les mêmes informations d’exemple.</p>' + cards;
+}
+async function mailTestEnvoyer(type) {
+  const btn = $("mt-btn-" + type);
+  if (btn) btn.disabled = true;
+  try {
+    const { data, error } = await SB.rpc("mail_test", { p_type: type });
+    toast(error ? "Erreur : " + msgErr(error) : typeof data === "string" ? data : "Mail envoyé");
+  } catch (e) {
+    toast("Erreur : " + (e && e.message ? e.message : String(e)));
+  }
+  if (btn) btn.disabled = false;
 }
 function mailsCount(id, t) {
   return (S.mails || []).filter((m) => m.dossier_id === id && String(m.type).split("-")[0] === t).length;
