@@ -157,7 +157,7 @@ body.lg .dash-page > h2:first-of-type{margin-top:6px}
 }
 
 /* ---------- Logo d'en-tête ---------- */
-.logo-h{display:block;height:44px;width:auto;flex:none}
+.logo-h{display:block;width:180px;height:auto;flex:none}
 .dba-w{overflow:auto;max-height:62vh;max-width:100%;border:1px solid var(--line);border-radius:12px;background:var(--surf)}
 .dba-t{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%}
 .dba-t th,.dba-t td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
@@ -457,7 +457,7 @@ body .app:has(.lg-login),body.lg .app:has(.lg-login){max-width:none;margin:0;pad
 
 @media (max-width:600px){
   .lg-head{padding:0 16px}
-  .lg-logo{height:48px;width:auto;max-width:55%}
+  .lg-logo{height:auto;width:170px;max-width:55%}
   .lg-back{font-size:13px;padding:7px 12px}
   .lg-sep{flex-wrap:wrap;row-gap:12px}
   .lg-login .card input{font-size:16px}
@@ -6717,7 +6717,7 @@ function setCM(v) {
   render();
 }
 function forgotView() {
-  return `<img src="${LOGO_SRC}" alt="Seconde Vie" style="display:block;height:70px;width:auto;max-width:70%;margin:10px auto 14px">
+  return `<img src="${LOGO_SRC}" alt="Seconde Vie" style="display:block;width:180px;max-width:70%;margin:10px auto 14px">
   <div class="card"><div class="t">Mot de passe oublié</div>
     <p class="m">Indique ton email : on t’envoie un lien pour choisir un nouveau mot de passe.</p>
     <label>Email *</label><input id="fE" type="email" autocomplete="username" oninput="emailSuggest(this)">
@@ -6743,7 +6743,7 @@ async function doForgot() {
   toast("Si un compte existe pour cet email, un lien vient d’être envoyé.");
 }
 function recoveryView() {
-  return `<img src="${LOGO_SRC}" alt="Seconde Vie" style="display:block;height:70px;width:auto;max-width:70%;margin:10px auto 14px">
+  return `<img src="${LOGO_SRC}" alt="Seconde Vie" style="display:block;width:180px;max-width:70%;margin:10px auto 14px">
   <div class="card"><div class="t">Nouveau mot de passe</div>
     <label>Nouveau mot de passe *</label><input id="rP1" type="password" autocomplete="new-password">
     <label>Confirmer le mot de passe *</label><input id="rP2" type="password" autocomplete="new-password">
