@@ -105,7 +105,7 @@ body.admin .card-admin{display:flex}
 .fab{position:fixed;bottom:1.75rem;right:1.75rem;width:56px;height:56px;border-radius:50%;background:var(--leaf);color:#fff;border:none;font-size:1.7rem;cursor:pointer;box-shadow:var(--shadow-lg);display:none;align-items:center;justify-content:center;z-index:120}
 body.admin .fab{display:flex}
 
-.site-foot{background:var(--leaf-deep);color:rgba(255,255,255,.85);margin-top:auto}
+.site-foot{background:#3a3a38;color:rgba(255,255,255,.85);margin-top:auto}
 .foot-in{display:flex;flex-wrap:wrap;gap:1.5rem;justify-content:space-between;align-items:center;padding:1.75rem 0}
 .foot-in a{color:#fff;text-decoration:none;font-weight:600}
 .foot-in a:hover{text-decoration:underline}
