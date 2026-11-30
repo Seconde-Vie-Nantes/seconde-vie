@@ -19,8 +19,8 @@ img{display:block;max-width:100%}
 button{font-family:inherit}
 .wrap{max-width:1240px;margin:0 auto;padding:0 1.5rem;width:100%}
 
-.site-head{position:sticky;top:0;z-index:100;isolation:isolate;background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(16px) saturate(180%) brightness(1.05);backdrop-filter:blur(16px) saturate(180%) brightness(1.05);border-bottom:1px solid rgba(255,255,255,.5);box-shadow:0 8px 24px rgba(23,38,31,.08),inset 0 1px 1px rgba(255,255,255,.5)}
-.site-head::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.25) 0%,rgba(255,255,255,0) 50%)}
+.site-head{position:sticky;top:0;z-index:100;isolation:isolate;background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border-bottom:1px solid rgba(255,255,255,.4);box-shadow:0 8px 32px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.3)}
+.site-head::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(135deg,rgba(255,255,255,.25) 0%,rgba(255,255,255,0) 40%)}
 @media (prefers-reduced-transparency: reduce){ .site-head{background:#f2f4f1;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none} .site-head::before{display:none} }
 .site-head-in{display:flex;align-items:center;gap:1.25rem;height:72px;position:relative}
 .brand{display:flex;align-items:center;gap:.6rem;text-decoration:none;flex-shrink:0}
