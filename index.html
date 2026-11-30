@@ -6687,7 +6687,7 @@ function loginView() {
     <div class="lg-photo"><img src="hero-connexion.jpg" alt="" aria-hidden="true">${lgAvisHtml()}</div>
     <div class="lg-form">
       ${pick}
-      <div class="card">
+      <form class="card" autocomplete="on" onsubmit="event.preventDefault();doLogin();return false">
         ${login ? '<h1 class="lg-h1">Connexion</h1><p class="lg-sub">Accédez à vos achats et à vos réparations.</p>' : ""}
         ${perso}
         <label>Email${req}</label><input id="lE" type="email" autocomplete="username" oninput="emailSuggest(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();doLogin()}">
@@ -6698,9 +6698,9 @@ function loginView() {
         ${login ? `<a href="#" class="lg-forgot-d" onclick="setCM('forgot');return false">Mot de passe oublié ?</a>` : ""}
         ${code}
         <div class="err" id="lErr"></div>
-        <button class="btn" onclick="doLogin()">${isNew ? "Créer mon espace" : "Se connecter"}</button>
-        ${isNew ? `<button class="btn ghost" onclick="setCM('login')">Retour à la connexion</button>` : `<div class="lg-sep"><span>Pas encore de compte ?</span><button class="btn ghost lg-create-d" onclick="setCM('pick')">Créer mon espace</button></div><button class="btn ghost lg-mobonly" onclick="setCM('pick')">Créer mon espace</button><button class="btn ghost lg-mobonly" onclick="setCM('forgot')">Mot de passe oublié ?</button>`}
-      </div>
+        <button type="button" class="btn" onclick="doLogin()">${isNew ? "Créer mon espace" : "Se connecter"}</button>
+        ${isNew ? `<button type="button" class="btn ghost" onclick="setCM('login')">Retour à la connexion</button>` : `<div class="lg-sep"><span>Pas encore de compte ?</span><button type="button" class="btn ghost lg-create-d" onclick="setCM('pick')">Créer mon espace</button></div><button type="button" class="btn ghost lg-mobonly" onclick="setCM('pick')">Créer mon espace</button><button type="button" class="btn ghost lg-mobonly" onclick="setCM('forgot')">Mot de passe oublié ?</button>`}
+      </form>
     </div>
   </div>`;
 }
@@ -6723,7 +6723,7 @@ function forgotView() {
     <label>Email *</label><input id="fE" type="email" autocomplete="username" oninput="emailSuggest(this)">
     <div class="err" id="fErr"></div>
     <button class="btn" onclick="doForgot()">Envoyer le lien</button>
-    <button class="btn ghost" onclick="setCM('login')">Retour à la connexion</button>
+    <button type="button" class="btn ghost" onclick="setCM('login')">Retour à la connexion</button>
   </div>`;
 }
 async function doForgot() {
