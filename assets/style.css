@@ -20,7 +20,7 @@ button{font-family:inherit}
 .wrap{max-width:1240px;margin:0 auto;padding:0 1.5rem;width:100%}
 
 .site-head{position:sticky;top:0;z-index:100;background:rgba(226,229,225,.72);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
-.site-head-in{display:flex;align-items:center;gap:1.25rem;height:72px}
+.site-head-in{display:flex;align-items:center;gap:1.25rem;height:72px;position:relative}
 .brand{display:flex;align-items:center;gap:.6rem;text-decoration:none;flex-shrink:0}
 .brand-logo{height:40px;width:auto;display:block}
 .site-head-in{padding-left:28px;max-width:none;margin:0}
@@ -28,11 +28,11 @@ button{font-family:inherit}
 .brand-txt{display:flex;flex-direction:column;line-height:1}
 .brand-txt .b1{font-family:'Fraunces',serif;font-weight:600;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leaf)}
 .brand-txt .b2{font-family:'Fraunces',serif;font-weight:600;font-size:1.3rem;color:var(--leaf-deep);font-style:italic;margin-top:1px}
-.search{flex:1;min-width:0;max-width:440px;margin:0 auto;display:flex;align-items:center;gap:.6rem;background:var(--surface);border:1px solid var(--line);border-radius:50px;padding:.55rem 1.1rem;transition:border-color .2s,box-shadow .2s}
+.search{position:absolute;top:50%;transform:translateY(-50%);left:var(--search-left,calc(50% - 220px));width:var(--search-w,440px);display:flex;align-items:center;gap:.6rem;background:var(--surface);border:1px solid var(--line);border-radius:50px;padding:.55rem 1.1rem;transition:border-color .2s,box-shadow .2s}
 .search:focus-within{border-color:var(--leaf);box-shadow:0 0 0 4px rgba(111,165,36,.12)}
 .search svg{color:var(--faint);flex-shrink:0}
 .search input{border:none;outline:none;background:none;width:100%;font-size:.95rem;color:var(--ink)}
-.head-actions{display:flex;align-items:center;gap:.35rem;flex-shrink:0}
+.head-actions{display:flex;align-items:center;gap:.35rem;flex-shrink:0;margin-left:auto}
 .btn-ghost{font-size:.85rem;font-weight:600;padding:.5rem .8rem;border-radius:50px;border:1px solid var(--line);background:var(--surface);color:var(--mid);cursor:pointer;text-decoration:none;transition:all .18s;white-space:nowrap}
 .btn-ghost:hover{border-color:var(--leaf);color:var(--leaf-deep)}
 .btn-ghost.is-on{background:var(--leaf);border-color:var(--leaf);color:#fff}

@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=9">
+<link rel="stylesheet" href="assets/style.css?v=13">
 </head>
 <body>
 
@@ -28,6 +28,35 @@
     </div>
   </div>
 </header>
+<script>
+(function(){
+  var GAP = 20; // breathing room from logo / nav
+  function syncSearchPos(){
+    var inEl = document.querySelector('.site-head-in');
+    var search = document.querySelector('.search');
+    var brand = document.querySelector('.brand');
+    var actions = document.querySelector('.head-actions');
+    if(!inEl || !search || !brand || !actions) return;
+    var hostRect = inEl.getBoundingClientRect();
+    var brandRect = brand.getBoundingClientRect();
+    var actionsRect = actions.getBoundingClientRect();
+    var minLeft = (brandRect.right - hostRect.left) + GAP;
+    var maxRight = (actionsRect.left - hostRect.left) - GAP;
+    var available = maxRight - minLeft;
+    if(available < 80){ search.style.display = 'none'; return; }
+    search.style.display = '';
+    var searchW = Math.max(80, Math.min(440, available));
+    var idealLeft = (hostRect.width - searchW) / 2;
+    var maxLeft = maxRight - searchW;
+    var left = Math.min(Math.max(idealLeft, minLeft), maxLeft);
+    inEl.style.setProperty('--search-left', left + 'px');
+    inEl.style.setProperty('--search-w', searchW + 'px');
+  }
+  syncSearchPos();
+  window.addEventListener('resize', syncSearchPos);
+  window.addEventListener('load', syncSearchPos);
+})();
+</script>
 
 <main class="article-page" id="articleRoot"></main>
 
