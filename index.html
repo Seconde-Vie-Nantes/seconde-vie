@@ -6669,7 +6669,7 @@ function loginView() {
     <label>Téléphone *</label><input id="nT" inputmode="tel" maxlength="20" oninput="telOnly(this)">
     <label>Adresse *</label><input id="nA">
     <div class="two"><div><label>Code postal *</label><input id="nCp" inputmode="numeric" maxlength="10" oninput="cpOnly(this)"></div><div><label>Ville *</label><input id="nV"></div></div>` : "";
-  const code = CM === "code" ? '<label>Code d’invitation *</label><input id="lC" inputmode="numeric" maxlength="6" placeholder="000000">' : "";
+  const code = CM === "code" ? '<label>Code d’invitation *</label><input id="lC" inputmode="numeric" maxlength="12" placeholder="000000" oninput="this.value=this.value.replace(/[^0-9]/g,\'\').slice(0,6)">' : "";
   const pick = CM === "pick" ? `<div class="modal"><div class="card">
     <div class="row" style="align-items:center"><div class="t" style="font-size:18px">Créer mon espace</div>
     <button class="chip" onclick="setCM('login')" aria-label="Fermer" style="font-size:16px">✕</button></div>
