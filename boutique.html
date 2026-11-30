@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Boutique — Seconde Vie</title>
+<title>Boutique — Seconde Vie · Reconditionné &amp; occasion à Nantes</title>
+<meta name="description" content="Smartphones, consoles, manettes et PC reconditionnés ou d'occasion, testés et garantis. Boutique Seconde Vie à Nantes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -21,22 +22,49 @@
       </svg>
       <span class="brand-txt"><span class="b1">Seconde</span><span class="b2">Vie</span></span>
     </a>
+    <label class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="search" placeholder="Rechercher un article…" oninput="onSearch(this.value)" aria-label="Rechercher">
+    </label>
     <div class="head-actions">
       <a class="btn-ghost" href="index.html">Espace réparateur</a>
+      <a class="btn-ghost is-on" href="boutique.html">Boutique</a>
+      <button class="btn-ghost" id="saveFileBtn" onclick="saveDataFile()" style="display:none">💾 Enregistrer</button>
+      <button class="btn-ghost" id="resetBtn" onclick="clearPreview()" style="display:none">↻ Réinit. aperçu</button>
       <button class="btn-ghost" id="adminBtn" onclick="toggleAdmin()">⚙ Admin</button>
     </div>
   </div>
 </header>
 
-<main>
-  <div class="shop-hero wrap">
-    <h1>Nos articles</h1>
-    <p>Conseils d'entretien, actus de l'atelier et guides pour faire durer vos appareils.</p>
-    <div class="shop-search">
-      <input id="shopQ" type="search" placeholder="Rechercher un article…" oninput="renderShop()">
+<section class="shop-hero">
+  <div class="wrap">
+    <p class="eyebrow">La boutique</p>
+    <h1>Du bon matériel, remis sur pied.</h1>
+    <p>Smartphones, consoles, manettes et ordinateurs reconditionnés ou d'occasion — chaque pièce contrôlée et garantie, à prix juste.</p>
+  </div>
+</section>
+
+<nav class="catbar">
+  <div class="wrap catbar-in" id="catbarIn"></div>
+</nav>
+
+<main class="wrap">
+  <div class="toolbar">
+    <h2 id="shopTitle">Sélectionné pour vous</h2>
+    <div class="tools-right">
+      <button class="toggle" onclick="togglePhoto(this)">📷 Avec photo</button>
+      <button class="toggle" onclick="toggleHideSold(this)">🚫 Masquer rupture</button>
+      <select class="select" onchange="setSort(this.value)" aria-label="Trier">
+        <option value="none">Trier : par défaut</option>
+        <option value="price-asc">Prix croissant</option>
+        <option value="price-desc">Prix décroissant</option>
+        <option value="name-asc">Nom A → Z</option>
+        <option value="name-desc">Nom Z → A</option>
+      </select>
     </div>
   </div>
-  <div class="shop-grid" id="shopGrid"></div>
+  <div class="subbrands" id="subbrands"></div>
+  <div class="grid" id="grid"></div>
 </main>
 
 <footer class="site-foot">
@@ -47,58 +75,76 @@
     <div class="foot-links">
       <a href="tel:0666960291">06 66 96 02 91</a>
       <a href="mailto:seconde.vie.nantes.44@gmail.com">Nous écrire</a>
+      <a href="index.html">Espace réparateur</a>
     </div>
   </div>
   <div class="foot-copy">© Seconde Vie — Nantes. Matériel reconditionné &amp; d'occasion.</div>
 </footer>
 
+<button class="fab" onclick="openAdd()" title="Ajouter un article">+</button>
+
+<!-- Formulaire article -->
+<div class="overlay" id="formOverlay"><div class="modal">
+  <div class="modal-head"><h2 id="formTitle">Nouvel article</h2><button class="x" onclick="closeOverlay('formOverlay')">✕</button></div>
+
+  <label class="check" style="margin-bottom:1rem;padding:.6rem .8rem;background:var(--mist);border-radius:var(--radius-sm)"><input type="checkbox" id="f_sold"> 🚫 Rupture de stock</label>
+
+  <div class="row2">
+    <div class="field"><label>Identifiant (adresse : vente/<span id="idPreview">mon_article</span>)</label><input type="text" id="f_id" placeholder="laisser vide = auto depuis le titre"></div>
+    <div class="field"><label>Type d'appareil</label><select id="f_cat" onchange="refreshBrandOptions('');refreshCompat();refreshStorage();renderColorEditor()">
+      <option value="">— Choisir un type d'appareil —</option>
+      <option>Smartphone</option><option>PC / Mac</option><option>Console</option><option>Manette</option><option>Jeu vidéo</option><option>Enceinte</option><option>Accessoire</option><option>Autre</option>
+    </select></div>
+  </div>
+  <div class="field" id="brandField"><label>Marque</label><select id="f_brand"><option value="">—</option></select></div>
+  <div class="field" id="storageField" style="display:none">
+    <label>Stockage &amp; suppléments <span style="font-weight:400;color:var(--faint)">(smartphones — ajouté au prix de base)</span></label>
+    <div id="storageList"></div>
+    <select id="storagePick" onchange="addStorage(this.value);this.value=''">
+      <option value="">+ Ajouter un stockage…</option>
+    </select>
+  </div>
+  <div class="field"><label>Titre</label><input type="text" id="f_title" placeholder="ex. iPhone 13 Pro 128 Go"></div>
+  <div class="field"><label>Description</label><textarea id="f_desc" placeholder="État, accessoires inclus, particularités…"></textarea></div>
+  <div class="field"><label>Connectique de l'appareil <span style="font-weight:400;color:var(--faint)">(ports disponibles — choix multiple)</span></label><div id="f_conn"></div></div>
+  <div class="field"><label>Nombre de versions <span style="font-weight:400;color:var(--faint)">(manettes : V1 / V2 / V3)</span></label>
+    <select id="f_verCount" onchange="setVersionCount(this.value)">
+      <option value="1">1 version</option>
+      <option value="2">2 versions</option>
+      <option value="3">3 versions</option>
+      <option value="4">4 versions</option>
+      <option value="5">5 versions</option>
+    </select>
+  </div>
+  <div id="versionTabs" style="display:none"></div>
+  <div class="field"><label>Couleurs, prix &amp; photos <span id="verActiveLbl" style="font-weight:400;color:var(--faint)"></span></label><div id="f_colors"></div></div>
+  <div class="field" id="compatField" style="display:none">
+    <label>Compatible avec <span style="font-weight:400;color:var(--faint)">(manettes)</span></label>
+    <div id="compatList"></div>
+    <select id="compatPick" onchange="addCompat(this.value);this.value=''">
+      <option value="">+ Ajouter un appareil compatible…</option>
+    </select>
+  </div>
+  <label class="check"><input type="checkbox" id="f_vedette"> ★ Sélectionné pour vous (mis en avant)</label>
+  <label class="check"><input type="checkbox" id="f_boite"> 📦 Proposer l'option « avec boîte d'origine » (+10 €)</label>
+  <label class="check"><input type="checkbox" id="f_cable" onchange="toggleCableEditor()"> 🔌 Proposer l'option « câble » (sauf grade Neuf)</label>
+  <div class="field" id="cableField" style="display:none;background:var(--mist);border-radius:var(--radius-sm);padding:.8rem;margin-bottom:1rem">
+    <div style="font-size:.78rem;color:var(--mid);margin-bottom:.5rem">L'embout côté appareil reprend la connectique définie plus haut.</div>
+    <div class="field"><label>Embouts disponibles (côté câble client)</label><div id="cb_embouts"></div></div>
+    <div class="field"><label>Longueurs &amp; prix</label><div id="cb_lengths"></div>
+      <select id="cb_lenPick" onchange="addCableLength(this.value);this.value=''"><option value="">+ Ajouter une longueur…</option></select>
+    </div>
+  </div>
+  <label class="check"><input type="checkbox" id="f_draft"> 📝 Annonce incomplète (brouillon)</label>
+
+  <div class="modal-actions">
+    <button class="btn-cancel" onclick="closeOverlay('formOverlay')">Fermer</button>
+    <button class="btn-primary" onclick="saveArticle()">Ajouter à la boutique</button>
+  </div>
+  <p class="hint" style="margin-top:.75rem">L'article est ajouté à l'aperçu. Pour le garder définitivement dans tes fichiers, clique ensuite sur <strong>💾 Enregistrer</strong> en haut : un nouveau <strong>data.js</strong> sera téléchargé, à mettre dans <strong>assets/</strong> à la place de l'ancien.</p>
+</div></div>
+
 <script src="assets/data.js"></script>
-<script>
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
-  }
-  function frDate(iso) {
-    if (!iso) return "";
-    var d = new Date(iso + "T00:00:00");
-    if (isNaN(d)) return iso;
-    return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-  }
-  function cardHtml(a) {
-    return '<a class="art-card" href="article.html?id=' + encodeURIComponent(a.id) + '">' +
-      '<div class="thumb">' + (a.image ? '<img src="' + esc(a.image) + '" alt="">' : esc(a.categorie || "Seconde Vie")) + '</div>' +
-      '<div class="body">' +
-      (a.categorie ? '<span class="cat">' + esc(a.categorie) + '</span>' : '') +
-      '<h3>' + esc(a.titre) + '</h3>' +
-      (a.resume ? '<p class="excerpt">' + esc(a.resume) + '</p>' : '') +
-      '<div class="meta">' + [a.auteur, frDate(a.date)].filter(Boolean).join(' · ') + '</div>' +
-      '</div></a>';
-  }
-  function renderShop() {
-    var term = (document.getElementById("shopQ").value || "").trim().toLowerCase();
-    var list = (window.ARTICLES || []).filter(function (a) {
-      return !term || [a.titre, a.categorie, a.resume].some(function (v) { return String(v || "").toLowerCase().indexOf(term) > -1; });
-    });
-    var grid = document.getElementById("shopGrid");
-    grid.innerHTML = list.length
-      ? list.map(cardHtml).join("")
-      : '<div class="empty-state">Aucun article pour le moment.</div>';
-  }
-  function toggleAdmin() {
-    var btn = document.getElementById("adminBtn");
-    var bar = document.getElementById("adminBar");
-    var on = btn && btn.classList.toggle("on");
-    if (!bar) {
-      bar = document.createElement("div");
-      bar.id = "adminBar";
-      bar.className = "admin-bar";
-      bar.textContent = "Mode réparateur : cette page n'est pas mise en avant côté client, mais le lien reste accessible si quelqu'un le connaît.";
-      document.body.insertBefore(bar, document.querySelector("main"));
-    }
-    bar.style.display = on ? "block" : "none";
-  }
-  renderShop();
-</script>
+<script src="assets/vente.js"></script>
 </body>
 </html>

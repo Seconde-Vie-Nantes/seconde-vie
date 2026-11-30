@@ -24,3 +24,9 @@ var ARTICLES = [
   //   contenuHtml: "<p>Texte de l'article ici...</p>"
   // }
 ];
+
+/* Produits de la boutique (vente.html / boutique.html).
+   Rempli depuis le formulaire « + » de la page (bouton ⚙ Admin pour le voir),
+   puis téléchargé via « 💾 Enregistrer » pour remplacer ce fichier.
+   Structure d'un produit : voir assets/vente.js (ajoutProduit). */
+var PRODUITS = [];
