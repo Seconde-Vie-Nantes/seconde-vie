@@ -11945,7 +11945,7 @@ function soldeVente(v) {
 }
 function clientSoldes(c) {
   let du = 0, rendre = 0;
-  (S.dossiers || []).filter((d) => d.client_id === c.id && d.statut !== "Devis en cours" && d.prix != null).forEach((d) => { const p = payInfo(d); du += p.reste || 0; rendre += p.trop || 0; });
+  (S.dossiers || []).filter((d) => d.client_id === c.id && d.prix != null).forEach((d) => { const p = payInfo(d); du += p.reste || 0; rendre += p.trop || 0; });
   (S.ventes || []).filter((v) => v.client_id === c.id).forEach((v) => { const s = soldeVente(v); if (s > 0) du += s; else rendre -= s; });
   return { du: Math.round(du * 100) / 100, rendre: Math.round(rendre * 100) / 100 };
 }
