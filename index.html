@@ -14859,7 +14859,7 @@ function mailTestSujet(type) {
   }[type] || "";
 }
 function mailTestCorps(type) {
-  const prenom = "Camille", appareil = "iPhone 13 (exemple)", reste = eur(49.9), site = "https://seconde-vie-nantes.github.io/seconde-vie/";
+  const prenom = "Camille", appareil = "iPhone 13 (exemple)", reste = eur(49.9), site = "https://seconde-vie-reparation.fr/";
   if (type === "devis") return "Bonjour " + prenom + ",\n\nNous avons bien reçu votre " + appareil + ". Un devis va vous être proposé.\n\nVous retrouverez le suivi de votre réparation dans votre espace client : " + site + "\n\nÀ bientôt.";
   if (type === "encours") return "Bonjour " + prenom + ",\n\nLa réparation de votre " + appareil + " est maintenant en cours.\n\nÀ bientôt.";
   if (type === "termine") return "Bonjour " + prenom + ",\n\nLa réparation de votre " + appareil + " est terminée. Vous pouvez venir le récupérer dès maintenant.\n\nIl vous reste " + reste + " à régler.\n\nVous retrouvez le détail de votre réparation dans votre espace client : " + site + "\n\nÀ bientôt.";
