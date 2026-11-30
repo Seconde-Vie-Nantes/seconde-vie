@@ -35,6 +35,9 @@ button.dep-tog:focus-visible{outline:2px solid var(--brand);outline-offset:4px;b
 .chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--line);white-space:nowrap;border:0;cursor:pointer;font-family:inherit}
 .code{font-family:ui-monospace,Menlo,monospace;background:var(--bg);padding:2px 6px;border-radius:6px}
 input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:6px}
+.email-sugg{position:fixed;z-index:50;background:var(--surf);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);overflow:auto;max-height:220px}
+.email-sugg-opt{padding:9px 12px;cursor:pointer;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.email-sugg-opt:hover,.email-sugg-opt:active{background:var(--bg)}
 label{display:block;font-size:13px;font-weight:600;margin:8px 0 3px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
@@ -6384,6 +6387,45 @@ const REP_NAV_DBADMIN = ["dbadmin", "Bases de données"];
 const REP_NAV_ALL = REP_NAV.concat([REP_NAV_AVIS, REP_NAV_DBADMIN]);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+function cpOnly(el) { el.value = el.value.replace(/\D/g, "").slice(0, 5); }
+function telOnly(el) { el.value = el.value.replace(/[^0-9+]/g, ""); }
+var EMAIL_DOMAINS = ["gmail.com", "outlook.fr", "hotmail.fr", "yahoo.fr", "icloud.com", "orange.fr", "free.fr", "laposte.net", "sfr.fr", "wanadoo.fr", "live.fr", "outlook.com", "hotmail.com", "yahoo.com", "bbox.fr", "numericable.fr", "neuf.fr"];
+var EMAIL_SUGG_EL = null;
+function closeEmailSugg() {
+  const b = document.getElementById("emailSugg");
+  if (b) b.remove();
+  EMAIL_SUGG_EL = null;
+}
+function emailSuggPick(domain) {
+  const el = EMAIL_SUGG_EL;
+  closeEmailSugg();
+  if (!el) return;
+  const at = el.value.indexOf("@");
+  if (at < 0) return;
+  el.value = el.value.slice(0, at + 1) + domain;
+  el.focus();
+}
+function emailSuggest(el) {
+  closeEmailSugg();
+  const v = el.value, at = v.indexOf("@");
+  if (at < 0) return;
+  const local = v.slice(0, at + 1), after = v.slice(at + 1);
+  const matches = after ? EMAIL_DOMAINS.filter((d) => d !== after && d.indexOf(after) === 0) : EMAIL_DOMAINS;
+  if (!matches.length) return;
+  const box = document.createElement("div");
+  box.id = "emailSugg";
+  box.className = "email-sugg";
+  box.innerHTML = matches.slice(0, 8).map((d) => '<div class="email-sugg-opt" onmousedown="event.preventDefault();emailSuggPick(\'' + d + '\')">' + esc(local + d) + "</div>").join("");
+  document.body.appendChild(box);
+  const r = el.getBoundingClientRect();
+  box.style.left = r.left + "px";
+  box.style.top = r.bottom + "px";
+  box.style.width = r.width + "px";
+  EMAIL_SUGG_EL = el;
+}
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".email-sugg") && e.target.type !== "email") closeEmailSugg();
+});
 const telLink = (t) => {
   const s = String(t || "").trim();
   if (!s) return "";
@@ -6624,9 +6666,9 @@ function loginView() {
   const isNew = CM === "code" || CM === "data";
   const login = !isNew && CM !== "pick";
   const perso = CM === "data" ? `<div class="two"><div><label>Prénom *</label><input id="nP"></div><div><label>Nom *</label><input id="nN"></div></div>
-    <label>Téléphone *</label><input id="nT" inputmode="tel" maxlength="20">
+    <label>Téléphone *</label><input id="nT" inputmode="tel" maxlength="20" oninput="telOnly(this)">
     <label>Adresse *</label><input id="nA">
-    <div class="two"><div><label>Code postal *</label><input id="nCp" inputmode="numeric" maxlength="5"></div><div><label>Ville *</label><input id="nV"></div></div>` : "";
+    <div class="two"><div><label>Code postal *</label><input id="nCp" inputmode="numeric" maxlength="10" oninput="cpOnly(this)"></div><div><label>Ville *</label><input id="nV"></div></div>` : "";
   const code = CM === "code" ? '<label>Code d’invitation *</label><input id="lC" inputmode="numeric" maxlength="6" placeholder="000000">' : "";
   const pick = CM === "pick" ? `<div class="modal"><div class="card">
     <div class="row" style="align-items:center"><div class="t" style="font-size:18px">Créer mon espace</div>
@@ -6648,7 +6690,7 @@ function loginView() {
       <div class="card">
         ${login ? '<h1 class="lg-h1">Connexion</h1><p class="lg-sub">Accédez à vos achats et à vos réparations.</p>' : ""}
         ${perso}
-        <label>Email${req}</label><input id="lE" type="email" autocomplete="username" onkeydown="if(event.key==='Enter'){event.preventDefault();doLogin()}">
+        <label>Email${req}</label><input id="lE" type="email" autocomplete="username" oninput="emailSuggest(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();doLogin()}">
         <label>Mot de passe${req}</label>
         <div class="lg-pwd"><input id="lP" type="password" autocomplete="${isNew ? "new-password" : "current-password"}" ${isNew ? 'oninput="pwdVerif()"' : ""} onkeydown="if(event.key==='Enter'){event.preventDefault();doLogin()}"><button type="button" class="lg-show" aria-label="Afficher le mot de passe" onclick="togglePwdBtn(this)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a19.8 19.8 0 0 1 5.06-5.94M9.9 4.24A10.9 10.9 0 0 1 12 4c7 0 11 7 11 7a19.8 19.8 0 0 1-3.17 4.19M14.12 14.12a3 3 0 1 1-4.24-4.24"></path><path d="M1 1l22 22"></path></svg></button></div>
         ${isNew ? `<label>Confirmer le mot de passe${req}</label><div class="lg-pwd"><input id="lP2" type="password" autocomplete="new-password" oninput="pwdVerif()">${pwdOeil("lP2")}</div><div class="m" id="pwdMsg" style="margin-top:6px;min-height:18px"></div>` : ""}
@@ -6678,7 +6720,7 @@ function forgotView() {
   return `<img src="${LOGO_SRC}" alt="Seconde Vie" style="display:block;width:180px;max-width:70%;margin:10px auto 14px">
   <div class="card"><div class="t">Mot de passe oublié</div>
     <p class="m">Indique ton email : on t’envoie un lien pour choisir un nouveau mot de passe.</p>
-    <label>Email *</label><input id="fE" type="email" autocomplete="username">
+    <label>Email *</label><input id="fE" type="email" autocomplete="username" oninput="emailSuggest(this)">
     <div class="err" id="fErr"></div>
     <button class="btn" onclick="doForgot()">Envoyer le lien</button>
     <button class="btn ghost" onclick="setCM('login')">Retour à la connexion</button>
@@ -9043,10 +9085,10 @@ const REP = {
     </div>
     <div id="addBox" class="card${CLI_ADD ? "" : " hide"}">
       <div class="two"><div><label>Prénom *</label><input id="cP"></div><div><label>Nom *</label><input id="cN"></div></div>
-      <label>Téléphone *</label><input id="cT" inputmode="tel" maxlength="20">
-      <label>Email *</label><input id="cM" type="email">
+      <label>Téléphone *</label><input id="cT" inputmode="tel" maxlength="20" oninput="telOnly(this)">
+      <label>Email *</label><input id="cM" type="email" oninput="emailSuggest(this)">
       <label>Adresse</label><input id="cA">
-      <div class="two"><div><label>Code postal</label><input id="cCp" inputmode="numeric" maxlength="5"></div><div><label>Ville</label><input id="cV"></div></div>
+      <div class="two"><div><label>Code postal</label><input id="cCp" inputmode="numeric" maxlength="10" oninput="cpOnly(this)"></div><div><label>Ville</label><input id="cV"></div></div>
       <p class="m" style="margin:4px 0 0">Adresse, code postal et ville peuvent rester vides : le client les complétera à sa première connexion.</p>
       <label>Notes</label><textarea id="cNo" rows="2"></textarea>
       <button class="btn" onclick="addClient()">Enregistrer le client</button>
@@ -13872,7 +13914,7 @@ function editCli(id) {
   }
   const c = S.clients.find((x) => x.id === id);
   box.dataset.cid = id;
-  box.innerHTML = '<div class="card" style="margin:8px 0 0"><div class="two"><div><label>Prénom *</label><input id="eP" value="' + esc(c.prenom) + '"></div><div><label>Nom *</label><input id="eN" value="' + esc(c.nom) + '"></div></div><label>Téléphone *</label><input id="eT" value="' + esc(c.tel) + '"><label>Email de connexion</label><input id="eM" value="' + esc(c.mail) + '" disabled><label>Email de contact (facultatif)</label><input id="eMc" value="' + esc(c.mail_contact || "") + '"><label>Adresse</label><input id="eA" value="' + esc(c.adr) + '"><div class="two"><div><label>Code postal</label><input id="eCp" maxlength="5" value="' + esc(c.cp) + '"></div><div><label>Ville</label><input id="eV" value="' + esc(c.ville) + '"></div></div><label>Notes</label><textarea id="eNo" rows="2">' + esc(c.notes || "") + `</textarea><div class="row" style="gap:8px;margin-top:8px"><button class="btn" onclick="saveCli('` + id + `')">Enregistrer les modifications</button><button class="btn ghost" onclick="cliExporterUn('` + id + `')">Exporter en contact (.vcf)</button></div><div class="err" id="eErr"></div></div>`;
+  box.innerHTML = '<div class="card" style="margin:8px 0 0"><div class="two"><div><label>Prénom *</label><input id="eP" value="' + esc(c.prenom) + '"></div><div><label>Nom *</label><input id="eN" value="' + esc(c.nom) + '"></div></div><label>Téléphone *</label><input id="eT" inputmode="tel" maxlength="20" oninput="telOnly(this)" value="' + esc(c.tel) + '"><label>Email de connexion</label><input id="eM" value="' + esc(c.mail) + '" disabled><label>Email de contact (facultatif)</label><input id="eMc" type="email" oninput="emailSuggest(this)" value="' + esc(c.mail_contact || "") + '"><label>Adresse</label><input id="eA" value="' + esc(c.adr) + '"><div class="two"><div><label>Code postal</label><input id="eCp" inputmode="numeric" maxlength="10" oninput="cpOnly(this)" value="' + esc(c.cp) + '"></div><div><label>Ville</label><input id="eV" value="' + esc(c.ville) + '"></div></div><label>Notes</label><textarea id="eNo" rows="2">' + esc(c.notes || "") + `</textarea><div class="row" style="gap:8px;margin-top:8px"><button class="btn" onclick="saveCli('` + id + `')">Enregistrer les modifications</button><button class="btn ghost" onclick="cliExporterUn('` + id + `')">Exporter en contact (.vcf)</button></div><div class="err" id="eErr"></div></div>`;
 }
 async function saveCli(id) {
   const v = (x) => $(x).value.trim(), err = $("eErr");
@@ -15895,7 +15937,7 @@ async function seedPuces() {
 var PROF_EDIT = false;
 function profForm(c, label, fn) {
   const f = (id, lbl, val, extra) => "<label>" + lbl + '</label><input id="' + id + '" value="' + esc(val || "") + '"' + (extra || "") + ">";
-  return '<div class="card" style="margin:8px 0 0"><div class="two"><div>' + f("pfP", "Prénom *", c.prenom) + "</div><div>" + f("pfN", "Nom *", c.nom) + "</div></div>" + f("pfT", "Téléphone *", c.tel, ' inputmode="tel" maxlength="20"') + f("pfM", "Email (identifiant de connexion)", c.mail, " disabled") + '<p class="m" style="margin:4px 0 0">Pour changer ton email de connexion, contacte ton réparateur.</p>' + f("pfMc", "Email de contact (facultatif)", c.mail_contact, ' type="email"') + f("pfA", "Adresse *", c.adr) + '<div class="two"><div>' + f("pfC", "Code postal *", c.cp, ' inputmode="numeric" maxlength="5"') + "</div><div>" + f("pfV", "Ville *", c.ville) + '</div></div><button class="btn" onclick="' + fn + '()">' + label + "</button>" + (PROF_EDIT && fn === "saveProfile" ? '<button class="btn ghost" onclick="PROF_EDIT=false;render()">Annuler</button>' : "") + '<div class="err" id="pfErr"></div></div>';
+  return '<div class="card" style="margin:8px 0 0"><div class="two"><div>' + f("pfP", "Prénom *", c.prenom) + "</div><div>" + f("pfN", "Nom *", c.nom) + "</div></div>" + f("pfT", "Téléphone *", c.tel, ' inputmode="tel" maxlength="20" oninput="telOnly(this)"') + f("pfM", "Email (identifiant de connexion)", c.mail, " disabled") + '<p class="m" style="margin:4px 0 0">Pour changer ton email de connexion, contacte ton réparateur.</p>' + f("pfMc", "Email de contact (facultatif)", c.mail_contact, ' type="email" oninput="emailSuggest(this)"') + f("pfA", "Adresse *", c.adr) + '<div class="two"><div>' + f("pfC", "Code postal *", c.cp, ' inputmode="numeric" maxlength="10" oninput="cpOnly(this)"') + "</div><div>" + f("pfV", "Ville *", c.ville) + '</div></div><button class="btn" onclick="' + fn + '()">' + label + "</button>" + (PROF_EDIT && fn === "saveProfile" ? '<button class="btn ghost" onclick="PROF_EDIT=false;render()">Annuler</button>' : "") + '<div class="err" id="pfErr"></div></div>';
 }
 async function saveProfile() {
   await writeProfile(false);
@@ -15954,9 +15996,9 @@ function cliView() {
   if (!me) return `<h1>Bienvenue</h1>
     <div class="card"><p class="m">Ton compte est créé. Complète tes informations pour accéder à tes dossiers. Si ton réparateur t’a donné un code d’invitation, tu peux l’entrer aussi.</p>
     <div class="two"><div><label>Prénom *</label><input id="bP"></div><div><label>Nom *</label><input id="bN"></div></div>
-    <label>Téléphone *</label><input id="bT" inputmode="tel" maxlength="20">
+    <label>Téléphone *</label><input id="bT" inputmode="tel" maxlength="20" oninput="telOnly(this)">
     <label>Adresse *</label><input id="bA">
-    <div class="two"><div><label>Code postal *</label><input id="bCp" inputmode="numeric" maxlength="5"></div><div><label>Ville *</label><input id="bV"></div></div>
+    <div class="two"><div><label>Code postal *</label><input id="bCp" inputmode="numeric" maxlength="10" oninput="cpOnly(this)"></div><div><label>Ville *</label><input id="bV"></div></div>
     <label>Code d’invitation (facultatif)</label><input id="cCode" inputmode="numeric" maxlength="6" placeholder="000000">
     <button class="btn" onclick="completeNow()">Valider</button><div class="err" id="cErr2"></div></div>
     <button class="btn ghost" onclick="logout()">Se déconnecter</button>`;
