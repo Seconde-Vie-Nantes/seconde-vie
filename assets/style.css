@@ -19,7 +19,7 @@ img{display:block;max-width:100%}
 button{font-family:inherit}
 .wrap{max-width:1240px;margin:0 auto;padding:0 1.5rem;width:100%}
 
-.site-head{position:sticky;top:0;z-index:100;background:rgba(26,36,16,.14);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.site-head{position:sticky;top:0;z-index:100;background:rgba(58,58,56,.09);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .site-head-in{display:flex;align-items:center;gap:1.25rem;height:72px;position:relative}
 .brand{display:flex;align-items:center;gap:.6rem;text-decoration:none;flex-shrink:0}
 .brand-logo{height:40px;width:auto;display:block}
