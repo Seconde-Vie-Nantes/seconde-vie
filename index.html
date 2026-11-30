@@ -39,9 +39,9 @@ input,select,textarea{width:100%;font:inherit;color:var(--ink);-webkit-text-fill
 .email-sugg-opt{padding:9px 12px;cursor:pointer;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .email-sugg-opt:hover,.email-sugg-opt:active{background:var(--bg)}
 .qr-overlay{position:fixed;inset:0;z-index:90;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
-.qr-box{position:relative;width:min(80vw,320px);aspect-ratio:1/1;border-radius:16px;overflow:hidden;background:#111}
+.qr-box{position:relative;width:min(85vw,360px);aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:#111}
 .qr-box video{width:100%;height:100%;object-fit:cover}
-.qr-frame{position:absolute;inset:10%;border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none}
+.qr-frame{position:absolute;left:8%;right:8%;top:30%;bottom:30%;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none}
 .qr-hint{color:#fff;font-size:14px;margin:0}
 label{display:block;font-size:13px;font-weight:600;margin:8px 0 3px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -9142,8 +9142,8 @@ const REP = {
     <div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap;margin-top:4px">
       <button class="btn sq" id="stkAddB" title="${STK_ADD ? "Fermer le formulaire" : "Ajouter une pièce"}" aria-label="${STK_ADD ? "Fermer le formulaire" : "Ajouter une pièce"}" onclick="stkAddToggle()"><span class="ic${STK_ADD ? " minus" : ""}"></span></button>
       <label class="btn ghost sq" title="Importer une commande (.csv)" aria-label="Importer une commande (.csv)" style="cursor:pointer;position:relative">${ICON_UPLOAD}<input type="file" accept=".csv,text/csv,text/plain,text/comma-separated-values,application/csv,application/vnd.ms-excel" onchange="stkImportCsv(this)" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></label>
-      <input id="sQ" placeholder="Rechercher (SKU, pièce, type ou modèle)" value="${esc(STK_Q)}" oninput="STK_Q=this.value;$('stkL').innerHTML=stkHtml(STK_Q)" style="flex:1;min-width:0;margin:0">
-      <button class="btn ghost sq" id="stkQrB" title="Scanner un QR code" aria-label="Scanner un QR code" onclick="stkQrOpen()">${ICON_QR}</button>
+      <div style="position:relative;flex:1;min-width:0"><span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted,#8a8f87);display:flex">${ICON_SEARCH}</span><input id="sQ" title="Rechercher (SKU, pièce, type ou modèle)" aria-label="Rechercher (SKU, pièce, type ou modèle)" value="${esc(STK_Q)}" oninput="STK_Q=this.value;$('stkL').innerHTML=stkHtml(STK_Q)" style="margin:0;padding-left:34px;width:100%"></div>
+      <button class="btn ghost sq" id="stkQrB" title="Scanner un code barre" aria-label="Scanner un code barre" onclick="stkQrOpen()">${ICON_QR}</button>
     </div>
     ${STK_CSV_PREVIEW ? stkCsvPreviewHtml() : ""}
     <div id="stkAdd" class="card${STK_ADD ? "" : " hide"}">
@@ -11932,7 +11932,8 @@ function appareilsHtml() {
 }
 var ICON_EDIT = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>';
 var ICON_UPLOAD = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"></path><path d="M7 9l5-5 5 5"></path><path d="M5 20h14"></path></svg>';
-var ICON_QR = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><path d="M14 14h3v3"></path><path d="M14 21h7v-4"></path><path d="M21 14v.01"></path></svg>';
+var ICON_QR = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5v14"></path><path d="M7 5v14"></path><path d="M10 5v14"></path><path d="M14 5v14"></path><path d="M16 5v14"></path><path d="M19 5v14"></path><path d="M21 5v14"></path></svg>';
+var ICON_SEARCH = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>';
 var ICON_X = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
 var ICON_TRASH = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M6 6l1 14h10l1-14"></path><path d="M10 11v6M14 11v6"></path></svg>';
 var ICON_DOC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"></path><path d="M14 2v6h6"></path><path d="M9 13h6M9 17h6"></path></svg>';
@@ -15774,18 +15775,19 @@ function stkListes() {
   const modeles = [...new Set(dans.flatMap((s) => stkPartsOf(s).filter((p) => !STK_MQ || p.m === STK_MQ).map((p) => p.mo)).filter(Boolean))].sort(fr2);
   return { types, marques, modeles };
 }
-var QR_STREAM = null, QR_RAF = null, QR_CANVAS = null, QR_USE_NATIVE = false, QR_DETECTOR = null, QR_JSQR_READY = false, QR_BUSY = false;
-function stkQrLoadJsQR() {
-  if (QR_JSQR_READY) return Promise.resolve();
+var BARCODE_FORMATS = ["code_128", "code_39", "code_93", "codabar", "ean_13", "ean_8", "upc_a", "upc_e", "itf", "qr_code"];
+var QR_STREAM = null, QR_RAF = null, QR_CANVAS = null, QR_USE_NATIVE = false, QR_DETECTOR = null, QR_ZXING_READY = false, QR_ZXING_READER = null, QR_BUSY = false;
+function stkQrLoadZXing() {
+  if (QR_ZXING_READY) return Promise.resolve();
   return new Promise((resolve) => {
     const s = document.createElement("script");
-    s.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
+    s.src = "https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js";
     s.onload = () => {
-      QR_JSQR_READY = true;
+      QR_ZXING_READY = true;
       resolve();
     };
     s.onerror = () => {
-      toast("Impossible de charger le lecteur de QR code (vérifie ta connexion internet)");
+      toast("Impossible de charger le lecteur de code barre (vérifie ta connexion internet)");
       resolve();
     };
     document.head.appendChild(s);
@@ -15799,7 +15801,7 @@ async function stkQrOpen() {
   const ov = document.createElement("div");
   ov.id = "qrOverlay";
   ov.className = "qr-overlay";
-  ov.innerHTML = '<div class="qr-box"><video id="qrVideo" autoplay playsinline muted></video><div class="qr-frame"></div></div><p class="qr-hint">Vise le QR code de la pièce</p><button class="btn ghost" style="color:#fff;border-color:#fff" onclick="stkQrClose()">Annuler</button>';
+  ov.innerHTML = '<div class="qr-box"><video id="qrVideo" autoplay playsinline muted></video><div class="qr-frame"></div></div><p class="qr-hint">Vise le code barre de la pièce</p><button class="btn ghost" style="color:#fff;border-color:#fff" onclick="stkQrClose()">Annuler</button>';
   document.body.appendChild(ov);
   try {
     QR_STREAM = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } } });
@@ -15820,13 +15822,16 @@ async function stkQrOpen() {
   QR_USE_NATIVE = false;
   if ("BarcodeDetector" in window) {
     try {
-      QR_DETECTOR = new window.BarcodeDetector({ formats: ["qr_code"] });
+      QR_DETECTOR = new window.BarcodeDetector({ formats: BARCODE_FORMATS });
       QR_USE_NATIVE = true;
     } catch (e) {
       QR_USE_NATIVE = false;
     }
   }
-  if (!QR_USE_NATIVE) await stkQrLoadJsQR();
+  if (!QR_USE_NATIVE) {
+    await stkQrLoadZXing();
+    if (window.ZXing) QR_ZXING_READER = new window.ZXing.BrowserMultiFormatReader();
+  }
   QR_CANVAS = document.createElement("canvas");
   QR_BUSY = false;
   stkQrLoop(video);
@@ -15846,10 +15851,9 @@ async function stkQrLoop(video) {
         if (QR_USE_NATIVE && QR_DETECTOR) {
           const codes = await QR_DETECTOR.detect(QR_CANVAS);
           if (codes && codes.length) text = codes[0].rawValue;
-        } else if (window.jsQR) {
-          const img = ctx.getImageData(0, 0, w, h);
-          const res = window.jsQR(img.data, w, h);
-          if (res && res.data) text = res.data;
+        } else if (QR_ZXING_READER) {
+          const res = QR_ZXING_READER.decodeFromCanvas(QR_CANVAS);
+          if (res && res.getText) text = res.getText();
         }
       } catch (e) {}
       if (text) {
