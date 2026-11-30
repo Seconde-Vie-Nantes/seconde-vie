@@ -14865,7 +14865,7 @@ function mailTestCorps(type) {
   if (type === "termine") return "Bonjour " + prenom + ",\n\nLa réparation de votre " + appareil + " est terminée. Vous pouvez venir le récupérer dès maintenant.\n\nIl vous reste " + reste + " à régler.\n\nVous retrouvez le détail de votre réparation dans votre espace client : " + site + "\n\nÀ bientôt.";
   if (type === "remis") return "Bonjour " + prenom + ",\n\nNous confirmons que votre " + appareil + " vous a bien été remis. Merci de votre confiance !\n\n" + site + "avis.html?d=exemple\n\nÀ bientôt.";
   if (type === "avis") return "Bonjour " + prenom + ",\n\nSuite à la réparation de votre " + appareil + ", vous pouvez nous laisser un avis.\n\n" + site + "avis.html?d=exemple\n\nMerci, et à bientôt.";
-  if (type === "rappel") return "Bonjour " + prenom + ",\nPetit rappel : votre " + appareil + " réparé vous attend.\nIl vous reste 12 jours pour venir le récupérer.\nReste à régler : " + reste + "\n\nÀ bientôt.";
+  if (type === "rappel") return "Bonjour " + prenom + ",\nPetit rappel : votre " + appareil + " vous attend.\nIl vous reste 12 jours pour venir le récupérer.\nReste à régler : " + reste + "\n\nÀ bientôt.";
   if (type === "rdv") {
     const gcal = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent("Rendez-vous Seconde Vie - " + appareil) + "&dates=20261205T100000Z/20261205T110000Z&details=" + encodeURIComponent("Rendez-vous pour votre " + appareil + " chez Seconde Vie.") + "&location=" + encodeURIComponent("Atelier Seconde Vie");
     return "Bonjour " + prenom + ",\n\nVotre rendez-vous pour votre " + appareil + " est fixé au 05/12/2026 à 11:00 (Atelier Seconde Vie).\n\n" + gcal + "\n\nÀ bientôt.";
