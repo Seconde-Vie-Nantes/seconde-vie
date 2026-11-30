@@ -15825,8 +15825,7 @@ function stkListes() {
   const modeles = [...new Set(dans.flatMap((s) => stkPartsOf(s).filter((p) => !STK_MQ || p.m === STK_MQ).map((p) => p.mo)).filter(Boolean))].sort(fr2);
   return { types, marques, modeles };
 }
-var BARCODE_FORMATS = ["code_128", "code_39", "code_93", "codabar", "ean_13", "ean_8", "upc_a", "upc_e", "itf", "qr_code"];
-var QR_STREAM = null, QR_RAF = null, QR_CANVAS = null, QR_USE_NATIVE = false, QR_DETECTOR = null, QR_ZXING_READY = false, QR_ZXING_READER = null, QR_BUSY = false;
+var QR_ZXING_READY = false, QR_READER = null, QR_ACTIVE = false;
 function stkQrLoadZXing() {
   if (QR_ZXING_READY) return Promise.resolve();
   return new Promise((resolve) => {
@@ -15853,74 +15852,38 @@ async function stkQrOpen() {
   ov.className = "qr-overlay";
   ov.innerHTML = '<div class="qr-box"><video id="qrVideo" autoplay playsinline muted></video><div class="qr-frame"></div></div><p class="qr-hint">Vise le code barre de la pièce</p><button class="btn ghost" style="color:#fff;border-color:#fff" onclick="stkQrClose()">Annuler</button>';
   document.body.appendChild(ov);
-  try {
-    QR_STREAM = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } } });
-  } catch (e) {
-    toast("Impossible d'accéder à la caméra : " + (e && e.message ? e.message : String(e)));
-    stkQrClose();
-    return;
-  }
-  const video = $("qrVideo");
-  if (!video) {
-    stkQrClose();
-    return;
-  }
-  video.srcObject = QR_STREAM;
-  try {
-    await video.play();
-  } catch (e) {}
-  /* La BarcodeDetector native d'Android « accepte » parfois un format sans jamais rien détecter
-     (module Google Play Services manquant) : on utilise toujours ZXing, fiable sur tous les appareils. */
-  QR_USE_NATIVE = false;
   await stkQrLoadZXing();
-  if (window.ZXing) {
-    const hints = new Map();
-    hints.set(window.ZXing.DecodeHintType.POSSIBLE_FORMATS, [
-      window.ZXing.BarcodeFormat.CODE_128,
-      window.ZXing.BarcodeFormat.CODE_39,
-      window.ZXing.BarcodeFormat.CODE_93,
-      window.ZXing.BarcodeFormat.CODABAR,
-      window.ZXing.BarcodeFormat.EAN_13,
-      window.ZXing.BarcodeFormat.EAN_8,
-      window.ZXing.BarcodeFormat.UPC_A,
-      window.ZXing.BarcodeFormat.UPC_E,
-      window.ZXing.BarcodeFormat.ITF,
-      window.ZXing.BarcodeFormat.QR_CODE
-    ]);
-    hints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
-    QR_ZXING_READER = new window.ZXing.BrowserMultiFormatReader(hints);
-  } else {
+  if (!window.ZXing) {
     toast("Le lecteur de code barre n'a pas pu se charger");
+    stkQrClose();
+    return;
   }
-  QR_CANVAS = document.createElement("canvas");
-  QR_BUSY = false;
-  stkQrLoop(video);
-}
-async function stkQrLoop(video) {
-  if (!QR_STREAM) return;
-  if (!QR_BUSY) {
-    QR_BUSY = true;
-    const w = video.videoWidth, h = video.videoHeight;
-    if (w && h) {
-      QR_CANVAS.width = w;
-      QR_CANVAS.height = h;
-      const ctx = QR_CANVAS.getContext("2d");
-      ctx.drawImage(video, 0, 0, w, h);
-      let text = null;
-      try {
-        if (QR_ZXING_READER) {
-          const res = QR_ZXING_READER.decodeFromCanvas(QR_CANVAS);
-          if (res && res.getText) text = res.getText();
-        }
-      } catch (e) {}
-      if (text) {
-        stkQrFound(text);
-        return;
-      }
+  const hints = new Map();
+  hints.set(window.ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+    window.ZXing.BarcodeFormat.CODE_128,
+    window.ZXing.BarcodeFormat.CODE_39,
+    window.ZXing.BarcodeFormat.CODE_93,
+    window.ZXing.BarcodeFormat.CODABAR,
+    window.ZXing.BarcodeFormat.EAN_13,
+    window.ZXing.BarcodeFormat.EAN_8,
+    window.ZXing.BarcodeFormat.UPC_A,
+    window.ZXing.BarcodeFormat.UPC_E,
+    window.ZXing.BarcodeFormat.ITF,
+    window.ZXing.BarcodeFormat.QR_CODE
+  ]);
+  hints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
+  QR_READER = new window.ZXing.BrowserMultiFormatReader(hints);
+  QR_ACTIVE = true;
+  try {
+    await QR_READER.decodeFromConstraints({ video: { facingMode: { ideal: "environment" } } }, "qrVideo", (result) => {
+      if (QR_ACTIVE && result) stkQrFound(result.getText());
+    });
+  } catch (e) {
+    if (QR_ACTIVE) {
+      toast("Impossible d'accéder à la caméra : " + (e && e.message ? e.message : String(e)));
+      stkQrClose();
     }
-    QR_BUSY = false;
   }
-  QR_RAF = requestAnimationFrame(() => stkQrLoop(video));
 }
 function stkQrFound(text) {
   stkQrClose();
@@ -15932,17 +15895,15 @@ function stkQrFound(text) {
   toast("Code scanné : " + text);
 }
 function stkQrClose() {
-  if (QR_RAF) cancelAnimationFrame(QR_RAF);
-  QR_RAF = null;
-  QR_BUSY = false;
-  if (QR_STREAM) {
-    QR_STREAM.getTracks().forEach((t) => t.stop());
-    QR_STREAM = null;
+  QR_ACTIVE = false;
+  if (QR_READER) {
+    try {
+      QR_READER.reset();
+    } catch (e) {}
+    QR_READER = null;
   }
   const ov = $("qrOverlay");
   if (ov) ov.remove();
-  QR_USE_NATIVE = false;
-  QR_DETECTOR = null;
 }
 function stkControls() {
   const L = stkListes();
