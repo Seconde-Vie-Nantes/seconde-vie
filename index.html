@@ -6991,7 +6991,7 @@ function renderMobileNavOverlay() {
   const item = ([v, l]) => '<button class="' + (VIEW === v ? "on" : "") + '" onclick="mobGo(\'' + v + "')\">" + esc(l) + "</button>";
   const haut = REP_NAV.filter(([v]) => !REP_NAV_GROUPE_BAS.includes(v)).map(item).join("");
   const bas = REP_NAV.filter(([v]) => REP_NAV_GROUPE_BAS.includes(v)).map(item).join("");
-  ov.innerHTML = '<div class="mob-nav-head"><span>Menu</span><button class="btn ghost sq" title="Fermer" aria-label="Fermer" onclick="toggleMobileNav()">✕</button></div><div class="mob-nav-list">' + haut + "<hr>" + bas + "<hr>" + item(REP_NAV_AVIS) + '<button class="mob-logout" onclick="logout()">Déconnexion</button></div>';
+  ov.innerHTML = '<div class="mob-nav-head"><span>Menu</span><button class="btn ghost sq" title="Fermer" aria-label="Fermer" onclick="toggleMobileNav()">✕</button></div><div class="mob-nav-list">' + haut + "<hr>" + bas + "<hr>" + item(REP_NAV_AVIS) + '<a href="boutique.html" target="_blank" rel="noopener" style="display:block;padding:14px 10px;font-weight:600;color:var(--ink);text-decoration:none;border-radius:10px">Boutique ↗</a><button class="mob-logout" onclick="logout()">Déconnexion</button></div>';
 }
 function render() {
   const app = $("app"), nav = $("nav");
@@ -7022,7 +7022,7 @@ function render() {
     const __navTop = nav.scrollTop, __navLeft = nav.scrollLeft;
     const navBtn = ([v, l]) => `<button class="${VIEW === v ? "on" : ""}" onclick="go('${v}')">${l}</button>`;
     const REP_NAV_GROUPE_BAS = ["agenda", "qualirepar", "new", "newvente", "avisClients"];
-    nav.innerHTML = REP_NAV.filter(([v]) => !REP_NAV_GROUPE_BAS.includes(v)).map(navBtn).join("") + '<div class="nav-sep" aria-hidden="true"></div>' + REP_NAV.filter(([v]) => REP_NAV_GROUPE_BAS.includes(v)).map(navBtn).join("") + navOutils() + outilsInlineHtml() + navBtn(REP_NAV_DBADMIN) + '<a class="nav-ecran" href="reparations-en-cours.html" target="_blank" rel="noopener">Réparations en cours ↗</a><button class="nav-copy" title="Copie toutes les suggestions et bugs non archivés" onclick="copierRecapNonArchive()">Copier le récap</button>' + navBtn(REP_NAV_AVIS) + '<button class="nav-logout" onclick="logout()">Déconnexion</button>';
+    nav.innerHTML = REP_NAV.filter(([v]) => !REP_NAV_GROUPE_BAS.includes(v)).map(navBtn).join("") + '<div class="nav-sep" aria-hidden="true"></div>' + REP_NAV.filter(([v]) => REP_NAV_GROUPE_BAS.includes(v)).map(navBtn).join("") + navOutils() + outilsInlineHtml() + navBtn(REP_NAV_DBADMIN) + '<a class="nav-ecran" href="reparations-en-cours.html" target="_blank" rel="noopener">Réparations en cours ↗</a><a class="nav-ecran" href="boutique.html" target="_blank" rel="noopener">Boutique ↗</a><button class="nav-copy" title="Copie toutes les suggestions et bugs non archivés" onclick="copierRecapNonArchive()">Copier le récap</button>' + navBtn(REP_NAV_AVIS) + '<button class="nav-logout" onclick="logout()">Déconnexion</button>';
     nav.scrollTop = __navTop;
     nav.scrollLeft = __navLeft;
     /* L'en-tête (logo) est gardé tel quel d'une page à l'autre : on ne remplace que le contenu en dessous, sinon le haut de la page saute à chaque clic */

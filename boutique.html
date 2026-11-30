@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Boutique — Seconde Vie</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap site-head-in">
+    <a class="brand" href="index.html">
+      <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M18 55 C10 35,28 15,45 22 C30 28,22 42,25 58 Z" fill="#8cc23f"/>
+        <path d="M25 58 C28 40,42 28,58 30 C50 45,35 55,25 58 Z" fill="#3f6618"/>
+        <circle cx="34" cy="30" r="4" fill="rgba(255,255,255,.3)"/>
+      </svg>
+      <span class="brand-txt"><span class="b1">Seconde</span><span class="b2">Vie</span></span>
+    </a>
+    <div class="head-actions">
+      <a class="btn-ghost" href="index.html">Espace réparateur</a>
+      <button class="btn-ghost" id="adminBtn" onclick="toggleAdmin()">⚙ Admin</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="shop-hero wrap">
+    <h1>Nos articles</h1>
+    <p>Conseils d'entretien, actus de l'atelier et guides pour faire durer vos appareils.</p>
+    <div class="shop-search">
+      <input id="shopQ" type="search" placeholder="Rechercher un article…" oninput="renderShop()">
+    </div>
+  </div>
+  <div class="shop-grid" id="shopGrid"></div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap foot-in">
+    <a class="brand" href="index.html" style="filter:brightness(0) invert(1)">
+      <span class="brand-txt"><span class="b1">Seconde</span><span class="b2">Vie</span></span>
+    </a>
+    <div class="foot-links">
+      <a href="tel:0666960291">06 66 96 02 91</a>
+      <a href="mailto:seconde.vie.nantes.44@gmail.com">Nous écrire</a>
+    </div>
+  </div>
+  <div class="foot-copy">© Seconde Vie — Nantes. Matériel reconditionné &amp; d'occasion.</div>
+</footer>
+
+<script src="assets/data.js"></script>
+<script>
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function frDate(iso) {
+    if (!iso) return "";
+    var d = new Date(iso + "T00:00:00");
+    if (isNaN(d)) return iso;
+    return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  }
+  function cardHtml(a) {
+    return '<a class="art-card" href="article.html?id=' + encodeURIComponent(a.id) + '">' +
+      '<div class="thumb">' + (a.image ? '<img src="' + esc(a.image) + '" alt="">' : esc(a.categorie || "Seconde Vie")) + '</div>' +
+      '<div class="body">' +
+      (a.categorie ? '<span class="cat">' + esc(a.categorie) + '</span>' : '') +
+      '<h3>' + esc(a.titre) + '</h3>' +
+      (a.resume ? '<p class="excerpt">' + esc(a.resume) + '</p>' : '') +
+      '<div class="meta">' + [a.auteur, frDate(a.date)].filter(Boolean).join(' · ') + '</div>' +
+      '</div></a>';
+  }
+  function renderShop() {
+    var term = (document.getElementById("shopQ").value || "").trim().toLowerCase();
+    var list = (window.ARTICLES || []).filter(function (a) {
+      return !term || [a.titre, a.categorie, a.resume].some(function (v) { return String(v || "").toLowerCase().indexOf(term) > -1; });
+    });
+    var grid = document.getElementById("shopGrid");
+    grid.innerHTML = list.length
+      ? list.map(cardHtml).join("")
+      : '<div class="empty-state">Aucun article pour le moment.</div>';
+  }
+  function toggleAdmin() {
+    var btn = document.getElementById("adminBtn");
+    var bar = document.getElementById("adminBar");
+    var on = btn && btn.classList.toggle("on");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "adminBar";
+      bar.className = "admin-bar";
+      bar.textContent = "Mode réparateur : cette page n'est pas mise en avant côté client, mais le lien reste accessible si quelqu'un le connaît.";
+      document.body.insertBefore(bar, document.querySelector("main"));
+    }
+    bar.style.display = on ? "block" : "none";
+  }
+  renderShop();
+</script>
+</body>
+</html>
