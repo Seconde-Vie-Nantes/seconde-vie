@@ -20,7 +20,7 @@ button{font-family:inherit}
 .wrap{max-width:1240px;margin:0 auto;padding:0 1.5rem;width:100%}
 
 .site-head{position:sticky;top:0;z-index:100;background:rgba(40,40,38,.22);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.site-head-in{display:flex;align-items:center;gap:1.25rem;height:72px;position:relative}
+.site-head-in{display:flex;align-items:center;gap:1.25rem;height:72px;position:relative;max-width:100%;overflow:hidden}
 .brand{display:flex;align-items:center;gap:.6rem;text-decoration:none;flex-shrink:0}
 .brand-logo{height:40px;width:auto;display:block}
 .site-head-in{padding-left:28px;max-width:none;margin:0}
@@ -32,7 +32,8 @@ button{font-family:inherit}
 .search:focus-within{border-color:var(--leaf);box-shadow:0 0 0 4px rgba(111,165,36,.12)}
 .search svg{color:var(--faint);flex-shrink:0}
 .search input{border:none;outline:none;background:none;width:100%;font-size:.95rem;color:var(--ink)}
-.head-actions{display:flex;align-items:center;gap:.35rem;flex-shrink:0;margin-left:auto}
+.head-actions{display:flex;align-items:center;gap:.35rem;flex-shrink:1;min-width:0;margin-left:auto;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-right:2px}
+.head-actions::-webkit-scrollbar{display:none}
 .btn-ghost{font-size:.85rem;font-weight:600;padding:.5rem .8rem;border-radius:50px;border:1px solid var(--line);background:var(--surface);color:var(--mid);cursor:pointer;text-decoration:none;transition:all .18s;white-space:nowrap}
 .btn-ghost:hover{border-color:var(--leaf);color:var(--leaf-deep)}
 .btn-ghost.is-on{background:var(--leaf);border-color:var(--leaf);color:#fff}
