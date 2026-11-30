@@ -6923,7 +6923,7 @@ function render() {
     nav.scrollLeft = __navLeft;
     /* L'en-tête (logo) est gardé tel quel d'une page à l'autre : on ne remplace que le contenu en dessous, sinon le haut de la page saute à chaque clic */
     const repAccountPanel = REP_PARAM_OPEN ? '<div class="card" style="margin:0 0 10px"><button class="btn ghost small" onclick="logout()">Déconnexion</button></div>' : "";
-    setRepApp('<div class="row" data-hdr="1" style="align-items:center;justify-content:space-between;margin:4px 0 8px"><img class="logo-h" src="' + LOGO_SRC + '" alt="Seconde Vie"><div class="hdr-logout"><button class="btn ghost sq" title="Actualiser la page" aria-label="Actualiser la page" onclick="this.classList.add(\'ag-spin-actif\');location.reload()">' + ICON_REFRESH + '</button><button class="btn ghost sq" title="Compte" aria-label="Compte" onclick="toggleRepParam()">' + ICON_PERSON + "</button></div></div>", repAccountPanel + (DOSSIER ? detailView() : REP[VIEW]()));
+    setRepApp('<div class="row" data-hdr="1" style="align-items:center;justify-content:space-between;margin:4px 0 8px"><img class="logo-h" src="' + LOGO_SRC + '" alt="Seconde Vie"><div class="hdr-logout"><button class="btn ghost sq" title="Actualiser la page" aria-label="Actualiser la page" onclick="this.classList.add(\'ag-spin-actif\');setTimeout(function(){location.reload()},200)">' + ICON_REFRESH + '</button><button class="btn ghost sq" title="Compte" aria-label="Compte" onclick="toggleRepParam()">' + ICON_PERSON + "</button></div></div>", repAccountPanel + (DOSSIER ? detailView() : REP[VIEW]()));
     if (VIEW === "stock" && !DOSSIER) {
       mpDraw("n");
       mpDraw("a");
@@ -14878,7 +14878,7 @@ function mailApercuHtml(corps) {
     const u = p.trim();
     if (/^https?:\/\/\S+$/.test(u)) {
       const lbl = u.indexOf("calendar.google.com") !== -1 ? "Ajouter au calendrier" : u.indexOf("avis.html") !== -1 ? "Laisser un avis" : "Ouvrir le lien";
-      return '<div style="text-align:center;margin:20px 0"><a href="' + esc(u) + '" style="background:#1f4d3f;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:8px;display:inline-block">' + lbl + "</a></div>";
+      return '<div style="text-align:center;margin:20px 0"><a href="#" onclick="return false" title="Aperçu seulement : lien désactivé" style="background:#1f4d3f;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:8px;display:inline-block;cursor:default;pointer-events:none">' + lbl + "</a></div>";
     }
     return '<p style="margin:0 0 18px">' + esc(p).split("\n").join("<br>") + "</p>";
   }).join("");
@@ -14900,7 +14900,7 @@ function testMailPage() {
     const corps = mailTestCorps(t);
     const apercu = mailApercuHtml(corps);
     return '<div class="card"><div class="t">' + esc(lbl) + '</div><p class="m" style="margin-top:2px">Sujet : « ' + esc(mailTestSujet(t)) + ' »</p>' +
-      '<iframe style="width:100%;border:1px solid var(--line);border-radius:8px;min-height:380px;margin-top:10px;background:#f2f4f1" srcdoc="' + esc(apercu) + '"></iframe>' +
+      '<iframe sandbox="allow-same-origin" style="width:100%;border:1px solid var(--line);border-radius:8px;min-height:380px;margin-top:10px;background:#f2f4f1" srcdoc="' + esc(apercu) + '"></iframe>' +
       '<div style="margin-top:10px"><button class="btn ghost" id="mt-btn-' + t + '" onclick="mailTestEnvoyer(\'' + t + '\')">Envoyer ce mail test à ' + esc(dest) + '</button></div></div>';
   }).join("");
   return '<h1>Test mail</h1><p class="m">Aperçu de chaque mail envoyé aux clients, avec des informations d’exemple inventées. Le bouton envoie un vrai mail à ta propre adresse (' + esc(dest) + '), avec les mêmes informations d’exemple.</p>' + cards;
