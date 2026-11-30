@@ -15842,6 +15842,15 @@ function stkQrLoadZXing() {
     document.head.appendChild(s);
   });
 }
+function isStandalonePwa() {
+  return window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+}
+function stkQrErrorUi(msg) {
+  const ov = $("qrOverlay");
+  if (!ov) return;
+  const safariBtn = isStandalonePwa() ? '<button class="btn" style="margin-top:14px" onclick="window.open(location.href,\'_blank\')">Ouvrir dans Safari pour scanner</button>' : "";
+  ov.innerHTML = '<div style="max-width:320px;text-align:center;color:#fff;padding:0 20px"><p style="font-size:15px;line-height:1.5">' + esc(msg) + (isStandalonePwa() ? "<br><br>Sur iPhone/iPad, l'appli installée depuis l'écran d'accueil bloque parfois l'accès à la caméra, même avec la permission accordée. Ouvre le site dans Safari (pas depuis l'icône) pour scanner." : "") + "</p>" + safariBtn + '<button class="btn ghost" style="margin-top:10px;color:#fff;border-color:#fff" onclick="stkQrClose()">Fermer</button></div>';
+}
 async function stkQrOpen() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     toast("Caméra non disponible sur cet appareil ou ce navigateur");
@@ -15854,8 +15863,7 @@ async function stkQrOpen() {
   document.body.appendChild(ov);
   await stkQrLoadZXing();
   if (!window.ZXing) {
-    toast("Le lecteur de code barre n'a pas pu se charger");
-    stkQrClose();
+    stkQrErrorUi("Le lecteur de code barre n'a pas pu se charger.");
     return;
   }
   /* Important : ne PAS passer de hints POSSIBLE_FORMATS ici. Avec cette version de ZXing,
@@ -15869,8 +15877,9 @@ async function stkQrOpen() {
     });
   } catch (e) {
     if (QR_ACTIVE) {
-      toast("Impossible d'accéder à la caméra : " + (e && e.message ? e.message : String(e)));
-      stkQrClose();
+      QR_ACTIVE = false;
+      QR_READER = null;
+      stkQrErrorUi("Impossible d'accéder à la caméra (" + (e && e.name ? e.name : "erreur") + ").");
     }
   }
 }
