@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20">
+<link rel="stylesheet" href="assets/style.css?v=21">
 <script src="assets/liquid-glass.js" defer></script>
 </head>
 <body>
@@ -64,7 +64,7 @@
 })();
 (function(){
   function applyGlass(){
-    var head = document.querySelector('.site-head');
+    var head = document.querySelector('.catbar');
     if(!head || typeof liquidGlass !== 'function' || head.dataset.lgApplied) return;
     head.dataset.lgApplied = '1';
     liquidGlass(head, { scale:-65, chroma:4, border:0.1, mapBlur:14, blur:3, saturate:1.2, radius:0, fallbackBlur:2 });
