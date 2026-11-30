@@ -8565,6 +8565,19 @@ function agAnnuler() {
   AG.form = null;
   render();
 }
+function agEnvoyerConfirmation() {
+  const dossierId = ($("agDos") ? $("agDos").value : "") || (AG.form && AG.form.dossier) || "";
+  if (!dossierId) {
+    toast("Choisis d’abord une prestation liée pour pouvoir envoyer une confirmation.");
+    return;
+  }
+  toast("Envoi en cours…");
+  SB.rpc("mail_manuel", { p_dossier: dossierId, p_type: "rdv" }).then(({ data, error }) => {
+    toast(error ? "Mail non envoyé : " + msgErr(error) : typeof data === "string" ? data : "Mail envoyé");
+  }).catch((e) => {
+    toast("Mail non envoyé : " + (e && e.message ? e.message : String(e)));
+  });
+}
 function agFermerLecture() {
   AG.lu = null;
   render();
@@ -8746,6 +8759,7 @@ function agFormHtml() {
     '<label>Description</label><textarea id="agDesc" rows="4">' + esc(f.desc) + "</textarea>" +
     '<div class="err" id="agErr"></div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" onclick="agEnregistrer()">Enregistrer</button><button class="btn ghost" onclick="agAnnuler()">Annuler</button>' +
+    (f.id ? '<button class="btn ghost" onclick="agEnvoyerConfirmation()">Envoyer la confirmation par mail</button>' : "") +
     (f.id ? '<button class="btn ghost" style="color:var(--bad);border-color:var(--bad)" onclick="agSupprimer()">Supprimer</button>' : "") + "</div></div>";
 }
 function agDebChange(v) {
