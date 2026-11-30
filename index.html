@@ -9201,6 +9201,7 @@ const REP = {
       <div class="two"><div><label>Prix HT (€)</label><input id="sHT" inputmode="decimal" placeholder="0" oninput="depCalc('ht','s')"></div><div><label>Prix TTC (€) · TVA 20 %</label><input id="sTTC" inputmode="decimal" placeholder="0" oninput="depCalc('ttc','s')"></div></div>
       <label>Date du prix</label><div class="date-wrap"><input id="sDt" type="date"><button type="button" class="date-x" title="Effacer" onclick="dateClear('sDt')">×</button></div>
       <label>Lien pour commander</label><input id="sLi" placeholder="https://…">
+      <label>Code barre (EAN, facultatif)</label><input id="sEan" inputmode="numeric" placeholder="Scanner ou saisir le code barre">
       <label>Quantité</label><input id="sQt" inputmode="numeric" value="0">
       <label>Modèles</label><div id="mp-n"></div>
       <label>Photos (facultatif)</label><input id="sPh" type="file" accept="image/*" multiple>
@@ -14219,7 +14220,7 @@ function editPiece(sku) {
   const x = S.stock.find((y) => y.sku === sku);
   MP.e = x.modeles && x.modeles.length ? x.modeles.slice() : x.modele ? [x.modele] : [];
   MP_PLUS.e = false;
-  $("pe-" + sku).innerHTML = '<div class="card" style="margin:8px 0 12px"><div class="row" style="justify-content:space-between;align-items:center"><span class="t">Modifier : ' + esc(x.nom) + '</span><button class="chip" onclick="$(\'pe-' + esc(x.sku) + '\').innerHTML=\'\'">Fermer</button></div><label>SKU</label><input id="ep-s" value="' + esc(x.sku) + '"><label>Nom</label><input id="ep-n" value="' + esc(x.nom) + `"><label>Type de pièce</label>${catSelHtml("ep-cat", x.categorie || "", "— Aucun —")}<div class="two"><div><label>Prix HT (€)</label><input id="epHT" inputmode="decimal" value="${x.prix == null ? "" : htOf(x.prix)}" oninput="depCalc('ht','ep')"></div><div><label>Prix TTC (€) · TVA 20 %</label><input id="epTTC" inputmode="decimal" value="${x.prix == null ? "" : x.prix}" oninput="depCalc('ttc','ep')"></div></div><label>Date du prix</label><div class="date-wrap"><input id="ep-dt" type="date" value="${x.prix_date ? String(x.prix_date).slice(0, 10) : ""}"><button type="button" class="date-x" title="Effacer" onclick="dateClear('ep-dt')">×</button></div><label>Lien pour commander</label><input id="ep-li" value="${esc(x.lien || "")}" placeholder="https://…"><label>Modèles</label><div id="mp-e"></div><label>Photos de la pièce</label>${photosBloc("piece", x.sku)}<button class="btn" onclick="savePiece2('` + sku + `')">Enregistrer</button><div class="err" id="ep-err"></div></div>`;
+  $("pe-" + sku).innerHTML = '<div class="card" style="margin:8px 0 12px"><div class="row" style="justify-content:space-between;align-items:center"><span class="t">Modifier : ' + esc(x.nom) + '</span><button class="chip" onclick="$(\'pe-' + esc(x.sku) + '\').innerHTML=\'\'">Fermer</button></div><label>SKU</label><input id="ep-s" value="' + esc(x.sku) + '"><label>Nom</label><input id="ep-n" value="' + esc(x.nom) + `"><label>Type de pièce</label>${catSelHtml("ep-cat", x.categorie || "", "— Aucun —")}<div class="two"><div><label>Prix HT (€)</label><input id="epHT" inputmode="decimal" value="${x.prix == null ? "" : htOf(x.prix)}" oninput="depCalc('ht','ep')"></div><div><label>Prix TTC (€) · TVA 20 %</label><input id="epTTC" inputmode="decimal" value="${x.prix == null ? "" : x.prix}" oninput="depCalc('ttc','ep')"></div></div><label>Date du prix</label><div class="date-wrap"><input id="ep-dt" type="date" value="${x.prix_date ? String(x.prix_date).slice(0, 10) : ""}"><button type="button" class="date-x" title="Effacer" onclick="dateClear('ep-dt')">×</button></div><label>Lien pour commander</label><input id="ep-li" value="${esc(x.lien || "")}" placeholder="https://…"><label>Code barre (EAN, facultatif)</label><input id="ep-ean" inputmode="numeric" value="${esc(x.ean || "")}" placeholder="Scanner ou saisir le code barre"><label>Modèles</label><div id="mp-e"></div><label>Photos de la pièce</label>${photosBloc("piece", x.sku)}<button class="btn" onclick="savePiece2('` + sku + `')">Enregistrer</button><div class="err" id="ep-err"></div></div>`;
   mpDraw("e");
   $("pe-" + sku).scrollIntoView({ block: "nearest", inline: "nearest" });
 }
@@ -14264,7 +14265,8 @@ async function savePiece2(sku) {
   const modeles = MP.e || [];
   const ancien = S.stock.find((y) => y.sku === sku) || {};
   const ch = stkChampsForm({ cat: "ep-cat", ttc: "epTTC", dt: "ep-dt", li: "ep-li" });
-  const { error } = await SB.from("stock").update(Object.assign({ nom, type: typeOf(modeles), modeles, modele: modeles.join(", ") || null }, stkPayload(ch, ancien))).eq("sku", sku);
+  const ean = $("ep-ean") ? $("ep-ean").value.trim() : "";
+  const { error } = await SB.from("stock").update(Object.assign({ nom, type: typeOf(modeles), modeles, modele: modeles.join(", ") || null, ean: ean || null }, stkPayload(ch, ancien))).eq("sku", sku);
   if (error) {
     err.textContent = msgErr(error);
     return;
@@ -15885,12 +15887,16 @@ async function stkQrOpen() {
 }
 function stkQrFound(text) {
   stkQrClose();
-  STK_Q = text;
+  /* Si le code scanné correspond au code barre (EAN) ou au SKU d'une pièce connue,
+     on filtre directement dessus pour tomber pile sur la pièce. Sinon on laisse
+     le code scanné dans la recherche, au cas où il matcherait autre chose (nom, modèle…). */
+  const piece = S.stock.find((s) => s.ean && String(s.ean).trim() === text.trim()) || S.stock.find((s) => s.sku === text.trim());
+  STK_Q = piece ? piece.sku : text;
   const inp = $("sQ");
-  if (inp) inp.value = text;
+  if (inp) inp.value = STK_Q;
   const l = $("stkL");
-  if (l) l.innerHTML = stkHtml(text);
-  toast("Code scanné : " + text);
+  if (l) l.innerHTML = stkHtml(STK_Q);
+  toast(piece ? "Pièce trouvée : " + piece.nom : "Code scanné : " + text + " (aucune pièce associée à ce code barre)");
 }
 function stkQrClose() {
   QR_ACTIVE = false;
@@ -16014,7 +16020,7 @@ function stkHtml(q) {
     recent: (a, b) => stkAge(b) - stkAge(a) || String(a.nom).localeCompare(String(b.nom)),
     ancien: (a, b) => stkAge(a) - stkAge(b) || String(a.nom).localeCompare(String(b.nom))
   }[STK_SORT] || ((a, b) => String(a.nom).localeCompare(String(b.nom)));
-  const list = S.stock.filter((s) => !term || [s.sku, s.nom, s.type, s.modele].some((v) => nz(v).indexOf(term) > -1)).filter((s) => !STK_CAT || (STK_CAT === "__sans" ? !s.categorie : s.categorie === STK_CAT)).filter((s) => !STK_TYPE || s.type === STK_TYPE).filter((s) => !STK_MQ || stkPartsOf(s).some((p) => p.m === STK_MQ)).filter((s) => !STK_MO || stkPartsOf(s).some((p) => p.mo === STK_MO)).filter((s) => !STK_ST || (STK_ST === "dispo" ? s.qte > 0 : !(s.qte > 0))).sort(cmp);
+  const list = S.stock.filter((s) => !term || [s.sku, s.nom, s.type, s.modele, s.ean].some((v) => nz(v).indexOf(term) > -1)).filter((s) => !STK_CAT || (STK_CAT === "__sans" ? !s.categorie : s.categorie === STK_CAT)).filter((s) => !STK_TYPE || s.type === STK_TYPE).filter((s) => !STK_MQ || stkPartsOf(s).some((p) => p.m === STK_MQ)).filter((s) => !STK_MO || stkPartsOf(s).some((p) => p.mo === STK_MO)).filter((s) => !STK_ST || (STK_ST === "dispo" ? s.qte > 0 : !(s.qte > 0))).sort(cmp);
   if (!list.length) return '<p class="m">Aucune pièce trouvée.</p>';
   stkLoadW();
   stkApplyW();
@@ -16039,7 +16045,8 @@ async function addStock() {
   }
   const max = S.stock.reduce((t, s) => Math.max(t, parseInt(String(s.sku).replace(/\D/g, ""), 10) || 0), 1e3);
   const ch = stkChampsForm({ cat: "sCat", ttc: "sTTC", dt: "sDt", li: "sLi" });
-  const { error } = await SB.from("stock").insert(Object.assign({ sku: "PC-" + (max + 1), nom, type: typeOf(modeles), modeles, modele: modeles.join(", "), qte: q, res: 0 }, stkPayload(ch, null)));
+  const ean = $("sEan") ? $("sEan").value.trim() : "";
+  const { error } = await SB.from("stock").insert(Object.assign({ sku: "PC-" + (max + 1), nom, type: typeOf(modeles), modeles, modele: modeles.join(", "), qte: q, res: 0, ean: ean || null }, stkPayload(ch, null)));
   if (error) {
     err.textContent = msgErr(error);
     return;
