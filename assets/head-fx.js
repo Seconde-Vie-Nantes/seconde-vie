@@ -38,8 +38,10 @@
     liquidGlass(el, opts);
   }
   function applyGlass(){
-    glassify('.site-head', { scale:-65, chroma:4, border:0.1, mapBlur:14, blur:4, saturate:1.1, radius:0, fallbackBlur:2 });
-    glassify('.catbar', { scale:-65, chroma:4, border:0.1, mapBlur:14, blur:3, saturate:1.2, radius:0, fallbackBlur:2 });
+    // fallbackBlur : flou appliqué sur Firefox/Safari/mobile (pas de refraction SVG là-bas,
+    // donc on garde un flou "givré" proche de celui du CSS de base, sinon la barre paraît nue)
+    glassify('.site-head', { scale:-65, chroma:4, border:0.1, mapBlur:14, blur:4, saturate:1.1, radius:0, fallbackBlur:10 });
+    glassify('.catbar', { scale:-65, chroma:4, border:0.1, mapBlur:14, blur:3, saturate:1.2, radius:0, fallbackBlur:20 });
   }
   if(document.readyState === 'complete'){ applyGlass(); }
   else { window.addEventListener('load', applyGlass); }
