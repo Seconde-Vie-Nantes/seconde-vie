@@ -781,9 +781,8 @@ loadDbArts();
       desc:"Enceinte Bluetooth étanche, autonomie d'environ 10h. Batterie et port de charge vérifiés avant la mise en vente."}
   ];
   var n=ITEMS.length,slideEls=[],shownIdx=-1;
-  var position=0,target=null;
-  var velocity=0; // plus de défilement automatique : ça ne bouge qu'en réponse au geste
-  var dragging=false,lastX=0,lastT=0,dragV=0;
+  var position=0,target=null,springV=0; // springV : vitesse du petit rebond à l'arrivée
+  var dragging=false,lastX=0,dragBase=0;
 
   function shortestOffset(i,pos){
     var o=i-pos;o=((o%n)+n)%n;if(o>n/2)o-=n;return o;
@@ -791,7 +790,7 @@ loadDbArts();
 
   function jumpTo(i){
     var diff=i-position;diff=((diff%n)+n)%n;if(diff>n/2)diff-=n;
-    target=position+diff;
+    springV=0;target=position+diff;
   }
 
   var EDGE=n/2; // offset au point de recouvrement (l'image y est invisible -> pas de saut visible)
@@ -825,25 +824,20 @@ loadDbArts();
     }
   }
 
+  // ressort amorti (légèrement sous-amorti -> petit rebond) qui amène la carte
+  // visée pile en face, sans jamais s'arrêter entre deux cartes.
+  var SPRING_K=0.00013,SPRING_D=0.0128;
   function tick(ts){
     if(tick._last==null)tick._last=ts;
-    var dt=Math.min(48,ts-tick._last);tick._last=ts;
+    var dt=Math.min(32,ts-tick._last);tick._last=ts;
     if(dragging){ /* piloté par pointermove */ }
     else if(target!=null){
-      var diff=target-position;
-      if(Math.abs(diff)<0.0015){position=target;target=null;}
-      else position+=diff*Math.min(1,dt*0.014);
-    }else{
-      var settle=1-Math.exp(-dt/650);
-      velocity+=(0-velocity)*settle; // ralentit jusqu'à l'arrêt, pas de mouvement perpétuel
-      position+=velocity*dt;
-      // aimant : dès que ça ralentit assez, on se verrouille sur la carte la plus proche
-      // (jamais laissé entre deux, comme une bille qui tombe dans son emplacement)
-      if(Math.abs(velocity)<0.00012){
-        target=Math.round(position);
-        velocity=0;
-      }
+      var diff=position-target;
+      springV+=(-SPRING_K*diff-SPRING_D*springV)*dt;
+      position+=springV*dt;
+      if(Math.abs(diff)<0.0012&&Math.abs(springV)<0.00035){position=target;target=null;springV=0;}
     }
+    // sinon : rien à faire, pas de défilement automatique, la carte reste où elle est
     render();
     requestAnimationFrame(tick);
   }
@@ -887,27 +881,27 @@ loadDbArts();
 
   var totalMoved=0;
   stage.addEventListener('pointerdown',function(e){
-    dragging=true;target=null;lastX=e.clientX;lastT=performance.now();dragV=0;totalMoved=0;
+    dragging=true;target=null;springV=0;lastX=e.clientX;totalMoved=0;
+    dragBase=position; // point de départ du geste : on ne pourra pas aller au-delà d'une carte de part et d'autre
     stage.classList.add('dragging');
     stage.setPointerCapture(e.pointerId);
   });
-  var DRAG_DIV=620,MAXV=0.0022; // plus c'est grand, plus il faut glisser loin pour avancer d'une carte
+  var DRAG_DIV=620; // plus c'est grand, plus il faut glisser loin pour avancer d'une carte
   stage.addEventListener('pointermove',function(e){
     if(!dragging)return;
-    var now=performance.now(),dx=e.clientX-lastX,dt=Math.max(6,now-lastT);
-    position-=dx/DRAG_DIV;
+    var dx=e.clientX-lastX;
     totalMoved+=Math.abs(dx);
-    var inst=(-dx/DRAG_DIV)/dt;
-    // on lisse : une micro-saccade isolée ne doit pas, à elle seule, lancer le relâchement à fond
-    dragV=dragV*0.72+inst*0.28;
-    lastX=e.clientX;lastT=now;
+    var raw=position-dx/DRAG_DIV;
+    // ne jamais dépasser la carte immédiatement voisine, même en tirant très loin
+    position=Math.max(dragBase-1,Math.min(dragBase+1,raw));
+    lastX=e.clientX;
   });
   function endDrag(wasTap,tapX,tapY){
     if(!dragging)return;
     dragging=false;stage.classList.remove('dragging');
-    // un tout petit mouvement (tremblement de la souris) ne doit jamais envoyer de l'élan
     if(totalMoved<10){
-      target=Math.round(position);velocity=0;
+      // un tout petit mouvement (tremblement de la souris) : on reste sur place
+      springV=0;target=Math.round(position);
       // clic franc (pas un glisser) : zoom si c'est la carte active, sinon on la recentre
       // (fait ici, et pas via un listener "click" sur la carte, car setPointerCapture
       //  sur la scène retargete le click vers la scène et non vers l'enfant visé)
@@ -921,7 +915,10 @@ loadDbArts();
         }
       }
     }else{
-      velocity=Math.max(-MAXV,Math.min(MAXV,dragV*3.2));
+      // un vrai glisser ne fait jamais avancer de plus d'une carte : on vise toujours
+      // la plus proche (celle de départ, ou l'une de ses deux voisines), avec un petit
+      // rebond à l'arrivée plutôt qu'un arrêt sec.
+      springV=0;target=Math.round(position);
     }
   }
   stage.addEventListener('pointerup',function(e){endDrag(true,e.clientX,e.clientY);});
