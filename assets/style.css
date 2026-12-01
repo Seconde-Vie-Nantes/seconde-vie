@@ -197,7 +197,14 @@ body.admin .fab{display:flex}
 }
 
 /* ─── Galerie / carrousel page article ─── */
-.gal-nav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:none;background:rgba(255,255,255,.92);box-shadow:var(--shadow);cursor:pointer;font-size:1.5rem;line-height:1;color:var(--ink);display:flex;align-items:center;justify-content:center;z-index:4;transition:background .15s}
+.gal-nav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:none;background:rgba(255,255,255,.92);box-shadow:var(--shadow);cursor:pointer;font-size:1.5rem;line-height:1;color:var(--ink);display:flex;align-items:center;justify-content:center;z-index:4;transition:background .15s,opacity .15s}
+@media(hover:hover) and (pointer:fine){
+  .gal-nav{opacity:0}
+  .article-media:hover .gal-nav{opacity:1}
+}
+@media(hover:none),(pointer:coarse){
+  .gal-nav{display:none}
+}
 .gal-nav:hover{background:#fff}
 .gal-prev{left:.6rem}.gal-next{right:.6rem}
 .gal-dots{position:absolute;bottom:.7rem;left:50%;transform:translateX(-50%);display:flex;gap:.4rem;z-index:4}
