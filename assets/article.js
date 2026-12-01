@@ -64,6 +64,14 @@ function buildGallery(imgs,fallback,cat,sold){
   galIndex=0;galCat=cat;galSold=sold;
   renderGallery();
 }
+function glassifyGalleryArrows(){
+  if(typeof liquidGlass!=='function')return;
+  document.querySelectorAll('.gal-nav:not([data-lg-applied])').forEach(function(el){
+    el.dataset.lgApplied='1';
+    liquidGlass(el,{scale:-60,chroma:5,border:0.12,mapBlur:10,blur:2,saturate:1.2,fallbackBlur:2});
+  });
+}
+window.addEventListener('load',glassifyGalleryArrows);
 function renderGallery(){
   var m=document.getElementById('media');m.innerHTML='';
   if(!gallery.length){m.innerHTML='<span class="ph">'+(EMOJI[galCat]||'📦')+'</span>';}
@@ -85,6 +93,7 @@ function renderGallery(){
       var next=document.createElement('button');next.className='gal-nav gal-next';next.innerHTML='›';next.setAttribute('aria-label','Photo suivante');
       next.onclick=function(e){e.preventDefault();galIndex=(galIndex+1)%gallery.length;slideTo(track);};
       m.appendChild(prev);m.appendChild(next);
+      glassifyGalleryArrows();
       var dots=document.createElement('div');dots.className='gal-dots';
       for(var d=0;d<gallery.length;d++){(function(di){var dot=document.createElement('span');dot.className='gal-dot'+(di===galIndex?' on':'');dot.onclick=function(){galIndex=di;slideTo(track);updateDots(dots);};dots.appendChild(dot);})(d);}
       m.appendChild(dots);
@@ -165,7 +174,10 @@ function loadArticle(){
         ((boiteBlock||cableBlock)?('<div class="media-options">'+boiteBlock+cableBlock+'</div>'):'')+
       '</div>'+
       '<div class="article-info">'+
-        (brand?'<span class="tag tag-brand '+bClass(brand)+'">'+brand+'</span>':'')+
+        '<div class="article-title-row">'+
+          (brand?'<span class="tag tag-brand '+bClass(brand)+'">'+brand+'</span>':'')+
+          '<button class="fav-btn fav-btn-inline'+(favHas(a.id)?' is-on':'')+'" data-id="'+a.id+'" title="Ajouter aux favoris" onclick="favToggle(\''+a.id+'\')"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-10-9.1C.5 8.4 2.3 5 5.8 5c1.9 0 3.4 1 4.2 2.4C10.8 6 12.3 5 14.2 5c3.5 0 5.3 3.4 3.8 6.9C19.5 16.4 12 21 12 21z" fill="currentColor" stroke="currentColor" stroke-width="1"/></svg></button>'+
+        '</div>'+
         '<h1 class="article-title">'+escapeHtml(a.title)+'</h1>'+
         (a.desc?'<p class="article-desc">'+escapeHtml(a.desc)+'</p>':'')+
         verSelector+
@@ -173,6 +185,7 @@ function loadArticle(){
         '<div class="article-colors" id="colorsBlock"></div>'+
         storageBlock+
         '<div class="selected-price" id="selPrice"></div>'+
+        '<button class="add-cart-btn" id="addCartBtn" type="button">🛒 Ajouter au panier</button>'+
         '<div class="etat-list" id="etatList"></div>'+
         connBlock+
         compatBlock+
@@ -191,11 +204,26 @@ function loadArticle(){
   function psFbFor(cols){return (/playstation|dualsense|ps5|ps4/i.test((a.brand||'')+(a.title||''))&&(!cols.length||!cols[0].imgs.length))?PS_FALLBACK:null;}
   function colorPrices(c){return (c&&c.prix)?c.prix:{};}
   function cableActive(){return a.cable&&curGradeKey!=='neuf'&&cableChk&&cableChk.checked;}
+  var curTotal=null;
   function updateBigPrice(){
-    if(curBase===null){selPrice.innerHTML='<span class="sp-amount" style="color:var(--faint);font-size:1.2rem">Indisponible</span>';return;}
+    var addCartBtn=document.getElementById('addCartBtn');
+    if(curBase===null){
+      selPrice.innerHTML='<span class="sp-amount" style="color:var(--faint);font-size:1.2rem">Indisponible</span>';
+      curTotal=null;
+      if(addCartBtn){addCartBtn.disabled=true;addCartBtn.textContent='🛒 Indisponible pour le moment';}
+      return;
+    }
     var total=curBase+storageSup+((a.boiteOption&&boiteChk&&boiteChk.checked)?BOITE_SUP:0)+(cableActive()?cablePrice:0);
+    curTotal=total;
     selPrice.innerHTML='<span class="sp-amount">'+total+' €</span>';
+    if(addCartBtn){addCartBtn.disabled=false;addCartBtn.classList.remove('is-added');addCartBtn.textContent='🛒 Ajouter au panier';}
   }
+  var addCartBtn0=document.getElementById('addCartBtn');
+  if(addCartBtn0)addCartBtn0.addEventListener('click',function(){
+    cartAdd({id:a.id,title:a.title,price:curTotal});
+    this.classList.add('is-added');this.textContent='✓ Ajouté au panier';
+    var self=this;setTimeout(function(){self.classList.remove('is-added');self.textContent='🛒 Ajouter au panier';},1600);
+  });
   // Construit le sélecteur câble (embout + longueur)
   function buildCableBody(){
     if(!a.cable)return;

@@ -31,6 +31,7 @@ function minPrice(a){
   return m;
 }
 function bestPrice(a){var mp=minPrice(a);return mp===null?99999:mp;}
+function galleryImgs(a){var dc=displayColors(a),c=dc.length?dc[0]:null;return (c&&c.imgs&&c.imgs.length>1)?c.imgs:[];}
 function firstImg(a){var dc=displayColors(a),c=dc.length?dc[0]:null;if(c&&c.imgs&&c.imgs.length)return c.imgs[0];if(/playstation|dualsense|ps5|ps4/i.test((a.brand||'')+(a.title||'')))return PS_FALLBACK;return null;}
 function normColors(arr){
   if(!arr)return [];
@@ -162,9 +163,11 @@ function render(){
     var a=list[i],img=firstImg(a),mp=minPrice(a),brand=getBrand(a);
     var psFallback=img===PS_FALLBACK;
     h+='<a class="card" href="article.html?id='+encodeURIComponent(a.id)+'">';
-    h+='<div class="card-media"'+(psFallback?' style="background:transparent"':'')+'>';
+    var scrubImgs=galleryImgs(a);
+    h+='<div class="card-media'+(scrubImgs.length>1?' has-scrub':'')+'"'+(psFallback?' style="background:transparent"':'')+(scrubImgs.length>1?' data-imgs=\''+escapeHtml(JSON.stringify(scrubImgs))+'\'':'')+'>';
     h+=img?'<img src="'+img+'" alt="'+escapeHtml(a.title)+'" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'"><span class="ph" style="display:none">📦</span>':'<span class="ph">'+(EMOJI[a.cat]||'📦')+'</span>';
     if(a.sold)h+='<div class="media-sold"><span>Rupture de stock</span></div>';
+    h+='<button class="fav-btn'+(favHas(a.id)?' is-on':'')+'" data-id="'+a.id+'" title="Ajouter aux favoris" onclick="event.preventDefault();event.stopPropagation();favToggle(\''+a.id+'\')"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-10-9.1C.5 8.4 2.3 5 5.8 5c1.9 0 3.4 1 4.2 2.4C10.8 6 12.3 5 14.2 5c3.5 0 5.3 3.4 3.8 6.9C19.5 16.4 12 21 12 21z" fill="currentColor" stroke="currentColor" stroke-width="1"/></svg></button>';
     if(a.vedette)h+='<span class="badge badge-star">★ Sélection</span>';
     if(a.draft)h+='<span class="badge badge-draft">Brouillon</span>';
     if(a._inStock)h+='<span class="badge badge-stock" title="Confirmé en stock">📦 En stock</span>';
@@ -748,6 +751,24 @@ function updateIdPreview(){
 renderCatbar();
 render();
 loadDbArts();
+
+/* scrub photo au survol : déplacer la souris de gauche à droite sur la
+   photo d'une carte fait défiler ses images (gauche = 1ère, droite = dernière) */
+(function(){
+  var grid=document.getElementById('grid');
+  if(!grid)return;
+  grid.addEventListener('mousemove',function(e){
+    var media=e.target.closest&&e.target.closest('.card-media.has-scrub');
+    if(!media)return;
+    var imgs;try{imgs=JSON.parse(media.getAttribute('data-imgs')||'[]');}catch(err){imgs=[];}
+    if(imgs.length<2)return;
+    var rect=media.getBoundingClientRect();
+    var relX=(e.clientX-rect.left)/rect.width;
+    var idx=Math.min(imgs.length-1,Math.max(0,Math.floor(relX*imgs.length)));
+    var imgEl=media.querySelector('img');
+    if(imgEl&&imgEl.src!==imgs[idx])imgEl.src=imgs[idx];
+  });
+})();
 
 /* ouverture éditeur via ?edit=ID */
 (function(){
