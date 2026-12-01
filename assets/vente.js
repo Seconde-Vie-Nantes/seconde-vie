@@ -778,7 +778,9 @@ loadDbArts();
     {src:'assets/img/mobile.png',name:'Manette PS5 — Édition spéciale',
       desc:"Finition bicolore blanc et bleu, retours haptiques et gâchettes adaptatives fonctionnels. Vendue avec garantie 1 mois."},
     {src:'assets/img/gearsofwar.png',name:'Manette Xbox — Gears of War : E-Day',
-      desc:"Édition limitée aux finitions sombres et accents rouges : bouton X translucide, joysticks et gâchettes translucides, emblème Crimson Omen gravé sur le capot. Compatible Xbox, PC et mobiles, jusqu'à 40h d'autonomie sur piles AA."}
+      desc:"Édition limitée aux finitions sombres et accents rouges : bouton X translucide, joysticks et gâchettes translucides, emblème Crimson Omen gravé sur le capot. Compatible Xbox, PC et mobiles, jusqu'à 40h d'autonomie sur piles AA."},
+    {src:'assets/img/iphone18promax.png',name:'iPhone 18 Pro Max — 1 To',
+      desc:"Coloris argent, bloc photo triple capteur, écran et châssis vérifiés avant la mise en vente. Batterie testée, débloqué tout opérateur."}
   ];
   var n=ITEMS.length,slideEls=[],shownIdx=-1;
   var position=0,target=null,springV=0; // springV : vitesse du petit rebond à l'arrivée
