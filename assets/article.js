@@ -176,7 +176,7 @@ function loadArticle(){
       '<div class="article-info">'+
         '<div class="article-title-row">'+
           (brand?'<span class="tag tag-brand '+bClass(brand)+'">'+brand+'</span>':'')+
-          '<button class="fav-btn fav-btn-inline'+(favHas(a.id)?' is-on':'')+'" data-id="'+a.id+'" title="Ajouter aux favoris" onclick="favToggle(\''+a.id+'\')"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-10-9.1C.5 8.4 2.3 5 5.8 5c1.9 0 3.4 1 4.2 2.4C10.8 6 12.3 5 14.2 5c3.5 0 5.3 3.4 3.8 6.9C19.5 16.4 12 21 12 21z" fill="currentColor" stroke="currentColor" stroke-width="1"/></svg></button>'+
+          '<button class="fav-btn fav-btn-inline'+(favHas(a.id)?' is-on':'')+'" data-id="'+a.id+'" title="Ajouter aux favoris" onclick="favToggle(\''+a.id+'\')"><svg viewBox="0 0 24 24"><path d="M12 20.25c-.23 0-.46-.07-.66-.22C7.1 17.1 3 13.5 3 9.5 3 6.9 5.1 4.8 7.7 4.8c1.5 0 2.9.72 3.8 1.9.9-1.18 2.3-1.9 3.8-1.9C17.9 4.8 20 6.9 20 9.5c0 4-4.1 7.6-8.34 10.53-.2.15-.43.22-.66.22z"/></svg></button>'+
         '</div>'+
         '<h1 class="article-title">'+escapeHtml(a.title)+'</h1>'+
         (a.desc?'<p class="article-desc">'+escapeHtml(a.desc)+'</p>':'')+

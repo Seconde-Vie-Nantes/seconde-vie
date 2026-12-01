@@ -33,7 +33,10 @@ function favToggle(id){
   if(i>=0)f.splice(i,1);else f.push(id);
   _favsWrite(f);updateShopBadges();
   var hearts=document.querySelectorAll('.fav-btn[data-id="'+id+'"]');
-  hearts.forEach(function(h){h.classList.toggle('is-on',favHas(id));});
+  hearts.forEach(function(h){
+    h.classList.toggle('is-on',favHas(id));
+    h.classList.remove('fav-pop');void h.offsetWidth;h.classList.add('fav-pop');
+  });
   if(typeof renderFavPanel==='function')renderFavPanel();
   if(typeof render==='function'&&typeof filter!=='undefined'&&filter==='favoris')render();
 }

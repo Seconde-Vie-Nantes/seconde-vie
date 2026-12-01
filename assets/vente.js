@@ -95,11 +95,11 @@ var arts;
 function saveArts(){try{localStorage.setItem('sv_arts',JSON.stringify(arts));localStorage.setItem('sv_version',String(DATA_VERSION));}catch(e){}}
 function clearPreview(){try{localStorage.removeItem('sv_arts');localStorage.removeItem('sv_version');}catch(e){}arts=DEF.slice();render();alert('Aperçu réinitialisé avec les articles du fichier.');}
 
-var filter='vedette',brandFilter='all',sortMode='none',q='';
+var filter='all',brandFilter='all',sortMode='none',q='';
 var photoOnly=false,hideSold=false,admin=false,editId=null,curColors=[];
 
 /* Catégories de la barre + types masquables */
-var CAT_LIST=[['vedette','★ Sélection'],['all','Tout voir'],['Manette','Manettes'],['Console','Consoles'],['Smartphone','Smartphones'],['PC / Mac','PC & Mac'],['Jeu vidéo','Jeux'],['Enceinte','Enceintes'],['Accessoire','Accessoires']];
+var CAT_LIST=[['all','Tout voir'],['Manette','Manettes'],['Console','Consoles'],['Smartphone','Smartphones'],['PC / Mac','PC & Mac'],['Jeu vidéo','Jeux'],['Enceinte','Enceintes'],['Accessoire','Accessoires']];
 var hiddenCats=[];
 (function(){
   try{var h=localStorage.getItem('sv_hidden');if(h)hiddenCats=JSON.parse(h);else if(typeof HIDDEN_CATS!=='undefined')hiddenCats=HIDDEN_CATS.slice();}
@@ -164,10 +164,16 @@ function render(){
     var psFallback=img===PS_FALLBACK;
     h+='<a class="card" href="article.html?id='+encodeURIComponent(a.id)+'">';
     var scrubImgs=galleryImgs(a);
-    h+='<div class="card-media'+(scrubImgs.length>1?' has-scrub':'')+'"'+(psFallback?' style="background:transparent"':'')+(scrubImgs.length>1?' data-imgs=\''+escapeHtml(JSON.stringify(scrubImgs))+'\'':'')+'>';
-    h+=img?'<img src="'+img+'" alt="'+escapeHtml(a.title)+'" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'"><span class="ph" style="display:none">📦</span>':'<span class="ph">'+(EMOJI[a.cat]||'📦')+'</span>';
+    h+='<div class="card-media'+(scrubImgs.length>1?' has-scrub':'')+'"'+(psFallback?' style="background:transparent"':'')+'>';
+    if(scrubImgs.length>1){
+      h+='<div class="scrub-stack">';
+      scrubImgs.forEach(function(src,si){h+='<img class="scrub-slide'+(si===0?' is-on':'')+'" src="'+src+'" alt="'+escapeHtml(a.title)+'">';});
+      h+='</div>';
+    }else{
+      h+=img?'<img src="'+img+'" alt="'+escapeHtml(a.title)+'" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'"><span class="ph" style="display:none">📦</span>':'<span class="ph">'+(EMOJI[a.cat]||'📦')+'</span>';
+    }
     if(a.sold)h+='<div class="media-sold"><span>Rupture de stock</span></div>';
-    h+='<button class="fav-btn'+(favHas(a.id)?' is-on':'')+'" data-id="'+a.id+'" title="Ajouter aux favoris" onclick="event.preventDefault();event.stopPropagation();favToggle(\''+a.id+'\')"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-10-9.1C.5 8.4 2.3 5 5.8 5c1.9 0 3.4 1 4.2 2.4C10.8 6 12.3 5 14.2 5c3.5 0 5.3 3.4 3.8 6.9C19.5 16.4 12 21 12 21z" fill="currentColor" stroke="currentColor" stroke-width="1"/></svg></button>';
+    h+='<button class="fav-btn'+(favHas(a.id)?' is-on':'')+'" data-id="'+a.id+'" title="Ajouter aux favoris" onclick="event.preventDefault();event.stopPropagation();favToggle(\''+a.id+'\')"><svg viewBox="0 0 24 24"><path d="M12 20.25c-.23 0-.46-.07-.66-.22C7.1 17.1 3 13.5 3 9.5 3 6.9 5.1 4.8 7.7 4.8c1.5 0 2.9.72 3.8 1.9.9-1.18 2.3-1.9 3.8-1.9C17.9 4.8 20 6.9 20 9.5c0 4-4.1 7.6-8.34 10.53-.2.15-.43.22-.66.22z"/></svg></button>';
     if(a.vedette)h+='<span class="badge badge-star">★ Sélection</span>';
     if(a.draft)h+='<span class="badge badge-draft">Brouillon</span>';
     if(a._inStock)h+='<span class="badge badge-stock" title="Confirmé en stock">📦 En stock</span>';
@@ -753,20 +759,30 @@ render();
 loadDbArts();
 
 /* scrub photo au survol : déplacer la souris de gauche à droite sur la
-   photo d'une carte fait défiler ses images (gauche = 1ère, droite = dernière) */
+   photo d'une carte fait défiler ses images (gauche = 1ère, droite = dernière),
+   avec un fondu entre les images, et retour à la 1ère image en sortant. */
 (function(){
   var grid=document.getElementById('grid');
   if(!grid)return;
+  function setSlide(media,idx){
+    var slides=media.querySelectorAll('.scrub-slide');
+    for(var i=0;i<slides.length;i++)slides[i].classList.toggle('is-on',i===idx);
+  }
   grid.addEventListener('mousemove',function(e){
     var media=e.target.closest&&e.target.closest('.card-media.has-scrub');
     if(!media)return;
-    var imgs;try{imgs=JSON.parse(media.getAttribute('data-imgs')||'[]');}catch(err){imgs=[];}
-    if(imgs.length<2)return;
+    var slides=media.querySelectorAll('.scrub-slide');
+    if(slides.length<2)return;
     var rect=media.getBoundingClientRect();
     var relX=(e.clientX-rect.left)/rect.width;
-    var idx=Math.min(imgs.length-1,Math.max(0,Math.floor(relX*imgs.length)));
-    var imgEl=media.querySelector('img');
-    if(imgEl&&imgEl.src!==imgs[idx])imgEl.src=imgs[idx];
+    var idx=Math.min(slides.length-1,Math.max(0,Math.floor(relX*slides.length)));
+    setSlide(media,idx);
+  });
+  grid.addEventListener('mouseout',function(e){
+    var media=e.target.closest&&e.target.closest('.card-media.has-scrub');
+    if(!media)return;
+    if(media.contains(e.relatedTarget))return;
+    setSlide(media,0);
   });
 })();
 
