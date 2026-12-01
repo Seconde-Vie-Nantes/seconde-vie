@@ -42,6 +42,43 @@ function normColors(arr){
 function escapeHtml(s){return (s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function slugify(s){return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');}
 
+/* \u2500\u2500\u2500 Appareils import\u00e9s depuis Supabase (base appareils du r\u00e9parateur) \u2500\u2500\u2500
+   dbArts est fusionn\u00e9 avec arts au moment du rendu (voir render()).
+   DB_OVERLAP \u00e9vite les doublons pour les appareils d\u00e9j\u00e0 \u00e9crits en dur
+   dans data.js : au lieu d'ajouter une 2e carte, on tague l'article du
+   site avec _inStock pour afficher un petit indicatif. */
+var SUPABASE_URL='https://bagucelglclcssoclyaw.supabase.co';
+var SUPABASE_KEY='sb_publishable_AMjguQV7hN0iXFLhhUhIiw_kgsK9B3O';
+var DB_OVERLAP={'ee8ad4dc-d1b2-47b4-8cfe-ce9d2a923f4a':'manette_ps5'};
+var DB_CAT_MAP={'Manette':'Manette','Console':'Console','T\u00e9l\u00e9phone':'Smartphone','Smartphone':'Smartphone','Ordinateur':'PC / Mac','PC':'PC / Mac','Jeu':'Jeu vid\u00e9o','Enceinte':'Enceinte'};
+var dbArts=[];
+function dbCatFor(appareil){return DB_CAT_MAP[appareil]||'Accessoire';}
+function dbRowToArticle(r){
+  var prix={};
+  if(r.prix_vente!=null&&r.etat_vente)prix[r.etat_vente]=r.prix_vente;
+  return {id:'db_'+r.id,title:r.nom,cat:dbCatFor(r.appareil),brand:r.categorie,
+    colors:[{name:'Unique',hex:'#cccccc',imgs:[],imgsMod:[],prix:prix}],
+    sold:!!r.rupture,vedette:false,draft:false,_fromDb:true};
+}
+function loadDbArts(){
+  fetch(SUPABASE_URL+'/rest/v1/boutique_appareils?select=*',
+    {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}})
+    .then(function(res){return res.ok?res.json():[];})
+    .then(function(rows){
+      dbArts=[];
+      rows.forEach(function(r){
+        var overlapId=DB_OVERLAP[r.id];
+        if(overlapId){
+          for(var i=0;i<arts.length;i++)if(arts[i].id===overlapId){arts[i]._inStock=true;break;}
+          return;
+        }
+        dbArts.push(dbRowToArticle(r));
+      });
+      render();
+    })
+    .catch(function(){ /* silencieux : la boutique reste utilisable sans la base */ });
+}
+
 /* données : localStorage (aperçu admin) sinon valeurs du fichier
    DATA_VERSION : si tu changes les articles du fichier, incrémente
    ce numéro dans data.js pour ignorer l'ancien cache du navigateur. */
@@ -96,9 +133,9 @@ var curVersions=[{desc:'',colors:[]}],curVerIndex=0; // chaque version: {desc, c
 
 /* ─── Grille ─── */
 function render(){
-  var grid=document.getElementById('grid'),list=[];
-  for(var i=0;i<arts.length;i++){
-    var a=arts[i];
+  var grid=document.getElementById('grid'),list=[],allArts=arts.concat(dbArts);
+  for(var i=0;i<allArts.length;i++){
+    var a=allArts[i];
     if(!admin&&isCatHidden(a.cat))continue; // type masqué côté client
     if(filter==='vedette'&&!a.vedette)continue;
     if(filter!=='vedette'&&filter!=='all'&&a.cat!==filter)continue;
@@ -130,16 +167,20 @@ function render(){
     if(a.sold)h+='<div class="media-sold"><span>Rupture de stock</span></div>';
     if(a.vedette)h+='<span class="badge badge-star">★ Sélection</span>';
     if(a.draft)h+='<span class="badge badge-draft">Brouillon</span>';
+    if(a._inStock)h+='<span class="badge badge-stock" title="Confirmé en stock">📦 En stock</span>';
     h+='</div>';
     h+='<div class="card-body"><h3 class="card-title">'+escapeHtml(a.title)+'</h3>';
     h+='<div class="card-foot"><div>'+(mp!==null?'<span class="price-label">À partir de</span><span class="price">'+mp+' €</span>':'<span class="price" style="font-size:1rem;color:var(--faint)">Indisponible</span>')+'</div>';
-    h+='<div class="tags"><span class="tag">'+a.cat+'</span>'+(brand?'<span class="tag tag-brand '+bClass(brand)+'">'+brand+'</span>':'')+'</div></div></div>';
-    h+='<div class="card-admin">';
-    h+='<button class="iconbtn" title="'+(a.sold?'Remettre en stock':'Marquer rupture')+'" onclick="event.preventDefault();event.stopPropagation();toggleSold(\''+a.id+'\')">'+(a.sold?'📦':'🚫')+'</button>';
-    h+='<button class="iconbtn" title="'+(a.draft?'Marquer complète':'Marquer incomplète')+'" onclick="event.preventDefault();event.stopPropagation();toggleDraft(\''+a.id+'\')">'+(a.draft?'📤':'📝')+'</button>';
-    h+='<button class="iconbtn" title="Modifier" onclick="event.preventDefault();event.stopPropagation();openEdit(\''+a.id+'\')">✏️</button>';
-    h+='<button class="iconbtn" title="Supprimer" onclick="event.preventDefault();event.stopPropagation();delArt(\''+a.id+'\')">🗑</button>';
-    h+='</div></a>';
+    h+='<div class="tags"><span class="tag">'+a.cat+'</span>'+(brand?'<span class="tag tag-brand '+bClass(brand)+'">'+brand+'</span>':'')+(a._fromDb?'<span class="tag tag-db" title="Importé depuis la base des appareils">Base appareils</span>':'')+'</div></div></div>';
+    if(!a._fromDb){
+      h+='<div class="card-admin">';
+      h+='<button class="iconbtn" title="'+(a.sold?'Remettre en stock':'Marquer rupture')+'" onclick="event.preventDefault();event.stopPropagation();toggleSold(\''+a.id+'\')">'+(a.sold?'📦':'🚫')+'</button>';
+      h+='<button class="iconbtn" title="'+(a.draft?'Marquer complète':'Marquer incomplète')+'" onclick="event.preventDefault();event.stopPropagation();toggleDraft(\''+a.id+'\')">'+(a.draft?'📤':'📝')+'</button>';
+      h+='<button class="iconbtn" title="Modifier" onclick="event.preventDefault();event.stopPropagation();openEdit(\''+a.id+'\')">✏️</button>';
+      h+='<button class="iconbtn" title="Supprimer" onclick="event.preventDefault();event.stopPropagation();delArt(\''+a.id+'\')">🗑</button>';
+      h+='</div>';
+    }
+    h+='</a>';
   }
   grid.innerHTML=h;
 }
@@ -706,6 +747,7 @@ function updateIdPreview(){
 
 renderCatbar();
 render();
+loadDbArts();
 
 /* ouverture éditeur via ?edit=ID */
 (function(){

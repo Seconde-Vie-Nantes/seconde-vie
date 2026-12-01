@@ -94,6 +94,8 @@ button{font-family:inherit}
 .badge{position:absolute;font-size:.68rem;font-weight:700;padding:.26rem .6rem;border-radius:50px;z-index:3}
 .badge-star{top:.7rem;right:.7rem;background:#fff5d6;color:#8a6400;border:1px solid #f1d27a;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .badge-draft{top:.7rem;left:.7rem;background:#fde9cf;color:#8a4e00;border:1px solid #f0c088}
+.badge-stock{bottom:.7rem;left:.7rem;background:#e7f6ec;color:#1f8a4c;border:1px solid #bfe6cd;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.tag-db{background:#eef1ec;color:var(--mid);border:1px solid var(--line)}
 .media-sold{position:absolute;inset:0;background:rgba(26,36,16,.55);display:flex;align-items:center;justify-content:center;z-index:2}
 .media-sold span{background:#fff;color:var(--ink);font-weight:700;font-size:.9rem;padding:.4rem 1.1rem;border-radius:50px;transform:rotate(-6deg)}
 

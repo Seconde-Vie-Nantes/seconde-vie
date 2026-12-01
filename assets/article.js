@@ -21,6 +21,32 @@ var arts;
 
 function getParam(name){var m=new RegExp('[?&]'+name+'=([^&]*)').exec(location.search);return m?decodeURIComponent(m[1]):null;}
 
+/* ─── Appareils importés depuis Supabase (base appareils du réparateur) ─── */
+var SUPABASE_URL='https://bagucelglclcssoclyaw.supabase.co';
+var SUPABASE_KEY='sb_publishable_AMjguQV7hN0iXFLhhUhIiw_kgsK9B3O';
+var DB_CAT_MAP={'Manette':'Manette','Console':'Console','Téléphone':'Smartphone','Smartphone':'Smartphone','Ordinateur':'PC / Mac','PC':'PC / Mac','Jeu':'Jeu vidéo','Enceinte':'Enceinte'};
+function dbCatFor(appareil){return DB_CAT_MAP[appareil]||'Accessoire';}
+function dbRowToArticle(r){
+  var prix={};
+  if(r.prix_vente!=null&&r.etat_vente)prix[r.etat_vente]=r.prix_vente;
+  return {id:'db_'+r.id,title:r.nom,cat:dbCatFor(r.appareil),brand:r.categorie,
+    colors:[{name:'Unique',hex:'#cccccc',imgs:[],imgsMod:[],prix:prix}],
+    sold:!!r.rupture,vedette:false,draft:false,_fromDb:true};
+}
+function startArticle(){
+  var id=getParam('id');
+  if(id&&id.indexOf('db_')===0){
+    fetch(SUPABASE_URL+'/rest/v1/boutique_appareils?select=*&id=eq.'+encodeURIComponent(id.slice(3)),
+      {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}})
+      .then(function(res){return res.ok?res.json():[];})
+      .then(function(rows){if(rows&&rows[0])arts.push(dbRowToArticle(rows[0]));})
+      .catch(function(){})
+      .then(function(){loadArticle();});
+  }else{
+    loadArticle();
+  }
+}
+
 /* mode admin partagé entre les pages (localStorage) */
 function isAdmin(){try{return localStorage.getItem('sv_admin')==='1';}catch(e){return false;}}
 function toggleAdmin(){try{localStorage.setItem('sv_admin',isAdmin()?'0':'1');}catch(e){}applyAdmin();}
@@ -111,7 +137,7 @@ function loadArticle(){
 
   var boiteBlock=a.boiteOption?'<label class="boite-opt" id="boiteOpt"><span class="boite-l"><input type="checkbox" id="boiteChk"><span><strong>📦 Avec boîte d\'origine</strong><br><small>Boîte constructeur incluse</small></span></span><span class="boite-p">+ '+BOITE_SUP+' €</span></label>':'';
   var cableBlock=a.cable?'<div class="cable-opt" id="cableOpt"><label class="cable-head"><input type="checkbox" id="cableChk"><span><strong>🔌 Ajouter un câble</strong>'+(a.cable.fixed?'<br><small>Côté appareil : '+escapeHtml(a.cable.fixed)+'</small>':'')+'</span></label><div class="cable-body" id="cableBody" style="display:none"></div></div>':'';
-  var adminEdit='<div class="admin-only" style="margin-top:.5rem"><a class="btn-ghost is-on" href="vente.html?edit='+encodeURIComponent(a.id)+'">✏️ Modifier cet article</a></div>';
+  var adminEdit=a._fromDb?'':'<div class="admin-only" style="margin-top:.5rem"><a class="btn-ghost is-on" href="boutique.html?edit='+encodeURIComponent(a.id)+'">✏️ Modifier cet article</a></div>';
 
   var compatBlock='';
   if(a.compat&&a.compat.length){
@@ -319,5 +345,5 @@ function loadArticle(){
   showVersion(0);
   applyAdmin();
 }
-loadArticle();
+startArticle();
 applyAdmin();
