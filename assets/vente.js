@@ -791,19 +791,20 @@ loadDbArts();
     target=position+diff;
   }
 
+  var EDGE=n/2; // offset au point de recouvrement (l'image y est invisible -> pas de saut visible)
   function render(){
     var activeIdx=Math.round(((position%n)+n)%n);
     for(var i=0;i<slideEls.length;i++){
       var el=slideEls[i],offset=shortestOffset(i,position),abs=Math.abs(offset);
-      if(abs>3.2){el.style.opacity='0';el.style.pointerEvents='none';continue;}
-      var tx=offset*230,tz=-abs*130,rotY=-offset*22,scale=Math.max(0.48,1-abs*0.19);
+      var t=Math.min(abs/EDGE,1); // 0 au centre, 1 tout au bord (= invisible, jamais de saut brusque)
+      var tx=offset*280,tz=-abs*150,rotY=-offset*20,scale=1.22-t*0.62;
       el.style.transform='translate(-50%,-50%) translateX('+tx+'px) translateZ('+tz+'px) rotateY('+rotY+'deg) scale('+scale+')';
-      el.style.opacity=String(Math.max(0.55,1-abs*0.18));
-      var shadowOpac=Math.max(0.16,0.34-abs*0.06),shadowBlur=22-Math.min(abs,3)*3,shadowY=14+abs*2;
-      var brightness=abs<0.15?1:Math.max(.86,1-abs*0.04);
+      el.style.opacity=String(Math.max(0,Math.pow(1-t,1.5)));
+      var shadowOpac=Math.max(0,0.36*(1-t)),shadowBlur=26-Math.min(abs,3)*3,shadowY=16+abs*2;
+      var brightness=abs<0.15?1:Math.max(.86,1-abs*0.05);
       el.style.filter='drop-shadow(0 '+shadowY+'px '+shadowBlur+'px rgba(30,46,20,'+shadowOpac+')) brightness('+brightness+')';
       el.style.zIndex=String(Math.round(100-abs*10));
-      el.style.pointerEvents='auto';
+      el.style.pointerEvents=t<0.97?'auto':'none';
     }
     var dots=dotsBox.querySelectorAll('.hf-dot');
     for(var d=0;d<dots.length;d++)dots[d].classList.toggle('on',d===activeIdx);
@@ -857,21 +858,28 @@ loadDbArts();
   render();
   requestAnimationFrame(tick);
 
+  var totalMoved=0;
   stage.addEventListener('pointerdown',function(e){
-    dragging=true;target=null;lastX=e.clientX;lastT=performance.now();dragV=0;
+    dragging=true;target=null;lastX=e.clientX;lastT=performance.now();dragV=0;totalMoved=0;
     stage.classList.add('dragging');
     stage.setPointerCapture(e.pointerId);
   });
+  var DRAG_DIV=620,MAXV=0.0022; // plus c'est grand, plus il faut glisser loin pour avancer d'une carte
   stage.addEventListener('pointermove',function(e){
     if(!dragging)return;
-    var now=performance.now(),dx=e.clientX-lastX,dt=Math.max(1,now-lastT);
-    position-=dx/220;
-    dragV=(-dx/220)/dt;lastX=e.clientX;lastT=now;
+    var now=performance.now(),dx=e.clientX-lastX,dt=Math.max(6,now-lastT);
+    position-=dx/DRAG_DIV;
+    totalMoved+=Math.abs(dx);
+    var inst=(-dx/DRAG_DIV)/dt;
+    // on lisse : une micro-saccade isolée ne doit pas, à elle seule, lancer le relâchement à fond
+    dragV=dragV*0.72+inst*0.28;
+    lastX=e.clientX;lastT=now;
   });
   function endDrag(){
     if(!dragging)return;
     dragging=false;stage.classList.remove('dragging');
-    velocity=Math.max(-0.006,Math.min(0.006,dragV*10));
+    // un tout petit mouvement (tremblement de la souris) ne doit jamais envoyer de l'élan
+    velocity=totalMoved<10?AMBIENT:Math.max(-MAXV,Math.min(MAXV,dragV*3.2));
   }
   stage.addEventListener('pointerup',endDrag);
   stage.addEventListener('pointercancel',endDrag);
