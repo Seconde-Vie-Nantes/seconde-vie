@@ -779,7 +779,7 @@ loadDbArts();
   ];
   var n=ITEMS.length,slideEls=[],shownIdx=-1;
   var position=0,target=null;
-  var AMBIENT=0.00014,velocity=AMBIENT;
+  var velocity=0; // plus de défilement automatique : ça ne bouge qu'en réponse au geste
   var dragging=false,lastX=0,lastT=0,dragV=0;
 
   function shortestOffset(i,pos){
@@ -829,12 +829,18 @@ loadDbArts();
     if(dragging){ /* piloté par pointermove */ }
     else if(target!=null){
       var diff=target-position;
-      if(Math.abs(diff)<0.004){position=target;target=null;}
-      else position+=diff*Math.min(1,dt*0.012);
+      if(Math.abs(diff)<0.0015){position=target;target=null;}
+      else position+=diff*Math.min(1,dt*0.014);
     }else{
       var settle=1-Math.exp(-dt/650);
-      velocity+=(AMBIENT-velocity)*settle;
+      velocity+=(0-velocity)*settle; // ralentit jusqu'à l'arrêt, pas de mouvement perpétuel
       position+=velocity*dt;
+      // aimant : dès que ça ralentit assez, on se verrouille sur la carte la plus proche
+      // (jamais laissé entre deux, comme une bille qui tombe dans son emplacement)
+      if(Math.abs(velocity)<0.00012){
+        target=Math.round(position);
+        velocity=0;
+      }
     }
     render();
     requestAnimationFrame(tick);
@@ -879,7 +885,8 @@ loadDbArts();
     if(!dragging)return;
     dragging=false;stage.classList.remove('dragging');
     // un tout petit mouvement (tremblement de la souris) ne doit jamais envoyer de l'élan
-    velocity=totalMoved<10?AMBIENT:Math.max(-MAXV,Math.min(MAXV,dragV*3.2));
+    if(totalMoved<10){ target=Math.round(position);velocity=0; }
+    else velocity=Math.max(-MAXV,Math.min(MAXV,dragV*3.2));
   }
   stage.addEventListener('pointerup',endDrag);
   stage.addEventListener('pointercancel',endDrag);
