@@ -845,11 +845,34 @@ loadDbArts();
   function openZoom(i){
     if(!stageWrap||!zoomImg)return;
     zoomed=true;
+    var slideImg=slideEls[i]&&slideEls[i].querySelector('img');
+    var startRect=slideImg?slideImg.getBoundingClientRect():null;
     zoomImg.src=ITEMS[i].src;zoomImg.alt=ITEMS[i].name;
     stageWrap.classList.add('is-zoomed');
     if(heroFlowLeftEl)heroFlowLeftEl.classList.add('is-zoomed');
     if(heroFlowEl)heroFlowEl.classList.add('hf-zoomed');
     if(shopHeroEl)shopHeroEl.classList.add('hf-zoomed');
+
+    if(startRect&&startRect.width>0){
+      // FLIP : on épingle d'abord l'image exactement là où était la carte cliquée
+      // (même taille, même position), puis on relâche vers l'état final -> on a bien
+      // l'impression que c'est la même image qui se déplace et grandit, pas une autre
+      // qui apparaît par-dessus.
+      zoomImg.style.transition='none';
+      var finalRect=zoomImg.getBoundingClientRect();
+      var scaleX=startRect.width/finalRect.width,scaleY=startRect.height/finalRect.height;
+      var startCx=startRect.left+startRect.width/2,startCy=startRect.top+startRect.height/2;
+      var finalCx=finalRect.left+finalRect.width/2,finalCy=finalRect.top+finalRect.height/2;
+      var dx=startCx-finalCx,dy=startCy-finalCy;
+      zoomImg.style.opacity='1';
+      zoomImg.style.transform='translate(-50%,-50%) translate('+dx+'px,'+dy+'px) scale('+scaleX+','+scaleY+')';
+      zoomImg.getBoundingClientRect(); // force le reflow avant de relâcher
+      requestAnimationFrame(function(){
+        zoomImg.style.transition='';
+        zoomImg.style.transform='';
+        zoomImg.style.opacity='';
+      });
+    }
   }
   function closeZoom(){
     zoomed=false;
