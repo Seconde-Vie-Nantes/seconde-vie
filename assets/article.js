@@ -93,7 +93,7 @@ function loadArticle(){
   var root=document.getElementById('articleRoot');
   if(!a){
     document.title='Article introuvable — Seconde Vie';
-    root.innerHTML='<a class="back-link" href="boutique.html" aria-label="Retour à la boutique" title="Retour à la boutique"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5a1 1 0 0 0 1 1H9a1 1 0 0 0 1-1V15a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v4.5a1 1 0 0 0 1 1h2.5a1 1 0 0 0 1-1V10"/></svg></a><div class="empty"><div class="big">🌿</div><p>Cet article n\'existe pas ou n\'est plus disponible.</p></div>';
+    root.innerHTML='<div class="empty"><div class="big">🌿</div><p>Cet article n\'existe pas ou n\'est plus disponible.</p></div>';
     return;
   }
   document.title=a.title+' — Seconde Vie';
@@ -132,7 +132,7 @@ function loadArticle(){
   }
 
   root.innerHTML=
-    '<a class="back-link" href="boutique.html" aria-label="Retour à la boutique" title="Retour à la boutique"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5a1 1 0 0 0 1 1H9a1 1 0 0 0 1-1V15a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v4.5a1 1 0 0 0 1 1h2.5a1 1 0 0 0 1-1V10"/></svg></a>'+
+    ''+
     '<div class="article-grid">'+
       '<div class="article-media-col">'+
         '<div class="article-media" id="media"></div>'+
