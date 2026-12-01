@@ -767,7 +767,10 @@ loadDbArts();
 (function(){
   var stage=document.getElementById('hfStage'),track=document.getElementById('hfTrack'),dotsBox=document.getElementById('hfDots');
   var panelEyebrow=document.getElementById('hfPanelEyebrow'),panelName=document.getElementById('hfPanelName'),panelDesc=document.getElementById('hfPanelDesc');
+  var stageWrap=document.getElementById('hfStageWrap'),zoomImg=document.getElementById('hfZoomImg'),zoomClose=document.getElementById('hfZoomClose');
+  var heroFlowLeftEl=document.querySelector('.hero-flow-left'),heroFlowEl=document.querySelector('.hero-flow'),shopHeroEl=document.querySelector('.shop-hero');
   if(!stage||!track||!dotsBox)return;
+  var zoomed=false;
 
   var ITEMS=[
     {src:'assets/img/xbox.png',name:'Manette XBOX 25 — Édition translucide',
@@ -846,13 +849,32 @@ loadDbArts();
     requestAnimationFrame(tick);
   }
 
+  function openZoom(i){
+    if(!stageWrap||!zoomImg)return;
+    zoomed=true;
+    zoomImg.src=ITEMS[i].src;zoomImg.alt=ITEMS[i].name;
+    stageWrap.classList.add('is-zoomed');
+    if(heroFlowLeftEl)heroFlowLeftEl.classList.add('is-zoomed');
+    if(heroFlowEl)heroFlowEl.classList.add('hf-zoomed');
+    if(shopHeroEl)shopHeroEl.classList.add('hf-zoomed');
+  }
+  function closeZoom(){
+    zoomed=false;
+    if(stageWrap)stageWrap.classList.remove('is-zoomed');
+    if(heroFlowLeftEl)heroFlowLeftEl.classList.remove('is-zoomed');
+    if(heroFlowEl)heroFlowEl.classList.remove('hf-zoomed');
+    if(shopHeroEl)shopHeroEl.classList.remove('hf-zoomed');
+  }
+  if(zoomClose)zoomClose.addEventListener('click',function(e){e.stopPropagation();closeZoom();});
+  if(zoomImg)zoomImg.addEventListener('click',function(){closeZoom();});
+  document.addEventListener('keydown',function(e){if(zoomed&&e.key==='Escape')closeZoom();});
+
   ITEMS.forEach(function(item,i){
     var el=document.createElement('div');
     el.className='hf-slide';
     var img=document.createElement('img');
     img.src=item.src;img.alt=item.name;img.loading='lazy';
     el.appendChild(img);
-    el.addEventListener('click',function(){jumpTo(i);});
     track.appendChild(el);
     slideEls.push(el);
     var dot=document.createElement('button');
@@ -881,15 +903,30 @@ loadDbArts();
     dragV=dragV*0.72+inst*0.28;
     lastX=e.clientX;lastT=now;
   });
-  function endDrag(){
+  function endDrag(wasTap,tapX,tapY){
     if(!dragging)return;
     dragging=false;stage.classList.remove('dragging');
     // un tout petit mouvement (tremblement de la souris) ne doit jamais envoyer de l'élan
-    if(totalMoved<10){ target=Math.round(position);velocity=0; }
-    else velocity=Math.max(-MAXV,Math.min(MAXV,dragV*3.2));
+    if(totalMoved<10){
+      target=Math.round(position);velocity=0;
+      // clic franc (pas un glisser) : zoom si c'est la carte active, sinon on la recentre
+      // (fait ici, et pas via un listener "click" sur la carte, car setPointerCapture
+      //  sur la scène retargete le click vers la scène et non vers l'enfant visé)
+      if(wasTap){
+        var el=document.elementFromPoint(tapX,tapY);
+        var slideEl=el&&el.closest?el.closest('.hf-slide'):null;
+        var idx=slideEl?slideEls.indexOf(slideEl):-1;
+        if(idx>-1){
+          var activeIdx=Math.round(((position%n)+n)%n);
+          if(idx===activeIdx)openZoom(idx);else jumpTo(idx);
+        }
+      }
+    }else{
+      velocity=Math.max(-MAXV,Math.min(MAXV,dragV*3.2));
+    }
   }
-  stage.addEventListener('pointerup',endDrag);
-  stage.addEventListener('pointercancel',endDrag);
+  stage.addEventListener('pointerup',function(e){endDrag(true,e.clientX,e.clientY);});
+  stage.addEventListener('pointercancel',function(){endDrag(false);});
 })();
 
 /* scrub photo au survol : déplacer la souris de gauche à droite sur la
