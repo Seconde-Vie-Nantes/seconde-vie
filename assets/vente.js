@@ -57,8 +57,9 @@ function dbCatFor(appareil){return DB_CAT_MAP[appareil]||'Accessoire';}
 function dbRowToArticle(r){
   var prix={};
   if(r.prix_vente!=null&&r.etat_vente)prix[r.etat_vente]=r.prix_vente;
+  var imgs=Array.isArray(r.photos)?r.photos:[];
   return {id:'db_'+r.id,title:r.nom,cat:dbCatFor(r.appareil),brand:r.categorie,
-    colors:[{name:'Unique',hex:'#cccccc',imgs:[],imgsMod:[],prix:prix}],
+    colors:[{name:'Unique',hex:'#cccccc',imgs:imgs,imgsMod:[],prix:prix}],
     sold:!!r.rupture,vedette:false,draft:false,_fromDb:true};
 }
 function loadDbArts(){
