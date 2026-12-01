@@ -60,6 +60,11 @@ button{font-family:inherit}
 .hf-dots{display:flex;gap:.4rem;justify-content:center;margin-top:.6rem}
 .hf-dot{width:6px;height:6px;border-radius:50%;background:var(--line);border:none;cursor:pointer;padding:0;transition:background .2s,transform .2s}
 .hf-dot.on{background:var(--leaf-deep);transform:scale(1.35)}
+.hf-panel-eyebrow{font-family:'Inter',sans-serif;font-size:.95rem;color:var(--leaf);font-weight:600;margin:0 0 .3rem}
+#hfPanelName{font-family:'Inter',sans-serif;font-weight:600;font-size:clamp(2rem,4.5vw,3.1rem);line-height:1.05;color:var(--ink);letter-spacing:-.02em;max-width:18ch;margin:0}
+.hf-panel-desc{margin-top:.85rem;color:var(--mid);font-size:1.02rem;max-width:54ch}
+.hf-panel-fade{transition:opacity .38s ease,transform .38s ease}
+.hf-panel-fade.out{opacity:0;transform:translateY(6px)}
 @media (max-width:860px){
   .hero-flow{flex-direction:column;gap:1.25rem}
   .hero-flow-right{text-align:center}

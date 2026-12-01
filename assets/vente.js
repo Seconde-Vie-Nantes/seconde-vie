@@ -77,7 +77,6 @@ function loadDbArts(){
         dbArts.push(dbRowToArticle(r));
       });
       render();
-      if(typeof buildHeroFlow==='function')buildHeroFlow();
     })
     .catch(function(){ /* silencieux : la boutique reste utilisable sans la base */ });
 }
@@ -760,51 +759,31 @@ render();
 loadDbArts();
 
 /* ─── Carrousel "coverflow" du hero boutique ───
-   Défilement permanent et très doux parmi quelques produits en photo,
-   avec décélération naturelle au relâchement (jamais d'arrêt sec).
-   Clic sur une image -> ouvre sa fiche article. */
+   Reprend exactement le prototype validé : 3 produits avec leur photo
+   détourée + une petite description, défilement permanent très doux,
+   glisser pour accélérer/ralentir avec une décélération naturelle
+   (jamais d'arrêt sec), et un fondu du panneau de texte à droite quand
+   la carte active change. Clic sur une carte -> la recentre. */
 (function(){
   var stage=document.getElementById('hfStage'),track=document.getElementById('hfTrack'),dotsBox=document.getElementById('hfDots');
+  var panelEyebrow=document.getElementById('hfPanelEyebrow'),panelName=document.getElementById('hfPanelName'),panelDesc=document.getElementById('hfPanelDesc');
   if(!stage||!track||!dotsBox)return;
 
-  var items=[],slideEls=[],n=0;
+  var ITEMS=[
+    {src:'assets/img/xbox.png',name:'Manette XBOX 25 — Édition translucide',
+      desc:"Coque translucide verte, croix directionnelle et gâchettes texturées. Compatible PC et consoles Xbox récentes. Testée, bon état général."},
+    {src:'assets/img/mobile.png',name:'Manette PS5 — Édition spéciale',
+      desc:"Finition bicolore blanc et bleu, retours haptiques et gâchettes adaptatives fonctionnels. Vendue avec garantie 1 mois."},
+    {src:'assets/img/jbl.png',name:'Enceinte JBL Flip 3',
+      desc:"Enceinte Bluetooth étanche, autonomie d'environ 10h. Batterie et port de charge vérifiés avant la mise en vente."}
+  ];
+  var n=ITEMS.length,slideEls=[],shownIdx=-1;
   var position=0,target=null;
   var AMBIENT=0.00014,velocity=AMBIENT;
-  var dragging=false,lastX=0,lastT=0,dragV=0,moved=0;
-  var started=false;
-
-  function collectItems(){
-    var pool=arts.concat(dbArts),seen={},out=[];
-    for(var i=0;i<pool.length&&out.length<8;i++){
-      var a=pool[i];
-      if(a.draft||seen[a.id])continue;
-      var img=firstImg(a);
-      if(!img)continue;
-      seen[a.id]=true;
-      out.push({id:a.id,title:a.title,src:img});
-    }
-    return out;
-  }
+  var dragging=false,lastX=0,lastT=0,dragV=0;
 
   function shortestOffset(i,pos){
     var o=i-pos;o=((o%n)+n)%n;if(o>n/2)o-=n;return o;
-  }
-
-  function render(){
-    var activeIdx=Math.round(((position%n)+n)%n);
-    for(var i=0;i<slideEls.length;i++){
-      var el=slideEls[i],offset=shortestOffset(i,position),abs=Math.abs(offset);
-      if(abs>3.2){el.style.opacity='0';el.style.pointerEvents='none';continue;}
-      var tx=offset*150,tz=-abs*95,rotY=-offset*22,scale=Math.max(0.48,1-abs*0.19);
-      el.style.transform='translate(-50%,-50%) translateX('+tx+'px) translateZ('+tz+'px) rotateY('+rotY+'deg) scale('+scale+')';
-      el.style.opacity=String(Math.max(0.55,1-abs*0.18));
-      var shadowOpac=Math.max(0.14,0.3-abs*0.06),shadowBlur=18-Math.min(abs,3)*3,shadowY=10+abs*2;
-      el.style.filter='drop-shadow(0 '+shadowY+'px '+shadowBlur+'px rgba(30,46,20,'+shadowOpac+'))';
-      el.style.zIndex=String(Math.round(100-abs*10));
-      el.style.pointerEvents='auto';
-    }
-    var dots=dotsBox.querySelectorAll('.hf-dot');
-    for(var d=0;d<dots.length;d++)dots[d].classList.toggle('on',d===activeIdx);
   }
 
   function jumpTo(i){
@@ -812,8 +791,38 @@ loadDbArts();
     target=position+diff;
   }
 
+  function render(){
+    var activeIdx=Math.round(((position%n)+n)%n);
+    for(var i=0;i<slideEls.length;i++){
+      var el=slideEls[i],offset=shortestOffset(i,position),abs=Math.abs(offset);
+      if(abs>3.2){el.style.opacity='0';el.style.pointerEvents='none';continue;}
+      var tx=offset*230,tz=-abs*130,rotY=-offset*22,scale=Math.max(0.48,1-abs*0.19);
+      el.style.transform='translate(-50%,-50%) translateX('+tx+'px) translateZ('+tz+'px) rotateY('+rotY+'deg) scale('+scale+')';
+      el.style.opacity=String(Math.max(0.55,1-abs*0.18));
+      var shadowOpac=Math.max(0.16,0.34-abs*0.06),shadowBlur=22-Math.min(abs,3)*3,shadowY=14+abs*2;
+      var brightness=abs<0.15?1:Math.max(.86,1-abs*0.04);
+      el.style.filter='drop-shadow(0 '+shadowY+'px '+shadowBlur+'px rgba(30,46,20,'+shadowOpac+')) brightness('+brightness+')';
+      el.style.zIndex=String(Math.round(100-abs*10));
+      el.style.pointerEvents='auto';
+    }
+    var dots=dotsBox.querySelectorAll('.hf-dot');
+    for(var d=0;d<dots.length;d++)dots[d].classList.toggle('on',d===activeIdx);
+
+    if(activeIdx!==shownIdx){
+      shownIdx=activeIdx;
+      var item=ITEMS[activeIdx];
+      [panelEyebrow,panelName,panelDesc].forEach(function(el){if(el)el.classList.add('out');});
+      setTimeout(function(){
+        if(shownIdx!==activeIdx)return;
+        if(panelEyebrow)panelEyebrow.textContent='Appareil '+(activeIdx+1)+' / '+n;
+        if(panelName)panelName.textContent=item.name;
+        if(panelDesc)panelDesc.textContent=item.desc;
+        [panelEyebrow,panelName,panelDesc].forEach(function(el){if(el)el.classList.remove('out');});
+      },220);
+    }
+  }
+
   function tick(ts){
-    if(!started)return;
     if(tick._last==null)tick._last=ts;
     var dt=Math.min(48,ts-tick._last);tick._last=ts;
     if(dragging){ /* piloté par pointermove */ }
@@ -830,58 +839,42 @@ loadDbArts();
     requestAnimationFrame(tick);
   }
 
-  function buildHeroFlow(){
-    items=collectItems();
-    if(!items.length)return;
-    n=items.length;
-    track.innerHTML='';dotsBox.innerHTML='';slideEls=[];
-    items.forEach(function(item,i){
-      var a=document.createElement('a');
-      a.className='hf-slide';
-      a.href='article.html?id='+encodeURIComponent(item.id);
-      var img=document.createElement('img');
-      img.src=item.src;img.alt=item.title;img.loading='lazy';
-      a.appendChild(img);
-      a.addEventListener('click',function(e){
-        var activeIdx=Math.round(((position%n)+n)%n);
-        if(activeIdx!==i){e.preventDefault();jumpTo(i);}
-      });
-      track.appendChild(a);
-      slideEls.push(a);
-      var dot=document.createElement('button');
-      dot.className='hf-dot'+(i===0?' on':'');
-      dot.type='button';
-      dot.addEventListener('click',function(){jumpTo(i);});
-      dotsBox.appendChild(dot);
-    });
-    position=0;target=null;velocity=AMBIENT;
-    render();
-    if(!started){
-      started=true;
-      requestAnimationFrame(tick);
-      stage.addEventListener('pointerdown',function(e){
-        dragging=true;target=null;lastX=e.clientX;lastT=performance.now();dragV=0;moved=0;
-        stage.classList.add('dragging');
-        stage.setPointerCapture(e.pointerId);
-      });
-      stage.addEventListener('pointermove',function(e){
-        if(!dragging)return;
-        var now=performance.now(),dx=e.clientX-lastX,dt=Math.max(1,now-lastT);
-        position-=dx/180;moved+=Math.abs(dx);
-        dragV=(-dx/180)/dt;lastX=e.clientX;lastT=now;
-      });
-      function endDrag(){
-        if(!dragging)return;
-        dragging=false;stage.classList.remove('dragging');
-        velocity=Math.max(-0.006,Math.min(0.006,dragV*10));
-      }
-      stage.addEventListener('pointerup',endDrag);
-      stage.addEventListener('pointercancel',endDrag);
-    }
-  }
+  ITEMS.forEach(function(item,i){
+    var el=document.createElement('div');
+    el.className='hf-slide';
+    var img=document.createElement('img');
+    img.src=item.src;img.alt=item.name;img.loading='lazy';
+    el.appendChild(img);
+    el.addEventListener('click',function(){jumpTo(i);});
+    track.appendChild(el);
+    slideEls.push(el);
+    var dot=document.createElement('button');
+    dot.className='hf-dot'+(i===0?' on':'');
+    dot.type='button';
+    dot.addEventListener('click',function(){jumpTo(i);});
+    dotsBox.appendChild(dot);
+  });
+  render();
+  requestAnimationFrame(tick);
 
-  window.buildHeroFlow=buildHeroFlow;
-  buildHeroFlow();
+  stage.addEventListener('pointerdown',function(e){
+    dragging=true;target=null;lastX=e.clientX;lastT=performance.now();dragV=0;
+    stage.classList.add('dragging');
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove',function(e){
+    if(!dragging)return;
+    var now=performance.now(),dx=e.clientX-lastX,dt=Math.max(1,now-lastT);
+    position-=dx/220;
+    dragV=(-dx/220)/dt;lastX=e.clientX;lastT=now;
+  });
+  function endDrag(){
+    if(!dragging)return;
+    dragging=false;stage.classList.remove('dragging');
+    velocity=Math.max(-0.006,Math.min(0.006,dragV*10));
+  }
+  stage.addEventListener('pointerup',endDrag);
+  stage.addEventListener('pointercancel',endDrag);
 })();
 
 /* scrub photo au survol : déplacer la souris de gauche à droite sur la
