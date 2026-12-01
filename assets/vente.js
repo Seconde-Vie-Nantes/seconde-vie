@@ -77,6 +77,7 @@ function loadDbArts(){
         dbArts.push(dbRowToArticle(r));
       });
       render();
+      if(typeof buildHeroFlow==='function')buildHeroFlow();
     })
     .catch(function(){ /* silencieux : la boutique reste utilisable sans la base */ });
 }
@@ -757,6 +758,131 @@ function updateIdPreview(){
 renderCatbar();
 render();
 loadDbArts();
+
+/* ─── Carrousel "coverflow" du hero boutique ───
+   Défilement permanent et très doux parmi quelques produits en photo,
+   avec décélération naturelle au relâchement (jamais d'arrêt sec).
+   Clic sur une image -> ouvre sa fiche article. */
+(function(){
+  var stage=document.getElementById('hfStage'),track=document.getElementById('hfTrack'),dotsBox=document.getElementById('hfDots');
+  if(!stage||!track||!dotsBox)return;
+
+  var items=[],slideEls=[],n=0;
+  var position=0,target=null;
+  var AMBIENT=0.00014,velocity=AMBIENT;
+  var dragging=false,lastX=0,lastT=0,dragV=0,moved=0;
+  var started=false;
+
+  function collectItems(){
+    var pool=arts.concat(dbArts),seen={},out=[];
+    for(var i=0;i<pool.length&&out.length<8;i++){
+      var a=pool[i];
+      if(a.draft||seen[a.id])continue;
+      var img=firstImg(a);
+      if(!img)continue;
+      seen[a.id]=true;
+      out.push({id:a.id,title:a.title,src:img});
+    }
+    return out;
+  }
+
+  function shortestOffset(i,pos){
+    var o=i-pos;o=((o%n)+n)%n;if(o>n/2)o-=n;return o;
+  }
+
+  function render(){
+    var activeIdx=Math.round(((position%n)+n)%n);
+    for(var i=0;i<slideEls.length;i++){
+      var el=slideEls[i],offset=shortestOffset(i,position),abs=Math.abs(offset);
+      if(abs>3.2){el.style.opacity='0';el.style.pointerEvents='none';continue;}
+      var tx=offset*150,tz=-abs*95,rotY=-offset*22,scale=Math.max(0.48,1-abs*0.19);
+      el.style.transform='translate(-50%,-50%) translateX('+tx+'px) translateZ('+tz+'px) rotateY('+rotY+'deg) scale('+scale+')';
+      el.style.opacity=String(Math.max(0.55,1-abs*0.18));
+      var shadowOpac=Math.max(0.14,0.3-abs*0.06),shadowBlur=18-Math.min(abs,3)*3,shadowY=10+abs*2;
+      el.style.filter='drop-shadow(0 '+shadowY+'px '+shadowBlur+'px rgba(30,46,20,'+shadowOpac+'))';
+      el.style.zIndex=String(Math.round(100-abs*10));
+      el.style.pointerEvents='auto';
+    }
+    var dots=dotsBox.querySelectorAll('.hf-dot');
+    for(var d=0;d<dots.length;d++)dots[d].classList.toggle('on',d===activeIdx);
+  }
+
+  function jumpTo(i){
+    var diff=i-position;diff=((diff%n)+n)%n;if(diff>n/2)diff-=n;
+    target=position+diff;
+  }
+
+  function tick(ts){
+    if(!started)return;
+    if(tick._last==null)tick._last=ts;
+    var dt=Math.min(48,ts-tick._last);tick._last=ts;
+    if(dragging){ /* piloté par pointermove */ }
+    else if(target!=null){
+      var diff=target-position;
+      if(Math.abs(diff)<0.004){position=target;target=null;}
+      else position+=diff*Math.min(1,dt*0.012);
+    }else{
+      var settle=1-Math.exp(-dt/650);
+      velocity+=(AMBIENT-velocity)*settle;
+      position+=velocity*dt;
+    }
+    render();
+    requestAnimationFrame(tick);
+  }
+
+  function buildHeroFlow(){
+    items=collectItems();
+    if(!items.length)return;
+    n=items.length;
+    track.innerHTML='';dotsBox.innerHTML='';slideEls=[];
+    items.forEach(function(item,i){
+      var a=document.createElement('a');
+      a.className='hf-slide';
+      a.href='article.html?id='+encodeURIComponent(item.id);
+      var img=document.createElement('img');
+      img.src=item.src;img.alt=item.title;img.loading='lazy';
+      a.appendChild(img);
+      a.addEventListener('click',function(e){
+        var activeIdx=Math.round(((position%n)+n)%n);
+        if(activeIdx!==i){e.preventDefault();jumpTo(i);}
+      });
+      track.appendChild(a);
+      slideEls.push(a);
+      var dot=document.createElement('button');
+      dot.className='hf-dot'+(i===0?' on':'');
+      dot.type='button';
+      dot.addEventListener('click',function(){jumpTo(i);});
+      dotsBox.appendChild(dot);
+    });
+    position=0;target=null;velocity=AMBIENT;
+    render();
+    if(!started){
+      started=true;
+      requestAnimationFrame(tick);
+      stage.addEventListener('pointerdown',function(e){
+        dragging=true;target=null;lastX=e.clientX;lastT=performance.now();dragV=0;moved=0;
+        stage.classList.add('dragging');
+        stage.setPointerCapture(e.pointerId);
+      });
+      stage.addEventListener('pointermove',function(e){
+        if(!dragging)return;
+        var now=performance.now(),dx=e.clientX-lastX,dt=Math.max(1,now-lastT);
+        position-=dx/180;moved+=Math.abs(dx);
+        dragV=(-dx/180)/dt;lastX=e.clientX;lastT=now;
+      });
+      function endDrag(){
+        if(!dragging)return;
+        dragging=false;stage.classList.remove('dragging');
+        velocity=Math.max(-0.006,Math.min(0.006,dragV*10));
+      }
+      stage.addEventListener('pointerup',endDrag);
+      stage.addEventListener('pointercancel',endDrag);
+    }
+  }
+
+  window.buildHeroFlow=buildHeroFlow;
+  buildHeroFlow();
+})();
 
 /* scrub photo au survol : déplacer la souris de gauche à droite sur la
    photo d'une carte fait défiler ses images (gauche = 1ère, droite = dernière),
