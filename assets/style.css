@@ -148,7 +148,8 @@ body.admin .fab{display:flex}
 
 /* page article */
 .article-page{max-width:1080px;margin:0 auto;padding:2rem 1.5rem 4rem;width:100%}
-.back-link{display:inline-flex;align-items:center;gap:.4rem;font-weight:600;font-size:.9rem;color:var(--mid);text-decoration:none;margin-bottom:1.5rem}
+.back-link{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--surface);border:1px solid var(--line);color:var(--mid);text-decoration:none;margin-bottom:1.5rem;transition:background .15s,color .15s,border-color .15s}
+.back-link:hover{background:var(--leaf-deep);border-color:var(--leaf-deep);color:#fff}
 .back-link:hover{color:var(--leaf-deep)}
 .article-grid{display:grid;grid-template-columns:1fr 1fr;gap:2.5rem;align-items:start}
 .article-media-col{display:flex;flex-direction:column}
