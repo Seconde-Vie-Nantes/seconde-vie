@@ -777,8 +777,8 @@ loadDbArts();
       desc:"Coque translucide verte, croix directionnelle et gâchettes texturées. Compatible PC et consoles Xbox récentes. Testée, bon état général."},
     {src:'assets/img/mobile.png',name:'Manette PS5 — Édition spéciale',
       desc:"Finition bicolore blanc et bleu, retours haptiques et gâchettes adaptatives fonctionnels. Vendue avec garantie 1 mois."},
-    {src:'assets/img/jbl.png',name:'Enceinte JBL Flip 3',
-      desc:"Enceinte Bluetooth étanche, autonomie d'environ 10h. Batterie et port de charge vérifiés avant la mise en vente."}
+    {src:'assets/img/gearsofwar.png',name:'Manette Xbox — Gears of War : E-Day',
+      desc:"Édition limitée aux finitions sombres et accents rouges : bouton X translucide, joysticks et gâchettes translucides, emblème Crimson Omen gravé sur le capot. Compatible Xbox, PC et mobiles, jusqu'à 40h d'autonomie sur piles AA."}
   ];
   var n=ITEMS.length,slideEls=[],shownIdx=-1;
   var position=0,target=null,springV=0; // springV : vitesse du petit rebond à l'arrivée
@@ -795,7 +795,7 @@ loadDbArts();
 
   var EDGE=n/2; // offset au point de recouvrement (l'image y est invisible -> pas de saut visible)
   function render(){
-    var activeIdx=Math.round(((position%n)+n)%n);
+    var activeIdx=((Math.round(position)%n)+n)%n;
     for(var i=0;i<slideEls.length;i++){
       var el=slideEls[i],offset=shortestOffset(i,position),abs=Math.abs(offset);
       var t=Math.min(abs/EDGE,1); // 0 au centre, 1 tout au bord (= invisible, jamais de saut brusque)
@@ -933,15 +933,17 @@ loadDbArts();
         var slideEl=el&&el.closest?el.closest('.hf-slide'):null;
         var idx=slideEl?slideEls.indexOf(slideEl):-1;
         if(idx>-1){
-          var activeIdx=Math.round(((position%n)+n)%n);
+          var activeIdx=((Math.round(position)%n)+n)%n;
           if(idx===activeIdx)openZoom(idx);else jumpTo(idx);
         }
       }
     }else{
-      // un vrai glisser ne fait jamais avancer de plus d'une carte : on vise toujours
-      // la plus proche (celle de départ, ou l'une de ses deux voisines), avec un petit
-      // rebond à l'arrivée plutôt qu'un arrêt sec.
-      springV=0;target=Math.round(position);
+      // un vrai glisser (même tout petit) change de carte : pas besoin de passer la moitié
+      // du chemin, juste d'avoir bougé dans une direction. Mais jamais plus d'une carte
+      // d'un coup (la position est de toute façon bornée à dragBase ± 1 pendant le geste).
+      var moveDiff=position-dragBase;
+      var dir=moveDiff>0.0008?1:(moveDiff<-0.0008?-1:0);
+      springV=0;target=dragBase+dir;
     }
   }
   stage.addEventListener('pointerup',function(e){endDrag(true,e.clientX,e.clientY);});
