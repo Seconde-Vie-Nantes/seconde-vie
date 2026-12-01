@@ -766,7 +766,7 @@ loadDbArts();
    la carte active change. Clic sur une carte -> la recentre. */
 (function(){
   var stage=document.getElementById('hfStage'),track=document.getElementById('hfTrack'),dotsBox=document.getElementById('hfDots');
-  var panelEyebrow=document.getElementById('hfPanelEyebrow'),panelName=document.getElementById('hfPanelName'),panelDesc=document.getElementById('hfPanelDesc');
+  var panelName=document.getElementById('hfPanelName'),panelDesc=document.getElementById('hfPanelDesc');
   var stageWrap=document.getElementById('hfStageWrap'),zoomImg=document.getElementById('hfZoomImg'),zoomClose=document.getElementById('hfZoomClose');
   var heroFlowLeftEl=document.querySelector('.hero-flow-left'),heroFlowEl=document.querySelector('.hero-flow'),shopHeroEl=document.querySelector('.shop-hero');
   if(!stage||!track||!dotsBox)return;
@@ -815,13 +815,12 @@ loadDbArts();
     if(activeIdx!==shownIdx){
       shownIdx=activeIdx;
       var item=ITEMS[activeIdx];
-      [panelEyebrow,panelName,panelDesc].forEach(function(el){if(el)el.classList.add('out');});
+      [panelName,panelDesc].forEach(function(el){if(el)el.classList.add('out');});
       setTimeout(function(){
         if(shownIdx!==activeIdx)return;
-        if(panelEyebrow)panelEyebrow.textContent='Appareil '+(activeIdx+1)+' / '+n;
         if(panelName)panelName.textContent=item.name;
         if(panelDesc)panelDesc.textContent=item.desc;
-        [panelEyebrow,panelName,panelDesc].forEach(function(el){if(el)el.classList.remove('out');});
+        [panelName,panelDesc].forEach(function(el){if(el)el.classList.remove('out');});
       },220);
     }
   }
