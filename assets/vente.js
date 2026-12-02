@@ -804,7 +804,7 @@ loadDbArts();
     for(var i=0;i<slideEls.length;i++){
       var el=slideEls[i],offset=shortestOffset(i,position),abs=Math.abs(offset);
       var t=Math.min(abs/EDGE,1); // 0 au centre, 1 tout au bord (= invisible, jamais de saut brusque)
-      var tx=offset*245,tz=-abs*150,rotY=-offset*20,scale=1.22-t*0.92; // cartes aux extrémités nettement plus petites
+      var tx=offset*205,tz=-abs*150,rotY=-offset*20,scale=1.22-t*0.78; // cartes aux extrémités plus petites, moins espacées
       el.style.transform='translate(-50%,-50%) translateX('+tx+'px) translateZ('+tz+'px) rotateY('+rotY+'deg) scale('+scale+')';
       // la carte au premier plan ne doit jamais paraître transparente, même pendant
       // le petit rebond d'arrivée (une micro-déviation du centre ne doit pas se voir).
@@ -867,7 +867,7 @@ loadDbArts();
     zoomImg.src=ITEMS[i].src;zoomImg.alt=ITEMS[i].name;
     stageWrap.classList.add('is-zoomed');
     if(heroFlowLeftEl)heroFlowLeftEl.classList.add('is-zoomed');
-    if(heroFlowEl)heroFlowEl.classList.add('hf-zoomed');
+    if(heroFlowEl){heroFlowEl.classList.add('hf-zoomed');heroFlowEl.classList.add('hf-show-desc');}
     if(shopHeroEl)shopHeroEl.classList.add('hf-zoomed');
 
     if(startRect&&startRect.width>0){
