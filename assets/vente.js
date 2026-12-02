@@ -1065,21 +1065,6 @@ verifyRepairer().then(function(isRepairer){
   }
   stage.addEventListener('pointerup',function(e){endDrag(true,e.clientX,e.clientY);});
   stage.addEventListener('pointercancel',function(){endDrag(false);});
-
-  /* molette / trackpad : même un tout petit mouvement doit faire avancer d'une carte */
-  var wheelLock=false;
-  stage.addEventListener('wheel',function(e){
-    if(zoomed)return;
-    var d=Math.abs(e.deltaX)>=Math.abs(e.deltaY)?e.deltaX:e.deltaY;
-    if(Math.abs(d)<2)return;
-    e.preventDefault();
-    if(wheelLock)return;
-    wheelLock=true;
-    var activeIdx=((Math.round(position)%n)+n)%n;
-    var dir=d>0?1:-1;
-    jumpTo(((activeIdx+dir)%n+n)%n);
-    setTimeout(function(){wheelLock=false;},380); // le temps qu'une carte se mette en place avant d'en accepter une autre
-  },{passive:false});
 })();
 
 /* scrub photo au survol : déplacer la souris de gauche à droite sur la

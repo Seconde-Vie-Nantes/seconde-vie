@@ -60,7 +60,7 @@ button{font-family:inherit}
 /* ─── Carrousel "coverflow" du hero boutique ─── */
 .hero-flow{display:flex;align-items:center;gap:2.75rem;width:100%;overflow:hidden;transition:gap .45s cubic-bezier(.22,.8,.25,1)}
 .hero-flow.hf-zoomed{gap:1.1rem}
-.hero-flow-left{position:relative;flex:1 1 580px;min-width:0}
+.hero-flow-left{position:relative;flex:1 1 580px;min-width:0;padding-bottom:.4rem} /* marge pour que les points en bas ne soient pas rognés par overflow:hidden du parent */
 .hero-flow-right{flex:1 1 320px;min-width:260px;transition:transform .45s cubic-bezier(.22,.8,.25,1)}
 .hf-carousel-title{position:absolute;top:0;left:0;transform:translateX(-50%);white-space:nowrap;font-family:'Inter',sans-serif;font-weight:800;font-size:clamp(1.5rem,3vw,2.2rem);margin:0;letter-spacing:-.02em;color:var(--ink);cursor:pointer;transition:opacity .3s ease}
 .hero-flow-left.is-zoomed .hf-carousel-title{opacity:0;pointer-events:none}
@@ -116,7 +116,7 @@ button{font-family:inherit}
      le cadre une fois mises à l'échelle par l'effet coverflow, et
      overflow:hidden les tronquait. Le mobile garde son rendu actuel, qui est
      déjà correct, donc on ne touche à rien en dessous de 861px. */
-  .shop-hero{background:transparent;padding-bottom:4.5rem} /* assez d'espace pour que l'ombre portée et les points ne soient plus mangés par la section suivante */
+  .shop-hero{padding-bottom:4.5rem} /* fond crème (var(--page-bg)) conservé aussi en bureau ; assez d'espace pour que l'ombre portée et les points ne soient plus mangés par la section suivante */
   .hf-stage-wrap{overflow:visible;max-width:1320px}
   .shop-hero .hero-flow{max-width:1680px} /* le carrousel occupe (presque) toute la largeur de la page, plus seulement celle du .wrap standard du site */
   .hero-flow-left{flex:2.3 1 580px} /* beaucoup plus de place qu'au panneau de texte, pour que les cartes ne soient plus tronquées sur les côtés */
