@@ -53,7 +53,7 @@ button{font-family:inherit}
 .hero-flow.hf-zoomed{gap:1.1rem}
 .hero-flow-left{flex:1 1 580px;min-width:0}
 .hero-flow-right{flex:1 1 320px;min-width:260px;transition:transform .45s cubic-bezier(.22,.8,.25,1)}
-.hf-stage-wrap{position:relative;width:100%;max-width:980px}
+.hf-stage-wrap{position:relative;width:100%;max-width:980px;overflow:hidden}
 .hf-stage{position:relative;height:460px;perspective:1700px;display:flex;align-items:center;justify-content:center;touch-action:pan-y;cursor:grab;transition:opacity .3s ease}
 .hf-stage.dragging{cursor:grabbing}
 .hf-stage-wrap.is-zoomed .hf-stage{opacity:0;pointer-events:none}
