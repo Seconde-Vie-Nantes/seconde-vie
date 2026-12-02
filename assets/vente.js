@@ -867,7 +867,7 @@ loadDbArts();
     zoomImg.src=ITEMS[i].src;zoomImg.alt=ITEMS[i].name;
     stageWrap.classList.add('is-zoomed');
     if(heroFlowLeftEl)heroFlowLeftEl.classList.add('is-zoomed');
-    if(heroFlowEl){heroFlowEl.classList.add('hf-zoomed');heroFlowEl.classList.add('hf-show-desc');}
+    if(heroFlowEl)heroFlowEl.classList.add('hf-zoomed');
     if(shopHeroEl)shopHeroEl.classList.add('hf-zoomed');
 
     if(startRect&&startRect.width>0){
@@ -901,20 +901,19 @@ loadDbArts();
     if(heroFlowEl){heroFlowEl.classList.remove('hf-zoomed');heroFlowEl.classList.remove('hf-show-desc');}
     if(shopHeroEl)shopHeroEl.classList.remove('hf-zoomed');
   }
-  // sur l'image agrandie : un tap simple ferme le zoom, un glisser vertical
-  // affiche (vers le haut) ou masque (vers le bas) la description, au lieu
-  // de la montrer en permanence pendant qu'on défile le carrousel.
+  // sur l'image agrandie : un tap simple affiche/masque la description
+  // (glisse de haut en bas à l'ouverture, remonte si on re-clique) ;
+  // un glisser vertical plus large ferme le zoom.
   var zoomDragging=false,zoomStartY=0,zoomMoved=0;
   if(zoomImg){
     zoomImg.addEventListener('pointerdown',function(e){zoomDragging=true;zoomStartY=e.clientY;zoomMoved=0;zoomImg.setPointerCapture(e.pointerId);});
     zoomImg.addEventListener('pointermove',function(e){if(!zoomDragging)return;zoomMoved=Math.max(zoomMoved,Math.abs(e.clientY-zoomStartY));});
     zoomImg.addEventListener('pointerup',function(e){
       if(!zoomDragging)return;zoomDragging=false;
-      var dy=zoomStartY-e.clientY; // positif = glissé vers le haut
-      if(zoomMoved>24&&heroFlowEl){
-        heroFlowEl.classList.toggle('hf-show-desc',dy>0);
-      }else if(zoomMoved<10){
+      if(zoomMoved>24){
         closeZoom();
+      }else if(zoomMoved<10&&heroFlowEl){
+        heroFlowEl.classList.toggle('hf-show-desc');
       }
     });
     zoomImg.addEventListener('pointercancel',function(){zoomDragging=false;});
