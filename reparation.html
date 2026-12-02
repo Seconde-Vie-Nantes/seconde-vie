@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<script src="/assets/update-check.js?v=1"></script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Réparation · Seconde Vie</title>
+<meta name="description" content="Toutes nos prestations de réparation — smartphones, consoles et manettes. Trouvez votre modèle ou votre panne en un instant.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=77">
+<script src="assets/liquid-glass.js?v=77" defer></script>
+<style>
+  .rep-hero{position:relative;min-height:440px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#1a1a1a}
+  .rep-hero img.rep-hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;filter:brightness(.55)}
+  .rep-hero-content{position:relative;z-index:1;width:100%;max-width:640px;padding:0 1.2rem;text-align:center}
+  .rep-hero h1{color:#fff;font-family:'Fraunces',serif;font-size:2.1rem;margin:0 0 .3rem;text-shadow:0 2px 16px rgba(0,0,0,.4)}
+  .rep-hero p{color:rgba(255,255,255,.88);margin:0 0 1.4rem;font-size:1.02rem;text-shadow:0 1px 8px rgba(0,0,0,.4)}
+  .rep-search-wrap{position:relative}
+  .rep-search{width:100%;background:#fff;border:none;border-radius:999px;padding:1rem 1.4rem;font-size:1.05rem;font-family:inherit;box-shadow:0 12px 32px rgba(0,0,0,.28);outline:none}
+  .rep-search::placeholder{color:#9a9a9a}
+  .rep-results{position:absolute;top:calc(100% + .6rem);left:0;right:0;background:#fff;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.28);text-align:left;overflow:hidden;z-index:5;display:none;max-height:420px;overflow-y:auto}
+  .rep-results.is-open{display:block}
+  .rep-result{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.75rem 1.1rem;border-bottom:1px solid var(--mist);cursor:default}
+  .rep-result:last-child{border-bottom:none}
+  .rep-result:hover{background:var(--mist)}
+  .rep-result-name{font-weight:600;font-size:.94rem;color:var(--ink)}
+  .rep-result-meta{font-size:.78rem;color:var(--mid)}
+  .rep-result-price{font-weight:700;font-size:.92rem;white-space:nowrap}
+  .rep-results-empty{padding:1rem 1.1rem;color:var(--mid);font-size:.88rem}
+  .rep-list-wrap{padding:2.4rem 0 3rem}
+  .rep-list-wrap h2{font-family:'Fraunces',serif;font-size:1.5rem;margin:0 0 1.2rem}
+  .rep-group{margin-bottom:1.8rem}
+  .rep-group-title{font-weight:700;font-size:1rem;margin:0 0 .6rem;padding-bottom:.4rem;border-bottom:2px solid var(--ink)}
+  .rep-rows{display:flex;flex-direction:column;border-radius:var(--radius-sm);overflow:hidden;border:1px solid var(--mist)}
+  .rep-row{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem 1rem;background:#fff;border-bottom:1px solid var(--mist)}
+  .rep-row:last-child{border-bottom:none}
+  .rep-row:nth-child(even){background:var(--sand,#faf9f6)}
+  .rep-row-left{min-width:0}
+  .rep-row-name{font-weight:600;font-size:.94rem}
+  .rep-row-meta{font-size:.78rem;color:var(--mid);margin-top:.1rem}
+  .rep-row-right{text-align:right;white-space:nowrap}
+  .rep-row-price{font-weight:700}
+  .rep-row-duree{font-size:.76rem;color:var(--mid)}
+  .rep-empty-state{color:var(--mid);padding:1rem 0}
+  @media (max-width:640px){
+    .rep-hero{min-height:360px}
+    .rep-hero h1{font-size:1.6rem}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap site-head-in">
+    <a class="brand" href="index.html">
+      <img src="logo.png" alt="Seconde Vie" class="brand-logo">
+    </a>
+    <label class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="search" placeholder="Rechercher une réparation…" oninput="repSearchInput(this.value)" aria-label="Rechercher">
+    </label>
+    <div class="head-actions">
+      <a class="btn-ghost" href="index.html">Accueil</a>
+      <a class="btn-ghost is-on" href="reparation.html">Réparation</a>
+      <a class="btn-ghost" href="mod-console.html">Mod Console</a>
+      <a class="btn-ghost" href="recuperation.html">Récupération</a>
+      <a class="btn-ghost" href="espace-perso.html">Espace perso</a>
+      <button class="icon-btn" onclick="openFavs()" aria-label="Favoris" title="Favoris">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.25c-.23 0-.46-.07-.66-.22C7.1 17.1 3 13.5 3 9.5 3 6.9 5.1 4.8 7.7 4.8c1.5 0 2.9.72 3.8 1.9.9-1.18 2.3-1.9 3.8-1.9C17.9 4.8 20 6.9 20 9.5c0 4-4.1 7.6-8.34 10.53-.2.15-.43.22-.66.22z"/></svg>
+        <span class="count-badge fav-count">0</span>
+      </button>
+      <a class="icon-btn" href="cart.html" aria-label="Panier" title="Panier">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.5 3h2l2.4 12.1a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.6L21 7H6"/></svg>
+        <span class="count-badge cart-count">0</span>
+      </a>
+      <a class="icon-btn" href="espace-perso.html" aria-label="Mon compte" title="Mon compte">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.9 3.6-7 8-7s8 3.1 8 7"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+
+<div class="overlay" id="favOverlay"><div class="modal modal-sm">
+  <div class="modal-head"><h2>Mes favoris</h2><button class="x" onclick="closeOverlay('favOverlay')">✕</button></div>
+  <div class="modal-body" id="favItems"></div>
+</div></div>
+
+<div class="mode-switch-wrap">
+  <div class="wrap mode-switch">
+    <a class="mode-btn" href="index.html">Acheter</a>
+    <a class="mode-btn is-on" href="reparation.html">Réparer</a>
+  </div>
+</div>
+
+<section class="rep-hero">
+  <img class="rep-hero-bg" src="https://images.pexels.com/photos/6755135/pexels-photo-6755135.jpeg?auto=compress&cs=tinysrgb&w=1600" alt="" draggable="false">
+  <div class="rep-hero-content">
+    <h1>On répare vos appareils</h1>
+    <p>Smartphones, consoles et manettes — trouvez votre modèle, une pièce ou une panne.</p>
+    <div class="rep-search-wrap">
+      <input type="text" class="rep-search" id="repSearch" placeholder="Modèle, pièce ou type de réparation…" oninput="repSearchInput(this.value)" autocomplete="off">
+      <div class="rep-results" id="repResults"></div>
+    </div>
+  </div>
+</section>
+
+<main class="wrap rep-list-wrap">
+  <h2>Toutes nos prestations</h2>
+  <div id="repList"></div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap foot-in">
+    <a class="brand" href="index.html" style="filter:brightness(0) invert(1)">
+      <span class="brand-txt"><span class="b1">Seconde</span><span class="b2">Vie</span></span>
+    </a>
+    <div class="foot-links">
+      <a href="mailto:seconde.vie.nantes.44@gmail.com">Nous écrire</a>
+      <a href="index.html">Accueil</a>
+    </div>
+  </div>
+  <div class="foot-copy">© Seconde Vie — Nantes. Matériel reconditionné &amp; d'occasion.</div>
+</footer>
+
+<script src="assets/shop-state.js?v=77"></script>
+<script>
+(function(){
+  var PRESTATIONS = [];
+
+  function eur(n){
+    if(n==null||n===''||isNaN(+n))return null;
+    return new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:(+n)%1?2:0}).format(+n);
+  }
+
+  function priceLabel(r){
+    if(r.qualites && r.qualites.length){
+      var vals=r.qualites.map(function(q){return +q.prix;}).filter(function(n){return !isNaN(n);});
+      if(!vals.length) return 'Sur devis';
+      var min=Math.min.apply(null,vals);
+      return (r.qualites.length>1?'à partir de ':'')+eur(min);
+    }
+    if(r.prix==null || r.prix==='' || isNaN(+r.prix) || String(r.prix).toLowerCase()==='devis') return 'Sur devis';
+    return eur(r.prix);
+  }
+
+  function dureeLabel(r){
+    if(r.qualites && r.qualites.length) return '';
+    return r.duree || '';
+  }
+
+  function targetLabel(r){
+    return r.appareil==='Mods' ? r.cible : r.appareil;
+  }
+
+  function esc(s){
+    return (s==null?'':String(s)).replace(/[&<>"']/g,function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  // ---- recherche par mots, indépendante de l'ordre ----
+  function normalize(s){
+    return (s||'').toString().toLowerCase()
+      .normalize('NFD').replace(/[̀-ͯ]/g,'') // enlève les accents
+      .replace(/[^a-z0-9]+/g,' ').trim();
+  }
+  function tokens(s){
+    var n=normalize(s);
+    return n? n.split(/\s+/) : [];
+  }
+  function haystackFor(r){
+    return [r.reparation, r.titre, r.modele, r.categorie, targetLabel(r), r.type_rep, r.nature].filter(Boolean).join(' ');
+  }
+  function matchScore(r, qTokens){
+    if(!qTokens.length) return 1;
+    var hayTokens = tokens(haystackFor(r));
+    var matched = 0;
+    for(var i=0;i<qTokens.length;i++){
+      var qt = qTokens[i];
+      // mot entier, ou préfixe (pour taper en cours de frappe)
+      var hit = hayTokens.some(function(ht){return ht===qt || ht.indexOf(qt)===0;});
+      if(hit) matched++;
+    }
+    // au moins un mot doit matcher ; plus il y en a, mieux c'est classé
+    // (ex. "réparation écran" : les mots sans rapport comme "réparation"
+    // n'empêchent pas de retrouver tous les résultats "écran")
+    return matched;
+  }
+
+  function renderResults(q){
+    var box = document.getElementById('repResults');
+    var qTokens = tokens(q);
+    if(!qTokens.length){ box.classList.remove('is-open'); box.innerHTML=''; return; }
+    var scored = PRESTATIONS.map(function(r){return {r:r, s:matchScore(r,qTokens)};})
+      .filter(function(x){return x.s>0;})
+      .sort(function(a,b){return b.s-a.s;})
+      .slice(0,10);
+    if(!scored.length){
+      box.innerHTML = '<div class="rep-results-empty">Aucune réparation trouvée pour « '+esc(q)+' ».</div>';
+      box.classList.add('is-open');
+      return;
+    }
+    box.innerHTML = scored.map(function(x){
+      var r=x.r;
+      var meta=[targetLabel(r),r.modele].filter(Boolean).join(' · ');
+      return '<div class="rep-result"><div class="rep-result-left"><div class="rep-result-name">'+esc(r.reparation||r.titre||'')+'</div><div class="rep-result-meta">'+esc(meta)+'</div></div><div class="rep-result-price">'+esc(priceLabel(r))+'</div></div>';
+    }).join('');
+    box.classList.add('is-open');
+  }
+
+  window.repSearchInput = function(v){
+    // synchronise les deux champs (header + hero)
+    var header = document.querySelector('.site-head .search input');
+    var hero = document.getElementById('repSearch');
+    if(header && header.value!==v) header.value=v;
+    if(hero && hero.value!==v) hero.value=v;
+    renderResults(v);
+  };
+
+  document.addEventListener('click', function(e){
+    var inHero = e.target.closest('.rep-search-wrap');
+    var inHeaderSearch = e.target.closest('.site-head .search');
+    if(!inHero && !inHeaderSearch) {
+      var box=document.getElementById('repResults');
+      if(box) box.classList.remove('is-open');
+    }
+  });
+
+  function renderList(){
+    var groups = {};
+    var order = [];
+    PRESTATIONS.forEach(function(r){
+      var key = targetLabel(r) || 'Autre';
+      if(!groups[key]){groups[key]=[]; order.push(key);}
+      groups[key].push(r);
+    });
+    var html = order.map(function(key){
+      var rows = groups[key].slice().sort(function(a,b){
+        return (a.modele||'').localeCompare(b.modele||'') || (a.reparation||'').localeCompare(b.reparation||'');
+      });
+      return '<div class="rep-group"><h3 class="rep-group-title">'+esc(key)+'</h3><div class="rep-rows">'+
+        rows.map(function(r){
+          var meta=[r.modele,r.categorie].filter(Boolean).join(' · ');
+          var duree=dureeLabel(r);
+          return '<div class="rep-row"><div class="rep-row-left"><div class="rep-row-name">'+esc(r.reparation||r.titre||'')+'</div><div class="rep-row-meta">'+esc(meta)+'</div></div><div class="rep-row-right"><div class="rep-row-price">'+esc(priceLabel(r))+'</div>'+(duree?'<div class="rep-row-duree">'+esc(duree)+'</div>':'')+'</div></div>';
+        }).join('')+
+      '</div></div>';
+    }).join('');
+    document.getElementById('repList').innerHTML = html || '<p class="rep-empty-state">Aucune prestation disponible pour le moment.</p>';
+  }
+
+  fetch('assets/prestations.json?v=1').then(function(r){return r.json();}).then(function(data){
+    PRESTATIONS = data||[];
+    renderList();
+    if(window.updateShopBadges) updateShopBadges();
+  }).catch(function(){
+    document.getElementById('repList').innerHTML = '<p class="rep-empty-state">Impossible de charger les prestations pour le moment.</p>';
+  });
+
+  if(window.updateShopBadges) updateShopBadges();
+})();
+</script>
+</body>
+</html>
