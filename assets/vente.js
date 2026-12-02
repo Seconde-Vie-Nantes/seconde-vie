@@ -1006,6 +1006,11 @@ loadDbArts();
 (function(){
   var grid=document.getElementById('grid');
   if(!grid)return;
+  // sur mobile/tactile, un tap peut déclencher un mousemove synthétique et
+  // faire changer la photo de la carte de façon imprévisible : on désactive
+  // complètement ce défilement au survol sur les écrans tactiles, la photo
+  // de base reste affichée.
+  if(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches)return;
   function setSlide(media,idx){
     var slides=media.querySelectorAll('.scrub-slide');
     for(var i=0;i<slides.length;i++)slides[i].classList.toggle('is-on',i===idx);
