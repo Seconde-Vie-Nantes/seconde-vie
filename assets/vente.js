@@ -914,10 +914,11 @@ loadDbArts();
         closeZoom();
       }else if(zoomMoved<10&&heroFlowEl){
         if(heroFlowEl.classList.contains('hf-show-desc')){
-          // la description est affichée : on la remonte, puis on quitte
-          // le mode plein écran une fois l'animation terminée
+          // la description est affichée : on quitte tout de suite le mode
+          // plein écran (pas d'attente), la description se referme en même
+          // temps que le reste
           heroFlowEl.classList.remove('hf-show-desc');
-          setTimeout(function(){if(zoomed)closeZoom();},320);
+          closeZoom();
         }else{
           heroFlowEl.classList.add('hf-show-desc');
         }

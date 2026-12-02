@@ -73,8 +73,8 @@ button{font-family:inherit}
 .hf-stage-wrap.is-zoomed .hf-zoom-img{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto;cursor:zoom-out}
 .hf-panel-eyebrow{font-family:'Inter',sans-serif;font-size:.95rem;color:var(--leaf);font-weight:600;margin:0 0 .3rem}
 #hfPanelName{font-family:'Inter',sans-serif;font-weight:600;font-size:clamp(2rem,4.5vw,3.1rem);line-height:1.05;color:var(--ink);letter-spacing:-.02em;max-width:18ch;margin:0}
-.hf-panel-desc{margin-top:0;color:var(--mid);font-size:1.02rem;max-width:54ch;max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .3s ease,margin-top .3s ease}
-.hero-flow.hf-show-desc .hf-panel-desc{margin-top:.85rem;max-height:14em;opacity:1}
+.hf-panel-desc{margin-top:0;color:var(--mid);font-size:1.02rem;max-width:54ch;max-height:0;opacity:0;overflow:hidden;transform:translateY(-10px);transition:max-height .45s cubic-bezier(.22,.8,.25,1),opacity .4s ease,margin-top .45s cubic-bezier(.22,.8,.25,1),transform .45s cubic-bezier(.22,.8,.25,1)}
+.hero-flow.hf-show-desc .hf-panel-desc{margin-top:.85rem;max-height:14em;opacity:1;transform:translateY(0)}
 .hf-panel-fade{transition:opacity .38s ease,transform .38s ease}
 .hf-panel-fade.out{opacity:0;transform:translateY(6px)}
 @media (max-width:860px){
