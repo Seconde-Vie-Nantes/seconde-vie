@@ -801,11 +801,13 @@ loadDbArts();
     for(var i=0;i<slideEls.length;i++){
       var el=slideEls[i],offset=shortestOffset(i,position),abs=Math.abs(offset);
       var t=Math.min(abs/EDGE,1); // 0 au centre, 1 tout au bord (= invisible, jamais de saut brusque)
-      var tx=offset*280,tz=-abs*150,rotY=-offset*20,scale=1.22-t*0.62;
+      var tx=offset*245,tz=-abs*150,rotY=-offset*20,scale=1.22-t*0.62;
       el.style.transform='translate(-50%,-50%) translateX('+tx+'px) translateZ('+tz+'px) rotateY('+rotY+'deg) scale('+scale+')';
       // la carte au premier plan ne doit jamais paraître transparente, même pendant
-      // le petit rebond d'arrivée (une micro-déviation du centre ne doit pas se voir)
-      el.style.opacity=t<0.07?'1':String(Math.max(0,Math.pow(1-t,1.5)));
+      // le petit rebond d'arrivée (une micro-déviation du centre ne doit pas se voir).
+      // Fondu plus doux (exposant < 1) pour que les cartes plus loin sur les côtés
+      // restent visibles -> jusqu'à 5 cartes perçues en même temps avec 5 produits.
+      el.style.opacity=t<0.07?'1':String(Math.max(0,Math.pow(1-t,0.6)));
       var shadowOpac=Math.max(0,0.36*(1-t)),shadowBlur=26-Math.min(abs,3)*3,shadowY=16+abs*2;
       var brightness=abs<0.15?1:Math.max(.86,1-abs*0.05);
       el.style.filter='drop-shadow(0 '+shadowY+'px '+shadowBlur+'px rgba(30,46,20,'+shadowOpac+')) brightness('+brightness+')';
