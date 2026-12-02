@@ -83,7 +83,7 @@ function renderGallery(){
     track.style.transform='translateX(-'+(galIndex*(100/gallery.length))+'%)';
     gallery.forEach(function(src){
       var slide=document.createElement('div');slide.className='gal-slide';slide.style.width=(100/gallery.length)+'%';
-      var img=document.createElement('img');img.src=src;img.alt='';
+      var img=document.createElement('img');img.src=src;img.alt='';img.draggable=false;img.style.webkitUserDrag='none';img.style.userSelect='none';
       img.onerror=function(){slide.innerHTML='<span class="ph">'+(EMOJI[galCat]||'📦')+'</span>';};
       slide.appendChild(img);track.appendChild(slide);
     });
