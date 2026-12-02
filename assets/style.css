@@ -81,6 +81,7 @@ button{font-family:inherit}
   .hero-flow-right{text-align:center}
   .hf-stage{height:220px}
   .hf-slide{width:150px;height:150px}
+  .head-actions .btn-ghost{display:none} /* Accueil / Réparation / Boutique / Mod Console / Récupération / Admin : masqués sur mobile, ne laisse que favoris + panier */
 }
 
 .catbar{position:sticky;top:72px;z-index:90;isolation:isolate;background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border-bottom:1px solid rgba(255,255,255,.4)}
