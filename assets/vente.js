@@ -767,7 +767,7 @@ loadDbArts();
 (function(){
   var stage=document.getElementById('hfStage'),track=document.getElementById('hfTrack'),dotsBox=document.getElementById('hfDots');
   var panelName=document.getElementById('hfPanelName'),panelDesc=document.getElementById('hfPanelDesc');
-  var stageWrap=document.getElementById('hfStageWrap'),zoomImg=document.getElementById('hfZoomImg'),zoomClose=document.getElementById('hfZoomClose');
+  var stageWrap=document.getElementById('hfStageWrap'),zoomImg=document.getElementById('hfZoomImg');
   var heroFlowLeftEl=document.querySelector('.hero-flow-left'),heroFlowEl=document.querySelector('.hero-flow'),shopHeroEl=document.querySelector('.shop-hero');
   if(!stage||!track||!dotsBox)return;
   var zoomed=false;
@@ -901,7 +901,6 @@ loadDbArts();
     if(heroFlowEl)heroFlowEl.classList.remove('hf-zoomed');
     if(shopHeroEl)shopHeroEl.classList.remove('hf-zoomed');
   }
-  if(zoomClose)zoomClose.addEventListener('click',function(e){e.stopPropagation();closeZoom();});
   if(zoomImg)zoomImg.addEventListener('click',function(){closeZoom();});
   document.addEventListener('keydown',function(e){if(zoomed&&e.key==='Escape')closeZoom();});
 
