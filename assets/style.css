@@ -68,7 +68,6 @@ button{font-family:inherit}
 .hf-zoom-img{position:absolute;top:50%;left:50%;width:min(620px,78%);max-height:92%;object-fit:contain;
   transform:translate(-50%,-50%) scale(.78);opacity:0;pointer-events:none;z-index:5;
   touch-action:none;user-select:none;-webkit-user-drag:none;
-  filter:drop-shadow(0 36px 54px rgba(30,46,20,.28));
   transition:opacity .45s ease,transform .5s cubic-bezier(.22,.9,.25,1)}
 .hf-stage-wrap.is-zoomed .hf-zoom-img{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto;cursor:zoom-out}
 .hf-panel-eyebrow{font-family:'Inter',sans-serif;font-size:.95rem;color:var(--leaf);font-weight:600;margin:0 0 .3rem}
