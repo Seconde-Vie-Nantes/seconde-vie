@@ -72,15 +72,17 @@ button{font-family:inherit}
 .hf-stage-wrap.is-zoomed .hf-zoom-img{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto;cursor:zoom-out}
 .hf-panel-eyebrow{font-family:'Inter',sans-serif;font-size:.95rem;color:var(--leaf);font-weight:600;margin:0 0 .3rem}
 #hfPanelName{font-family:'Inter',sans-serif;font-weight:600;font-size:clamp(2rem,4.5vw,3.1rem);line-height:1.05;color:var(--ink);letter-spacing:-.02em;max-width:18ch;margin:0}
-.hf-panel-desc{margin-top:0;color:var(--mid);font-size:1.02rem;max-width:54ch;max-height:0;opacity:0;overflow:hidden;transform:translateY(-10px);transition:max-height .45s cubic-bezier(.22,.8,.25,1),opacity .4s ease,margin-top .45s cubic-bezier(.22,.8,.25,1),transform .45s cubic-bezier(.22,.8,.25,1)}
-.hero-flow.hf-show-desc .hf-panel-desc{margin-top:.85rem;max-height:14em;opacity:1;transform:translateY(0)}
+.hf-panel-desc-wrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s cubic-bezier(.22,.8,.25,1)}
+.hero-flow.hf-show-desc .hf-panel-desc-wrap{grid-template-rows:1fr}
+.hf-panel-desc{margin:.85rem 0 0;color:var(--mid);font-size:1.02rem;max-width:54ch;min-height:0;overflow:hidden;opacity:0;transform:translateY(-100%);transition:opacity .3s ease,transform .5s cubic-bezier(.22,.8,.25,1)}
+.hero-flow.hf-show-desc .hf-panel-desc{opacity:1;transform:translateY(0)}
 .hf-panel-fade{transition:opacity .38s ease,transform .38s ease}
 .hf-panel-fade.out{opacity:0;transform:translateY(6px)}
 @media (max-width:860px){
   .hero-flow{flex-direction:column;align-items:stretch;gap:1.25rem}
   .hero-flow-left,.hero-flow-right{flex:0 1 auto} /* en colonne, le flex-basis desktop (580/320px) devenait une hauteur forcée */
   .hero-flow-right{text-align:center}
-  #hfPanelName,.hf-panel-desc{margin-left:auto;margin-right:auto} /* max-width:18ch/54ch les laissait collés à gauche malgré le texte centré */
+  #hfPanelName,.hf-panel-desc,.hf-panel-desc-wrap{margin-left:auto;margin-right:auto} /* max-width:18ch/54ch les laissait collés à gauche malgré le texte centré */
   .hf-stage{height:220px}
   .hf-slide{width:150px;height:150px}
   .head-actions .btn-ghost{display:none} /* Accueil / Réparation / Boutique / Mod Console / Récupération / Admin : masqués sur mobile, ne laisse que favoris + panier */
