@@ -71,7 +71,7 @@ button{font-family:inherit}
 .hf-track{position:relative;width:100%;height:100%;transform-style:preserve-3d}
 .hf-slide{position:absolute;top:50%;left:50%;width:320px;height:320px;display:flex;align-items:center;justify-content:center;will-change:transform,opacity,filter;text-decoration:none;transition:opacity .25s ease;cursor:pointer}
 .hf-slide img{width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
-.hf-dots{display:flex;gap:.4rem;justify-content:center;margin-top:.6rem;transition:opacity .3s ease}
+.hf-dots{position:relative;z-index:2;display:flex;gap:.4rem;justify-content:center;margin-top:.6rem;transition:opacity .3s ease}
 .hero-flow-left.is-zoomed .hf-dots{opacity:0;pointer-events:none}
 .hf-dot{width:10px;height:10px;border-radius:50%;background:var(--faint);border:none;cursor:pointer;padding:0;transition:background .2s,transform .2s}
 .hf-dot.on{background:var(--leaf-deep);transform:scale(1.35)}
@@ -82,6 +82,9 @@ button{font-family:inherit}
   transition:opacity .45s ease,transform .5s cubic-bezier(.22,.9,.25,1)}
 .hf-stage-wrap.is-zoomed .hf-zoom-img{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto;cursor:zoom-out}
 .hf-panel-eyebrow{font-family:'Inter',sans-serif;font-size:.95rem;color:var(--leaf);font-weight:600;margin:0 0 .3rem}
+.hf-panel-name-wrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s cubic-bezier(.22,.8,.25,1)}
+.hero-flow.hf-show-desc .hf-panel-name-wrap{grid-template-rows:1fr}
+.hf-panel-name-inner{overflow:hidden;min-height:0}
 #hfPanelName{font-family:'Inter',sans-serif;font-weight:600;font-size:clamp(2rem,4.5vw,3.1rem);line-height:1.05;color:var(--ink);letter-spacing:-.02em;max-width:18ch;margin:0}
 .hf-panel-desc-wrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s cubic-bezier(.22,.8,.25,1)}
 .hero-flow.hf-show-desc .hf-panel-desc-wrap{grid-template-rows:1fr}
@@ -98,6 +101,7 @@ button{font-family:inherit}
   .hero-flow-left,.hero-flow-right{flex:0 1 auto} /* en colonne, le flex-basis desktop (580/320px) devenait une hauteur forcée */
   .hero-flow-right{text-align:center}
   #hfPanelName,.hf-panel-desc,.hf-panel-desc-wrap{margin-left:auto;margin-right:auto} /* max-width:18ch/54ch les laissait collés à gauche malgré le texte centré */
+  .hf-panel-name-wrap{justify-items:center}
   .hf-stage{height:220px}
   .hf-slide{width:150px;height:150px}
   .hf-stage-wrap{margin-top:2.6rem}
@@ -117,9 +121,9 @@ button{font-family:inherit}
   .shop-hero .hero-flow{max-width:1680px} /* le carrousel occupe (presque) toute la largeur de la page, plus seulement celle du .wrap standard du site */
   .hero-flow-left{flex:2.3 1 580px} /* beaucoup plus de place qu'au panneau de texte, pour que les cartes ne soient plus tronquées sur les côtés */
   .hero-flow-right{flex:1 1 320px;max-width:30rem}
-  .hf-stage{height:520px}
-  .hf-slide{width:380px;height:380px}
-  .hf-dots{margin-top:1.1rem}
+  .hf-stage{height:640px} /* zone plus grande, pour que les cartes/photos hautes (ex. console) ne soient plus tronquées */
+  .hf-slide{width:340px;height:340px} /* cartes elles-mêmes un peu réduites (voir aussi le scale réduit dans vente.js) */
+  .hf-dots{margin-top:1.4rem}
 }
 
 .catbar{position:sticky;top:72px;z-index:90;isolation:isolate;background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border-bottom:1px solid rgba(255,255,255,.4)}

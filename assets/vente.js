@@ -820,7 +820,7 @@ verifyRepairer().then(function(isRepairer){
       desc:"Coloris argent, bloc photo triple capteur, écran et châssis vérifiés avant la mise en vente. Batterie testée, débloqué tout opérateur."},
     {src:'assets/img/xboxseriesx25.png',name:'Xbox Series X — Édition 25 ans',
       desc:"Console et manette assorties en coque translucide verte, avec le logo Xbox rétroéclairé. Vendue avec son câble d'alimentation, testée et fonctionnelle.",
-      imgScale:1.45}, // agrandie (à l'échelle, sans déformer) pour qu'elle paraisse bien plus grande/haute que les autres
+      imgScale:1.15}, // agrandie (à l'échelle, sans déformer) pour qu'elle paraisse un peu plus grande/haute que les autres, sans déborder
     {src:'assets/img/ps5-dualsense-gta6.png',name:'Manette PS5 DualSense — Édition GTA VI',
       desc:"Finition dégradée bleu/violet, logo « VI » gravé sur le pavé tactile, motifs griffures sur les coques. Pavé tactile et gâchettes adaptatives fonctionnels. Testée, bon état général."},
     {src:'assets/img/ps5-dualsense-wolverine.png',name:'Manette PS5 DualSense — Édition Wolverine',
@@ -851,7 +851,7 @@ verifyRepairer().then(function(isRepairer){
       // les cartes s'écartent davantage et restent plus grandes sur les côtés pour
       // occuper tout l'espace disponible, sans jamais toucher le rendu mobile.
       var isWide=window.innerWidth>860;
-      var txMult=isWide?320:205, scaleBase=isWide?1.3:1.22, scaleFall=isWide?0.58:0.78;
+      var txMult=isWide?300:205, scaleBase=isWide?1.08:1.22, scaleFall=isWide?0.5:0.78;
       var tx=offset*txMult,tz=-abs*150,rotY=-offset*20,scale=scaleBase-t*scaleFall;
       el.style.transform='translate(-50%,-50%) translateX('+tx+'px) translateZ('+tz+'px) rotateY('+rotY+'deg) scale('+scale+')';
       // la carte au premier plan ne doit jamais paraître transparente, même pendant
@@ -1065,6 +1065,21 @@ verifyRepairer().then(function(isRepairer){
   }
   stage.addEventListener('pointerup',function(e){endDrag(true,e.clientX,e.clientY);});
   stage.addEventListener('pointercancel',function(){endDrag(false);});
+
+  /* molette / trackpad : même un tout petit mouvement doit faire avancer d'une carte */
+  var wheelLock=false;
+  stage.addEventListener('wheel',function(e){
+    if(zoomed)return;
+    var d=Math.abs(e.deltaX)>=Math.abs(e.deltaY)?e.deltaX:e.deltaY;
+    if(Math.abs(d)<2)return;
+    e.preventDefault();
+    if(wheelLock)return;
+    wheelLock=true;
+    var activeIdx=((Math.round(position)%n)+n)%n;
+    var dir=d>0?1:-1;
+    jumpTo(((activeIdx+dir)%n+n)%n);
+    setTimeout(function(){wheelLock=false;},380); // le temps qu'une carte se mette en place avant d'en accepter une autre
+  },{passive:false});
 })();
 
 /* scrub photo au survol : déplacer la souris de gauche à droite sur la
