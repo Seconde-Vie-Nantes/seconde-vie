@@ -836,6 +836,7 @@ verifyRepairer().then(function(isRepairer){
   var stageWrap=document.getElementById('hfStageWrap'),zoomImg=document.getElementById('hfZoomImg');
   var heroFlowLeftEl=document.querySelector('.hero-flow-left'),heroFlowEl=document.querySelector('.hero-flow'),shopHeroEl=document.querySelector('.shop-hero');
   var carouselTitle=document.getElementById('hfCarouselTitle');
+  var activeTitle=document.getElementById('hfActiveTitle');
   if(!stage||!track||!dotsBox)return;
   var zoomed=false;
 
@@ -878,6 +879,29 @@ verifyRepairer().then(function(isRepairer){
   // visibles pendant l'animation.
   var isWide=window.innerWidth>860;
   window.addEventListener('resize',function(){isWide=window.innerWidth>860;});
+  var edgeMaskEl=document.querySelector('.hf-edge-mask');
+  // la carte "quasi invisible" que l'utilisateur voit à l'extrémité est celle
+  // à l'offset EDGE-1 (opacité ~0.35-0.4 au repos, pas EDGE qui est déjà à
+  // opacité 0 donc rien à masquer) : le masque démarre (transparent) pile au
+  // bord droit de la carte juste avant elle (offset EDGE-2, encore bien
+  // visible) et devient opaque pour la recouvrir. On mesure la position RÉELLE
+  // (getBoundingClientRect) de cette carte-repère plutôt que de la recalculer
+  // à la main : la carte est en 3D (rotateY + perspective), et sa largeur
+  // projetée à l'écran ne correspond pas à largeur*scale — seul le navigateur
+  // connaît sa vraie boîte. On ne lit qu'UNE carte (pas les 8), donc le coût
+  // reste négligeable même appelé à chaque frame (nécessaire : figer la mesure
+  // au seul instant du changement de carte active la désynchronisait pendant
+  // le petit rebond du ressort d'arrivée).
+  function repositionEdgeOverlay(activeIdx){
+    if(!(edgeMaskEl||activeTitle)||!stageWrap||!slideEls.length)return;
+    var anchorIdx=((activeIdx+EDGE-2)%n+n)%n;
+    var anchorEl=slideEls[anchorIdx];
+    if(!anchorEl)return;
+    var er=anchorEl.getBoundingClientRect(),wr=stageWrap.getBoundingClientRect();
+    var localX=er.right-wr.left;
+    if(edgeMaskEl)edgeMaskEl.style.left=localX+'px';
+    if(activeTitle)activeTitle.style.left=localX+'px';
+  }
   function render(){
     var activeIdx=((Math.round(position)%n)+n)%n;
     var txMult=isWide?300:205, scaleBase=isWide?1.08:1.22, scaleFall=isWide?0.5:0.78;
@@ -907,10 +931,12 @@ verifyRepairer().then(function(isRepairer){
     }
     var dots=dotsBox.querySelectorAll('.hf-dot');
     for(var d=0;d<dots.length;d++)dots[d].classList.toggle('on',d===activeIdx);
+    repositionEdgeOverlay(activeIdx);
 
     if(activeIdx!==shownIdx){
       shownIdx=activeIdx;
       var item=ITEMS[activeIdx];
+      if(activeTitle)activeTitle.textContent=item.name;
       [panelName,panelDesc].forEach(function(el){if(el)el.classList.add('out');});
       setTimeout(function(){
         if(shownIdx!==activeIdx)return;
@@ -952,6 +978,11 @@ verifyRepairer().then(function(isRepairer){
     zoomed=true;
     var slideImg=slideEls[i]&&slideEls[i].querySelector('img');
     var startRect=slideImg?slideImg.getBoundingClientRect():null;
+    // on épingle aussi le titre actif (coin du carrousel) avant qu'il ne
+    // commence à s'effacer, pour pouvoir le faire "voyager" jusqu'au titre
+    // du panneau de droite (voir plus bas).
+    var titleStartRect=(activeTitle&&activeTitle.textContent)?activeTitle.getBoundingClientRect():null;
+    var titleStartStyle=titleStartRect?getComputedStyle(activeTitle):null;
     zoomImg.src=ITEMS[i].src;zoomImg.alt=ITEMS[i].name;
     stageWrap.classList.add('is-zoomed');
     if(heroFlowLeftEl)heroFlowLeftEl.classList.add('is-zoomed');
@@ -980,6 +1011,39 @@ verifyRepairer().then(function(isRepairer){
         zoomImg.style.transform='';
         zoomImg.style.opacity='';
       });
+    }
+
+    // FLIP du titre actif : un clone flottant part de l'emplacement du titre
+    // dans le carrousel et glisse jusqu'à l'emplacement (déjà en place grâce
+    // aux classes ajoutées ci-dessus) du titre dans le panneau de droite, où
+    // le vrai #hfPanelName apparaît pendant ce temps -> impression que c'est
+    // le même titre qui s'y déplace, plutôt qu'un qui disparaît et un autre
+    // qui surgit ailleurs.
+    if(titleStartRect&&titleStartRect.width>0&&panelName){
+      var titleFinalRect=panelName.getBoundingClientRect();
+      if(titleFinalRect.width>0){
+        var floatTitle=document.createElement('div');
+        floatTitle.textContent=activeTitle.textContent;
+        var finalStyle=getComputedStyle(panelName);
+        floatTitle.style.cssText='position:fixed;margin:0;pointer-events:none;z-index:999;'+
+          'left:'+titleStartRect.left+'px;top:'+titleStartRect.top+'px;width:'+titleStartRect.width+'px;height:'+titleStartRect.height+'px;'+
+          'font-family:'+titleStartStyle.fontFamily+';font-weight:'+titleStartStyle.fontWeight+';font-size:'+titleStartStyle.fontSize+';'+
+          'line-height:'+titleStartStyle.lineHeight+';color:'+titleStartStyle.color+';text-align:right;opacity:1';
+        document.body.appendChild(floatTitle);
+        floatTitle.getBoundingClientRect(); // force le reflow avant de relâcher
+        requestAnimationFrame(function(){
+          floatTitle.style.transition='left .45s cubic-bezier(.22,.8,.25,1),top .45s cubic-bezier(.22,.8,.25,1),width .45s cubic-bezier(.22,.8,.25,1),font-size .45s cubic-bezier(.22,.8,.25,1),color .45s ease,opacity .3s ease .18s';
+          floatTitle.style.left=titleFinalRect.left+'px';
+          floatTitle.style.top=titleFinalRect.top+'px';
+          floatTitle.style.width=titleFinalRect.width+'px';
+          floatTitle.style.height=titleFinalRect.height+'px';
+          floatTitle.style.textAlign=finalStyle.textAlign;
+          floatTitle.style.fontSize=finalStyle.fontSize;
+          floatTitle.style.color=finalStyle.color;
+          floatTitle.style.opacity='0';
+        });
+        setTimeout(function(){floatTitle.remove();},520);
+      }
     }
   }
   function closeZoom(){

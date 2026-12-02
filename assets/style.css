@@ -64,6 +64,16 @@ button{font-family:inherit}
 .hero-flow-right{flex:1 1 320px;min-width:260px;transition:transform .45s cubic-bezier(.22,.8,.25,1)}
 .hf-carousel-title{position:absolute;top:0;left:0;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:800;font-size:clamp(1.9rem,3.8vw,2.7rem);margin:0;letter-spacing:-.02em;color:var(--ink);cursor:pointer;transition:opacity .3s ease}
 .hero-flow-left.is-zoomed .hf-carousel-title{opacity:0;pointer-events:none}
+/* masque la carte qui dépasse à droite du carrousel (coverflow oblige) et
+   sert de fond au titre de l'article actif qui prend sa place ; position
+   (left) recalculée en JS pour tomber exactement sur cette carte, quelle
+   que soit la largeur de la zone ; z-index au-dessus des cartes (jusqu'à
+   z-index:100 en JS). */
+.hf-edge-mask{position:absolute;top:0;bottom:0;left:0;width:340px;pointer-events:none;z-index:110;background:linear-gradient(to right,rgba(232,236,230,0) 0%,var(--page-bg) 30%);transition:opacity .3s ease}
+.hf-stage-wrap.is-zoomed .hf-edge-mask{opacity:0}
+.hf-active-title{position:absolute;top:50%;left:0;transform:translateY(-50%);z-index:111;width:260px;padding-left:1.6rem;text-align:left;font-family:'Inter',sans-serif;font-weight:800;font-size:clamp(1rem,1.7vw,1.4rem);line-height:1.25;color:var(--ink);pointer-events:none;transition:opacity .25s ease}
+.hf-stage-wrap.is-zoomed .hf-active-title{opacity:0}
+@media (max-width:860px){ .hf-edge-mask,.hf-active-title{display:none} }
 .hf-stage-wrap{position:relative;width:100%;max-width:980px;overflow:hidden;margin-top:3.4rem}
 .hf-stage{position:relative;height:460px;perspective:1700px;display:flex;align-items:center;justify-content:center;touch-action:pan-y;cursor:grab;transition:opacity .3s ease}
 .hf-stage.dragging{cursor:grabbing}
