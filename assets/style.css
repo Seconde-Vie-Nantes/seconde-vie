@@ -82,7 +82,8 @@ button{font-family:inherit}
 .hf-panel-fade{transition:opacity .38s ease,transform .38s ease}
 .hf-panel-fade.out{opacity:0;transform:translateY(6px)}
 @media (max-width:860px){
-  .hero-flow{flex-direction:column;gap:1.25rem}
+  .hero-flow{flex-direction:column;align-items:stretch;gap:1.25rem}
+  .hero-flow-left,.hero-flow-right{flex:0 1 auto} /* en colonne, le flex-basis desktop (580/320px) devenait une hauteur forcée */
   .hero-flow-right{text-align:center}
   .hf-stage{height:220px}
   .hf-slide{width:150px;height:150px}
