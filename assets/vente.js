@@ -976,16 +976,10 @@ verifyRepairer().then(function(isRepairer){
   }
   document.addEventListener('keydown',function(e){if(zoomed&&e.key==='Escape')closeZoom();});
 
-  /* titre "Les éditions spéciales" centré au-dessus du carrousel (même centre
-     que la carte active, pas toute la page) : cliquer dessus zoome sur la
-     carte active, et il s'efface en fondu quand une carte est agrandie. */
+  /* titre "Les éditions spéciales" collé à gauche au-dessus du carrousel :
+     cliquer dessus zoome sur la carte active, et il s'efface en fondu
+     quand une carte est agrandie. */
   if(carouselTitle&&heroFlowLeftEl){
-    var syncTitlePosition=function(){
-      carouselTitle.style.left=(heroFlowLeftEl.getBoundingClientRect().width/2)+'px';
-    };
-    window.addEventListener('resize',syncTitlePosition);
-    window.addEventListener('load',syncTitlePosition);
-    syncTitlePosition();
     carouselTitle.addEventListener('click',function(){
       if(zoomed)return;
       var activeIdx=((Math.round(position)%n)+n)%n;
