@@ -22,8 +22,9 @@
   .rep-hero h1{color:#fff;font-family:'Fraunces',serif;font-size:2.1rem;margin:0 0 .3rem;text-shadow:0 2px 16px rgba(0,0,0,.4)}
   .rep-hero p{color:rgba(255,255,255,.88);margin:0 0 1.4rem;font-size:1.02rem;text-shadow:0 1px 8px rgba(0,0,0,.4)}
   .rep-search-wrap{position:relative}
-  .rep-search{width:100%;background:#fff;border:none;border-radius:999px;padding:1rem 1.4rem;font-size:1.05rem;font-family:inherit;box-shadow:0 12px 32px rgba(0,0,0,.28);outline:none}
+  .rep-search{width:100%;background:#fff;border:none;border-radius:999px;padding:1rem 1.4rem 1rem 3.1rem;font-size:1.05rem;font-family:inherit;box-shadow:0 12px 32px rgba(0,0,0,.28);outline:none}
   .rep-search::placeholder{color:#9a9a9a}
+  .rep-search-icon{position:absolute;top:50%;left:1.2rem;transform:translateY(-50%);color:#9a9a9a;pointer-events:none}
   .rep-results{position:absolute;top:calc(100% + .6rem);left:0;right:0;background:#fff;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.28);text-align:left;overflow:hidden;z-index:5;display:none;max-height:420px;overflow-y:auto}
   .rep-results.is-open{display:block}
   .rep-result{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.75rem 1.1rem;border-bottom:1px solid var(--mist);cursor:default}
@@ -91,14 +92,9 @@
     <a class="brand" href="index.html">
       <img src="logo.png" alt="Seconde Vie" class="brand-logo">
     </a>
-    <label class="search">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-      <input type="search" placeholder="Rechercher une réparation…" oninput="repSearchInput(this.value)" aria-label="Rechercher">
-    </label>
     <div class="head-actions">
       <a class="btn-ghost" href="index.html">Accueil</a>
       <a class="btn-ghost is-on" href="reparation.html">Réparation</a>
-      <a class="btn-ghost" href="espace-perso.html">Espace perso</a>
       <a class="icon-btn" href="cart.html" aria-label="Panier" title="Panier">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.5 3h2l2.4 12.1a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.6L21 7H6"/></svg>
         <span class="count-badge cart-count">0</span>
@@ -123,6 +119,7 @@
     <h1>On répare vos appareils</h1>
     <p>Smartphones, consoles et manettes — trouvez votre modèle, une pièce ou une panne.</p>
     <div class="rep-search-wrap">
+      <svg class="rep-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
       <input type="text" class="rep-search" id="repSearch" placeholder="Modèle, pièce ou type de réparation…" oninput="repSearchInput(this.value)" autocomplete="off">
       <div class="rep-results" id="repResults"></div>
     </div>
@@ -142,9 +139,6 @@
 <main class="wrap rep-list-wrap">
   <div class="rep-list-top">
     <h2>Toutes nos prestations</h2>
-    <select class="rep-model-select" id="repModelSelect" onchange="repModelFilterChange(this.value)" aria-label="Filtrer par modèle">
-      <option value="">Tous les modèles</option>
-    </select>
   </div>
   <div id="repList"></div>
 </main>
@@ -299,8 +293,9 @@
   }
 
   function populateModelSelect(){
-    var models = Array.from(new Set(PRESTATIONS.map(function(r){return r.modele;}).filter(Boolean))).sort(function(a,b){return a.localeCompare(b);});
     var sel = document.getElementById('repModelSelect');
+    if(!sel)return;
+    var models = Array.from(new Set(PRESTATIONS.map(function(r){return r.modele;}).filter(Boolean))).sort(function(a,b){return a.localeCompare(b);});
     sel.innerHTML = '<option value="">Tous les modèles</option>' +
       models.map(function(m){return '<option value="'+esc(m)+'">'+esc(m)+'</option>';}).join('');
   }
@@ -308,7 +303,8 @@
   window.repModelFilterChange = function(v){
     MODEL_FILTER = v;
     renderList();
-    document.getElementById('repModelSelect').value = v;
+    var sel = document.getElementById('repModelSelect');
+    if(sel)sel.value = v;
   };
 
   // ---- menu de navigation par type d'appareil (type > marque > modèle) ----
@@ -405,7 +401,8 @@
   };
   function deviceMenuPickModel(modele){
     MODEL_FILTER = modele;
-    document.getElementById('repModelSelect').value = modele;
+    var sel = document.getElementById('repModelSelect');
+    if(sel)sel.value = modele;
     renderList();
     closeDeviceMenu();
     document.getElementById('repDeviceSearch').value = modele;
