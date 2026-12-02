@@ -803,7 +803,9 @@ loadDbArts();
       var t=Math.min(abs/EDGE,1); // 0 au centre, 1 tout au bord (= invisible, jamais de saut brusque)
       var tx=offset*280,tz=-abs*150,rotY=-offset*20,scale=1.22-t*0.62;
       el.style.transform='translate(-50%,-50%) translateX('+tx+'px) translateZ('+tz+'px) rotateY('+rotY+'deg) scale('+scale+')';
-      el.style.opacity=String(Math.max(0,Math.pow(1-t,1.5)));
+      // la carte au premier plan ne doit jamais paraître transparente, même pendant
+      // le petit rebond d'arrivée (une micro-déviation du centre ne doit pas se voir)
+      el.style.opacity=t<0.07?'1':String(Math.max(0,Math.pow(1-t,1.5)));
       var shadowOpac=Math.max(0,0.36*(1-t)),shadowBlur=26-Math.min(abs,3)*3,shadowY=16+abs*2;
       var brightness=abs<0.15?1:Math.max(.86,1-abs*0.05);
       el.style.filter='drop-shadow(0 '+shadowY+'px '+shadowBlur+'px rgba(30,46,20,'+shadowOpac+')) brightness('+brightness+')';
@@ -862,12 +864,15 @@ loadDbArts();
       // qui apparaît par-dessus.
       zoomImg.style.transition='none';
       var finalRect=zoomImg.getBoundingClientRect();
-      var scaleX=startRect.width/finalRect.width,scaleY=startRect.height/finalRect.height;
+      // une seule échelle (pas scaleX/scaleY séparés) : les deux boîtes n'ont pas le même
+      // ratio largeur/hauteur, et une échelle différente par axe étirait l'image (elle se
+      // "déformait") pendant l'animation au lieu de grandir proprement.
+      var scale=Math.min(startRect.width/finalRect.width,startRect.height/finalRect.height);
       var startCx=startRect.left+startRect.width/2,startCy=startRect.top+startRect.height/2;
       var finalCx=finalRect.left+finalRect.width/2,finalCy=finalRect.top+finalRect.height/2;
       var dx=startCx-finalCx,dy=startCy-finalCy;
       zoomImg.style.opacity='1';
-      zoomImg.style.transform='translate(-50%,-50%) translate('+dx+'px,'+dy+'px) scale('+scaleX+','+scaleY+')';
+      zoomImg.style.transform='translate(-50%,-50%) translate('+dx+'px,'+dy+'px) scale('+scale+')';
       zoomImg.getBoundingClientRect(); // force le reflow avant de relâcher
       requestAnimationFrame(function(){
         zoomImg.style.transition='';
