@@ -74,8 +74,12 @@ button{font-family:inherit}
 #hfPanelName{font-family:'Inter',sans-serif;font-weight:600;font-size:clamp(2rem,4.5vw,3.1rem);line-height:1.05;color:var(--ink);letter-spacing:-.02em;max-width:18ch;margin:0}
 .hf-panel-desc-wrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s cubic-bezier(.22,.8,.25,1)}
 .hero-flow.hf-show-desc .hf-panel-desc-wrap{grid-template-rows:1fr}
+.hf-panel-desc-inner{overflow:hidden;min-height:0}
 .hf-panel-desc{margin:.85rem 0 0;color:var(--mid);font-size:1.02rem;max-width:54ch;min-height:0;overflow:hidden;opacity:0;transform:translateY(-100%);transition:opacity .3s ease,transform .5s cubic-bezier(.22,.8,.25,1)}
 .hero-flow.hf-show-desc .hf-panel-desc{opacity:1;transform:translateY(0)}
+.hf-view-btn{display:inline-block;margin-top:1rem;padding:.7rem 1.4rem;border-radius:6px;background:var(--ink);color:#fff;font-weight:600;font-size:.92rem;text-decoration:none;opacity:0;transform:translateY(-100%);transition:opacity .3s ease .05s,transform .5s cubic-bezier(.22,.8,.25,1) .05s}
+.hero-flow.hf-show-desc .hf-view-btn{opacity:1;transform:translateY(0)}
+.hf-view-btn:hover{filter:brightness(1.15)}
 .hf-panel-fade{transition:opacity .38s ease,transform .38s ease}
 .hf-panel-fade.out{opacity:0;transform:translateY(6px)}
 @media (max-width:860px){
