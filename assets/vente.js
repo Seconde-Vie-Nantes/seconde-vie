@@ -805,6 +805,7 @@ verifyRepairer().then(function(isRepairer){
   var panelName=document.getElementById('hfPanelName'),panelDesc=document.getElementById('hfPanelDesc');
   var stageWrap=document.getElementById('hfStageWrap'),zoomImg=document.getElementById('hfZoomImg');
   var heroFlowLeftEl=document.querySelector('.hero-flow-left'),heroFlowEl=document.querySelector('.hero-flow'),shopHeroEl=document.querySelector('.shop-hero');
+  var carouselTitle=document.getElementById('hfCarouselTitle');
   if(!stage||!track||!dotsBox)return;
   var zoomed=false;
 
@@ -819,7 +820,13 @@ verifyRepairer().then(function(isRepairer){
       desc:"Coloris argent, bloc photo triple capteur, écran et châssis vérifiés avant la mise en vente. Batterie testée, débloqué tout opérateur."},
     {src:'assets/img/xboxseriesx25.png',name:'Xbox Series X — Édition 25 ans',
       desc:"Console et manette assorties en coque translucide verte, avec le logo Xbox rétroéclairé. Vendue avec son câble d'alimentation, testée et fonctionnelle.",
-      imgScale:1.45} // agrandie (à l'échelle, sans déformer) pour qu'elle paraisse bien plus grande/haute que les autres
+      imgScale:1.45}, // agrandie (à l'échelle, sans déformer) pour qu'elle paraisse bien plus grande/haute que les autres
+    {src:'assets/img/ps5-dualsense-gta6.png',name:'Manette PS5 DualSense — Édition GTA VI',
+      desc:"Finition dégradée bleu/violet, logo « VI » gravé sur le pavé tactile, motifs griffures sur les coques. Pavé tactile et gâchettes adaptatives fonctionnels. Testée, bon état général."},
+    {src:'assets/img/ps5-dualsense-wolverine.png',name:'Manette PS5 DualSense — Édition Wolverine',
+      desc:"Finition noir et jaune griffures, joysticks et croix directionnelle jaunes, logo PlayStation gravé. Pavé tactile et gâchettes adaptatives fonctionnels. Testée, bon état général."},
+    {src:'assets/img/ps5-dualsense-indigo.png',name:'Manette PS5 DualSense — Chroma Indigo',
+      desc:"Finition dégradée violet/bleu nacrée, pavé tactile et gâchettes adaptatives fonctionnels. Testée, bon état général."}
   ];
   var n=ITEMS.length,slideEls=[],shownIdx=-1;
   var position=0,target=null,springV=0; // springV : vitesse du petit rebond à l'arrivée
@@ -968,6 +975,24 @@ verifyRepairer().then(function(isRepairer){
     zoomImg.addEventListener('pointercancel',function(){zoomDragging=false;});
   }
   document.addEventListener('keydown',function(e){if(zoomed&&e.key==='Escape')closeZoom();});
+
+  /* titre "Les éditions spéciales" centré au-dessus du carrousel (même centre
+     que la carte active, pas toute la page) : cliquer dessus zoome sur la
+     carte active, et il s'efface en fondu quand une carte est agrandie. */
+  if(carouselTitle&&heroFlowLeftEl){
+    var syncTitlePosition=function(){
+      carouselTitle.style.left=(heroFlowLeftEl.getBoundingClientRect().width/2)+'px';
+    };
+    window.addEventListener('resize',syncTitlePosition);
+    window.addEventListener('load',syncTitlePosition);
+    syncTitlePosition();
+    carouselTitle.addEventListener('click',function(){
+      if(zoomed)return;
+      var activeIdx=((Math.round(position)%n)+n)%n;
+      position=activeIdx;target=null;springV=0;render();
+      openZoom(activeIdx);
+    });
+  }
 
   ITEMS.forEach(function(item,i){
     var el=document.createElement('div');

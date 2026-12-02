@@ -42,14 +42,14 @@ button{font-family:inherit}
 .trust-in{display:flex;flex-wrap:wrap;gap:1.5rem;padding:.55rem 0;font-size:.82rem;font-weight:500;justify-content:center}
 .trust-in span{display:inline-flex;align-items:center;gap:.4rem;opacity:.92}
 
-.mode-switch-wrap{background:#fff;padding:.65rem 0}
-.mode-switch{display:flex;gap:.6rem}
-.mode-btn{flex:1 1 0;padding:.5rem 1.1rem;background:var(--ink);color:#fff;font-weight:700;font-size:.88rem;text-decoration:none;text-align:center;border-radius:8px;transition:opacity .15s}
+.mode-switch-wrap{background:#fff;padding:.5rem 0}
+.mode-switch{display:flex;gap:.4rem;justify-content:center}
+.mode-btn{flex:0 0 auto;padding:.32rem .85rem;background:var(--ink);color:#fff;font-weight:700;font-size:.78rem;text-decoration:none;text-align:center;border-radius:7px;transition:opacity .15s}
 .mode-btn:not(.is-on){opacity:.72}
 .mode-btn:hover{opacity:1}
 @media (max-width:640px){
-  .mode-switch{gap:.5rem}
-  .mode-btn{padding:.45rem .8rem;font-size:.82rem}
+  .mode-switch{gap:.35rem}
+  .mode-btn{padding:.3rem .7rem;font-size:.74rem}
 }
 .shop-hero{padding:2.75rem 0 1.5rem;background:var(--page-bg);transition:background-color .5s ease}
 .shop-hero.hf-zoomed{background:#fff}
@@ -60,9 +60,11 @@ button{font-family:inherit}
 /* ─── Carrousel "coverflow" du hero boutique ─── */
 .hero-flow{display:flex;align-items:center;gap:2.75rem;width:100%;overflow:hidden;transition:gap .45s cubic-bezier(.22,.8,.25,1)}
 .hero-flow.hf-zoomed{gap:1.1rem}
-.hero-flow-left{flex:1 1 580px;min-width:0}
+.hero-flow-left{position:relative;flex:1 1 580px;min-width:0}
 .hero-flow-right{flex:1 1 320px;min-width:260px;transition:transform .45s cubic-bezier(.22,.8,.25,1)}
-.hf-stage-wrap{position:relative;width:100%;max-width:980px;overflow:hidden}
+.hf-carousel-title{position:absolute;top:0;left:0;transform:translateX(-50%);white-space:nowrap;font-family:'Inter',sans-serif;font-weight:800;font-size:clamp(1.5rem,3vw,2.2rem);margin:0;letter-spacing:-.02em;color:var(--ink);cursor:pointer;transition:opacity .3s ease}
+.hero-flow-left.is-zoomed .hf-carousel-title{opacity:0;pointer-events:none}
+.hf-stage-wrap{position:relative;width:100%;max-width:980px;overflow:hidden;margin-top:3.4rem}
 .hf-stage{position:relative;height:460px;perspective:1700px;display:flex;align-items:center;justify-content:center;touch-action:pan-y;cursor:grab;transition:opacity .3s ease}
 .hf-stage.dragging{cursor:grabbing}
 .hf-stage-wrap.is-zoomed .hf-stage{opacity:0;pointer-events:none}
@@ -71,7 +73,7 @@ button{font-family:inherit}
 .hf-slide img{width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
 .hf-dots{display:flex;gap:.4rem;justify-content:center;margin-top:.6rem;transition:opacity .3s ease}
 .hero-flow-left.is-zoomed .hf-dots{opacity:0;pointer-events:none}
-.hf-dot{width:6px;height:6px;border-radius:50%;background:var(--line);border:none;cursor:pointer;padding:0;transition:background .2s,transform .2s}
+.hf-dot{width:10px;height:10px;border-radius:50%;background:var(--faint);border:none;cursor:pointer;padding:0;transition:background .2s,transform .2s}
 .hf-dot.on{background:var(--leaf-deep);transform:scale(1.35)}
 
 .hf-zoom-img{position:absolute;top:50%;left:50%;width:min(620px,78%);max-height:92%;object-fit:contain;
@@ -98,7 +100,9 @@ button{font-family:inherit}
   #hfPanelName,.hf-panel-desc,.hf-panel-desc-wrap{margin-left:auto;margin-right:auto} /* max-width:18ch/54ch les laissait collés à gauche malgré le texte centré */
   .hf-stage{height:220px}
   .hf-slide{width:150px;height:150px}
-  .head-actions .btn-ghost{display:none} /* Accueil / Réparation / Boutique / Mod Console / Récupération / Admin : masqués sur mobile, ne laisse que favoris + panier */
+  .hf-stage-wrap{margin-top:2.6rem}
+  .hf-carousel-title{font-size:1.25rem}
+  .head-actions .btn-ghost{display:none} /* Accueil / Réparation / Boutique / Admin : masqués sur mobile, ne laisse que favoris + panier */
 }
 @media (min-width:861px){
   /* sur grand écran, on retrouve le rendu du prototype carrousel validé :
