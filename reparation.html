@@ -34,13 +34,16 @@
   .rep-result-price{font-weight:700;font-size:.92rem;white-space:nowrap}
   .rep-results-empty{padding:1rem 1.1rem;color:var(--mid);font-size:.88rem}
   .rep-list-wrap{padding:2.4rem 0 3rem}
-  .rep-list-wrap h2{font-family:'Fraunces',serif;font-size:1.5rem;margin:0 0 1.2rem}
+  .rep-list-top{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin:0 0 1.2rem}
+  .rep-list-wrap h2{font-family:'Fraunces',serif;font-size:1.5rem;margin:0}
+  .rep-model-select{padding:.6rem .9rem;border-radius:999px;border:1px solid var(--mist);background:#fff;font-family:inherit;font-size:.9rem;color:var(--ink);cursor:pointer}
   .rep-group{margin-bottom:1.8rem}
   .rep-group-title{font-weight:700;font-size:1rem;margin:0 0 .6rem;padding-bottom:.4rem;border-bottom:2px solid var(--ink)}
   .rep-rows{display:flex;flex-direction:column;border-radius:var(--radius-sm);overflow:hidden;border:1px solid var(--mist)}
-  .rep-row{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem 1rem;background:#fff;border-bottom:1px solid var(--mist)}
+  .rep-row{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem 1rem;background:#fff;border-bottom:1px solid var(--mist);cursor:pointer;transition:background .12s}
   .rep-row:last-child{border-bottom:none}
   .rep-row:nth-child(even){background:var(--sand,#faf9f6)}
+  .rep-row:hover{background:var(--mist)}
   .rep-row-left{min-width:0}
   .rep-row-name{font-weight:600;font-size:.94rem}
   .rep-row-meta{font-size:.78rem;color:var(--mid);margin-top:.1rem}
@@ -48,6 +51,14 @@
   .rep-row-price{font-weight:700}
   .rep-row-duree{font-size:.76rem;color:var(--mid)}
   .rep-empty-state{color:var(--mid);padding:1rem 0}
+  .rep-result{cursor:pointer}
+  .rep-detail-img{width:100%;border-radius:var(--radius-sm);margin-bottom:1rem;display:block;max-height:280px;object-fit:contain;background:var(--mist)}
+  .rep-detail-noimg{width:100%;border-radius:var(--radius-sm);margin-bottom:1rem;background:var(--mist);display:flex;align-items:center;justify-content:center;height:140px;color:var(--mid);font-size:.85rem}
+  .rep-detail-meta{font-size:.9rem;color:var(--mid);margin-bottom:.8rem}
+  .rep-detail-row{display:flex;justify-content:space-between;align-items:center;padding:.6rem 0;border-top:1px solid var(--mist)}
+  .rep-detail-row:first-of-type{border-top:none}
+  .rep-detail-price{font-weight:700;font-size:1.1rem}
+  .rep-detail-qual{font-size:.85rem;color:var(--mid)}
   @media (max-width:640px){
     .rep-hero{min-height:360px}
     .rep-hero h1{font-size:1.6rem}
@@ -111,9 +122,19 @@
 </section>
 
 <main class="wrap rep-list-wrap">
-  <h2>Toutes nos prestations</h2>
+  <div class="rep-list-top">
+    <h2>Toutes nos prestations</h2>
+    <select class="rep-model-select" id="repModelSelect" onchange="repModelFilterChange(this.value)" aria-label="Filtrer par modèle">
+      <option value="">Tous les modèles</option>
+    </select>
+  </div>
   <div id="repList"></div>
 </main>
+
+<div class="overlay" id="repDetailOverlay"><div class="modal modal-sm">
+  <div class="modal-head"><h2 id="repDetailTitle"></h2><button class="x" onclick="closeOverlay('repDetailOverlay')">✕</button></div>
+  <div class="modal-body" id="repDetailBody"></div>
+</div></div>
 
 <footer class="site-foot">
   <div class="wrap foot-in">
@@ -209,7 +230,7 @@
     box.innerHTML = scored.map(function(x){
       var r=x.r;
       var meta=[targetLabel(r),r.modele].filter(Boolean).join(' · ');
-      return '<div class="rep-result"><div class="rep-result-left"><div class="rep-result-name">'+esc(r.reparation||r.titre||'')+'</div><div class="rep-result-meta">'+esc(meta)+'</div></div><div class="rep-result-price">'+esc(priceLabel(r))+'</div></div>';
+      return '<div class="rep-result" onclick="repShowDetail(\''+esc(r.id)+'\')"><div class="rep-result-left"><div class="rep-result-name">'+esc(r.reparation||r.titre||'')+'</div><div class="rep-result-meta">'+esc(meta)+'</div></div><div class="rep-result-price">'+esc(priceLabel(r))+'</div></div>';
     }).join('');
     box.classList.add('is-open');
   }
@@ -232,10 +253,14 @@
     }
   });
 
+  var MODEL_FILTER = '';
+  var PRESTATIONS_BY_ID = {};
+
   function renderList(){
+    var filtered = MODEL_FILTER ? PRESTATIONS.filter(function(r){return r.modele===MODEL_FILTER;}) : PRESTATIONS;
     var groups = {};
     var order = [];
-    PRESTATIONS.forEach(function(r){
+    filtered.forEach(function(r){
       var key = targetLabel(r) || 'Autre';
       if(!groups[key]){groups[key]=[]; order.push(key);}
       groups[key].push(r);
@@ -248,15 +273,57 @@
         rows.map(function(r){
           var meta=[r.modele,r.categorie].filter(Boolean).join(' · ');
           var duree=dureeLabel(r);
-          return '<div class="rep-row"><div class="rep-row-left"><div class="rep-row-name">'+esc(r.reparation||r.titre||'')+'</div><div class="rep-row-meta">'+esc(meta)+'</div></div><div class="rep-row-right"><div class="rep-row-price">'+esc(priceLabel(r))+'</div>'+(duree?'<div class="rep-row-duree">'+esc(duree)+'</div>':'')+'</div></div>';
+          return '<div class="rep-row" onclick="repShowDetail(\''+esc(r.id)+'\')"><div class="rep-row-left"><div class="rep-row-name">'+esc(r.reparation||r.titre||'')+'</div><div class="rep-row-meta">'+esc(meta)+'</div></div><div class="rep-row-right"><div class="rep-row-price">'+esc(priceLabel(r))+'</div>'+(duree?'<div class="rep-row-duree">'+esc(duree)+'</div>':'')+'</div></div>';
         }).join('')+
       '</div></div>';
     }).join('');
-    document.getElementById('repList').innerHTML = html || '<p class="rep-empty-state">Aucune prestation disponible pour le moment.</p>';
+    document.getElementById('repList').innerHTML = html || '<p class="rep-empty-state">Aucune prestation pour ce modèle.</p>';
   }
+
+  function populateModelSelect(){
+    var models = Array.from(new Set(PRESTATIONS.map(function(r){return r.modele;}).filter(Boolean))).sort(function(a,b){return a.localeCompare(b);});
+    var sel = document.getElementById('repModelSelect');
+    sel.innerHTML = '<option value="">Tous les modèles</option>' +
+      models.map(function(m){return '<option value="'+esc(m)+'">'+esc(m)+'</option>';}).join('');
+  }
+
+  window.repModelFilterChange = function(v){
+    MODEL_FILTER = v;
+    renderList();
+  };
+
+  // ---- détail / photo de la pièce ----
+  function noImgBlock(){
+    return '<div class="rep-detail-noimg">Pas de photo disponible</div>';
+  }
+
+  window.repShowDetail = function(id){
+    var r = PRESTATIONS_BY_ID[id];
+    if(!r) return;
+    var meta = [targetLabel(r), r.modele, r.categorie].filter(Boolean).join(' · ');
+    var body = '';
+    if(r.qualites && r.qualites.length){
+      body += r.image ? '<img class="rep-detail-img" src="'+esc(r.image)+'" alt="">' : (r.qualites[0].image ? '<img class="rep-detail-img" src="'+esc(r.qualites[0].image)+'" alt="">' : noImgBlock());
+      body += '<div class="rep-detail-meta">'+esc(meta)+'</div>';
+      body += r.qualites.map(function(q){
+        return '<div class="rep-detail-row"><div class="rep-detail-qual">'+esc(q.label||'')+(q.duree?' · '+esc(q.duree):'')+'</div><div class="rep-detail-price">'+esc(eur(q.prix)||'Sur devis')+'</div></div>';
+      }).join('');
+    } else {
+      body += r.image ? '<img class="rep-detail-img" src="'+esc(r.image)+'" alt="">' : noImgBlock();
+      body += '<div class="rep-detail-meta">'+esc(meta)+'</div>';
+      body += '<div class="rep-detail-row"><div class="rep-detail-qual">'+esc(dureeLabel(r)||'Durée à définir')+'</div><div class="rep-detail-price">'+esc(priceLabel(r))+'</div></div>';
+    }
+    document.getElementById('repDetailTitle').textContent = r.reparation || r.titre || 'Réparation';
+    document.getElementById('repDetailBody').innerHTML = body;
+    // ferme la liste de résultats de recherche pour ne pas la laisser ouverte derrière
+    var resBox=document.getElementById('repResults'); if(resBox) resBox.classList.remove('is-open');
+    openOverlay('repDetailOverlay');
+  };
 
   fetch('assets/prestations.json?v=1').then(function(r){return r.json();}).then(function(data){
     PRESTATIONS = data||[];
+    PRESTATIONS.forEach(function(r){PRESTATIONS_BY_ID[r.id]=r;});
+    populateModelSelect();
     renderList();
     if(window.updateShopBadges) updateShopBadges();
   }).catch(function(){
