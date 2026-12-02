@@ -28,8 +28,8 @@
       <input type="search" placeholder="Rechercher un article…" oninput="onSearch(this.value)" aria-label="Rechercher">
     </label>
     <div class="head-actions">
-      <a class="btn-ghost is-on" href="index.html">Accueil</a>
-      <a class="btn-ghost" href="reparation.html">Réparation</a>
+      <a class="mode-btn is-on" href="index.html">Acheter</a>
+      <a class="mode-btn" href="reparation.html">Réparer</a>
       <button class="btn-ghost" id="saveFileBtn" onclick="saveDataFile()" style="display:none">💾 Enregistrer</button>
       <button class="btn-ghost" id="resetBtn" onclick="clearPreview()" style="display:none">↻ Réinit. aperçu</button>
       <button class="icon-btn" onclick="openFavs()" aria-label="Favoris" title="Favoris">
@@ -53,13 +53,6 @@
 </div></div>
 
 <script src="assets/head-fx.js?v=80" defer></script>
-
-<div class="mode-switch-wrap">
-  <div class="wrap mode-switch">
-    <a class="mode-btn is-on" href="index.html">Acheter</a>
-    <a class="mode-btn" href="reparation.html">Réparer</a>
-  </div>
-</div>
 
 <section class="shop-hero">
   <div class="wrap hero-flow">
@@ -186,6 +179,6 @@
 
 <script src="assets/data.js?v=80"></script>
 <script src="assets/shop-state.js?v=80"></script>
-<script src="assets/vente.js?v=82"></script>
+<script src="assets/vente.js?v=83"></script>
 </body>
 </html>
