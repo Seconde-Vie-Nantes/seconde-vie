@@ -828,7 +828,7 @@ loadDbArts();
 
   // ressort amorti (légèrement sous-amorti -> petit rebond) qui amène la carte
   // visée pile en face, sans jamais s'arrêter entre deux cartes.
-  var SPRING_K=0.00019,SPRING_D=0.0082;
+  var SPRING_K=0.00016,SPRING_D=0.0105;
   function tick(ts){
     if(tick._last==null)tick._last=ts;
     var dt=Math.min(32,ts-tick._last);tick._last=ts;
