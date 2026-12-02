@@ -42,6 +42,15 @@ button{font-family:inherit}
 .trust-in{display:flex;flex-wrap:wrap;gap:1.5rem;padding:.55rem 0;font-size:.82rem;font-weight:500;justify-content:center}
 .trust-in span{display:inline-flex;align-items:center;gap:.4rem;opacity:.92}
 
+.mode-switch-wrap{background:#fff;padding:1.4rem 0}
+.mode-switch{display:flex;gap:1rem}
+.mode-btn{flex:1 1 0;padding:.9rem 1.5rem;background:var(--ink);color:#fff;font-weight:700;font-size:1.05rem;text-decoration:none;text-align:center;border-radius:10px;transition:opacity .15s}
+.mode-btn:not(.is-on){opacity:.72}
+.mode-btn:hover{opacity:1}
+@media (max-width:640px){
+  .mode-switch{gap:.7rem}
+  .mode-btn{padding:.8rem 1rem;font-size:.95rem}
+}
 .shop-hero{padding:2.75rem 0 1.5rem;background:var(--page-bg);transition:background-color .5s ease}
 .shop-hero.hf-zoomed{background:#fff}
 .shop-hero .eyebrow{font-family:'Inter',sans-serif;font-size:.95rem;color:var(--leaf);font-weight:600;margin-bottom:.3rem}
