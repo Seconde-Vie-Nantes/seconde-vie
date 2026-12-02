@@ -210,7 +210,37 @@ function togglePhoto(el){photoOnly=!photoOnly;el.classList.toggle('is-on',photoO
 function toggleHideSold(el){hideSold=!hideSold;el.classList.toggle('is-on',hideSold);render();}
 function toggleSold(id){for(var i=0;i<arts.length;i++)if(arts[i].id===id){arts[i].sold=!arts[i].sold;break;}saveArts();render();}
 function toggleDraft(id){for(var i=0;i<arts.length;i++)if(arts[i].id===id){arts[i].draft=!arts[i].draft;break;}saveArts();render();}
-function delArt(id){if(!confirm('Supprimer cet article de l\'aperçu ?'))return;arts=arts.filter(function(a){return a.id!==id;});saveArts();render();}
+function delArt(id){if(!confirm('Supprimer cet article de l\'aperçu ?'))return;arts=arts.filter(function(a){return a.id!==id;});saveArts();render();if(document.getElementById('manageOverlay'))renderManageList();}
+
+/* ════════════ GESTION DE TOUS LES ARTICLES (en stock ou non) ════════════ */
+function openManage(){renderManageList();openOverlay('manageOverlay');}
+function renderManageList(){
+  var box=document.getElementById('manageList');if(!box)return;
+  var q=(document.getElementById('manageSearch').value||'').toLowerCase();
+  var stockF=document.getElementById('manageStockFilter').value;
+  var list=arts.filter(function(a){
+    if(stockF==='stock'&&a.sold)return false;
+    if(stockF==='sold'&&!a.sold)return false;
+    if(q&&(a.title||'').toLowerCase().indexOf(q)<0&&(a.cat||'').toLowerCase().indexOf(q)<0&&(getBrand(a)||'').toLowerCase().indexOf(q)<0)return false;
+    return true;
+  }).sort(function(a,b){return (a.title||'').localeCompare(b.title||'');});
+  if(!list.length){box.innerHTML='<div class="manage-empty">Aucun article pour ce filtre.</div>';return;}
+  box.innerHTML=list.map(function(a){
+    var img=firstImg(a);
+    var mp=minPrice(a);
+    var meta=[a.cat,getBrand(a)].filter(Boolean).join(' · ');
+    return '<div class="manage-row'+(a.sold?' is-sold':'')+(a.draft?' is-draft':'')+'">'+
+      (img?'<img src="'+escapeHtml(img)+'" alt="">':'<div class="manage-row-noimg" style="width:48px;height:48px;background:var(--mist);border-radius:8px;flex:0 0 auto"></div>')+
+      '<div class="mr-info"><div class="mr-title">'+escapeHtml(a.title||'(sans titre)')+(a.draft?' <span style="color:var(--mid);font-weight:500">(brouillon)</span>':'')+'</div><div class="mr-meta">'+escapeHtml(meta)+'</div></div>'+
+      '<div class="mr-price">'+(mp!==null?mp+' €':'Indisponible')+'</div>'+
+      '<div class="mr-actions">'+
+        '<button class="iconbtn" title="'+(a.sold?'Remettre en stock':'Marquer rupture')+'" onclick="toggleSold(\''+a.id+'\');renderManageList()">'+(a.sold?'📦':'🚫')+'</button>'+
+        '<button class="iconbtn" title="'+(a.draft?'Publier':'Mettre en brouillon')+'" onclick="toggleDraft(\''+a.id+'\');renderManageList()">'+(a.draft?'👁️':'🙈')+'</button>'+
+        '<button class="iconbtn" title="Modifier" onclick="closeOverlay(\'manageOverlay\');openEdit(\''+a.id+'\')">✏️</button>'+
+        '<button class="iconbtn" title="Supprimer" onclick="delArt(\''+a.id+'\')">🗑️</button>'+
+      '</div></div>';
+  }).join('');
+}
 
 function onSearch(v){q=(v||'').toLowerCase();if(q){filter='all';brandFilter='all';var cats=document.querySelectorAll('.cat');for(var i=0;i<cats.length;i++)cats[i].classList.toggle('is-active',cats[i].dataset.f==='all');}render();}
 

@@ -200,6 +200,20 @@ body.admin .fab{display:flex}
 .overlay.open{display:flex}
 .modal{background:var(--surface);border-radius:var(--radius);width:100%;max-width:600px;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow-lg);padding:1.75rem}
 .modal-sm{max-width:420px}
+.modal-lg{max-width:900px}
+.manage-toolbar{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:.9rem}
+.manage-toolbar input[type=search]{flex:1 1 220px;min-width:0;border:1.5px solid var(--line);border-radius:10px;padding:.55rem .8rem;font-family:inherit;font-size:.92rem;background:var(--surface);color:var(--ink)}
+.manage-toolbar select{border:1.5px solid var(--line);border-radius:10px;padding:.55rem .8rem;font-family:inherit;font-size:.9rem;background:var(--surface);color:var(--ink)}
+.manage-list{display:flex;flex-direction:column;gap:.5rem;max-height:60vh;overflow-y:auto}
+.manage-row{display:flex;align-items:center;gap:.8rem;padding:.6rem .7rem;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.manage-row.is-sold{opacity:.65}
+.manage-row img{width:48px;height:48px;object-fit:contain;background:var(--mist);border-radius:8px;flex:0 0 auto}
+.manage-row .mr-info{flex:1;min-width:0}
+.manage-row .mr-title{font-weight:700;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.manage-row .mr-meta{font-size:.78rem;color:var(--mid)}
+.manage-row .mr-price{font-weight:700;font-size:.9rem;white-space:nowrap}
+.manage-row .mr-actions{display:flex;gap:.35rem;flex:0 0 auto}
+.manage-empty{padding:1.2rem;text-align:center;color:var(--mid);font-size:.9rem}
 .modal-body{display:flex;flex-direction:column;gap:.8rem}
 .modal-foot{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-top:1.25rem;flex-wrap:wrap}
 .empty-mini{color:var(--faint);font-size:.9rem;text-align:center;padding:1.5rem 0}

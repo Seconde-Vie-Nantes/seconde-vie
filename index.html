@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=82">
+<link rel="stylesheet" href="assets/style.css?v=83">
 <script src="assets/liquid-glass.js?v=80" defer></script>
 </head>
 <body>
@@ -33,6 +33,9 @@
       <button class="icon-btn" onclick="openFavs()" aria-label="Favoris" title="Favoris">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.25c-.23 0-.46-.07-.66-.22C7.1 17.1 3 13.5 3 9.5 3 6.9 5.1 4.8 7.7 4.8c1.5 0 2.9.72 3.8 1.9.9-1.18 2.3-1.9 3.8-1.9C17.9 4.8 20 6.9 20 9.5c0 4-4.1 7.6-8.34 10.53-.2.15-.43.22-.66.22z"/></svg>
         <span class="count-badge fav-count">0</span>
+      </button>
+      <button class="icon-btn admin-only" onclick="openManage()" aria-label="Gérer les articles" title="Gérer les articles">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
       </button>
       <a class="icon-btn" href="cart.html" aria-label="Panier" title="Panier">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.5 3h2l2.4 12.1a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.6L21 7H6"/></svg>
@@ -114,6 +117,23 @@
 
 <button class="fab" onclick="openAdd()" title="Ajouter un article">+</button>
 
+<!-- Gestion de tous les articles (en stock ou non) -->
+<div class="overlay" id="manageOverlay"><div class="modal modal-lg">
+  <div class="modal-head"><h2>Gérer les articles</h2><button class="x" onclick="closeOverlay('manageOverlay')">✕</button></div>
+  <div class="modal-body">
+    <div class="manage-toolbar">
+      <input type="search" id="manageSearch" placeholder="Rechercher un article…" oninput="renderManageList()">
+      <select id="manageStockFilter" onchange="renderManageList()">
+        <option value="all">Tous les articles</option>
+        <option value="stock">En stock</option>
+        <option value="sold">Rupture de stock</option>
+      </select>
+      <button class="btn" onclick="closeOverlay('manageOverlay');openAdd()">+ Nouvel article</button>
+    </div>
+    <div id="manageList" class="manage-list"></div>
+  </div>
+</div></div>
+
 <!-- Formulaire article -->
 <div class="overlay" id="formOverlay"><div class="modal">
   <div class="modal-head"><h2 id="formTitle">Nouvel article</h2><button class="x" onclick="closeOverlay('formOverlay')">✕</button></div>
@@ -177,6 +197,6 @@
 
 <script src="assets/data.js?v=80"></script>
 <script src="assets/shop-state.js?v=80"></script>
-<script src="assets/vente.js?v=83"></script>
+<script src="assets/vente.js?v=84"></script>
 </body>
 </html>
