@@ -913,7 +913,14 @@ loadDbArts();
       if(zoomMoved>24){
         closeZoom();
       }else if(zoomMoved<10&&heroFlowEl){
-        heroFlowEl.classList.toggle('hf-show-desc');
+        if(heroFlowEl.classList.contains('hf-show-desc')){
+          // la description est affichée : on la remonte, puis on quitte
+          // le mode plein écran une fois l'animation terminée
+          heroFlowEl.classList.remove('hf-show-desc');
+          setTimeout(function(){if(zoomed)closeZoom();},320);
+        }else{
+          heroFlowEl.classList.add('hf-show-desc');
+        }
       }
     });
     zoomImg.addEventListener('pointercancel',function(){zoomDragging=false;});

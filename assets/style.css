@@ -43,6 +43,7 @@ button{font-family:inherit}
 .trust-in span{display:inline-flex;align-items:center;gap:.4rem;opacity:.92}
 
 .shop-hero{padding:2.75rem 0 1.5rem;background:var(--page-bg);transition:background-color .5s ease}
+.shop-hero.hf-zoomed{background:#fff}
 .shop-hero .eyebrow{font-family:'Inter',sans-serif;font-size:.95rem;color:var(--leaf);font-weight:600;margin-bottom:.3rem}
 .shop-hero h1{font-family:'Inter',sans-serif;font-weight:600;font-size:clamp(2rem,4.5vw,3.1rem);line-height:1.05;color:var(--ink);letter-spacing:-.02em;max-width:18ch}
 .shop-hero p{margin-top:.85rem;color:var(--mid);font-size:1.02rem;max-width:54ch}
