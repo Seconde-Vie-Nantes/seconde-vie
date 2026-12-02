@@ -867,7 +867,7 @@ loadDbArts();
     zoomImg.src=ITEMS[i].src;zoomImg.alt=ITEMS[i].name;
     stageWrap.classList.add('is-zoomed');
     if(heroFlowLeftEl)heroFlowLeftEl.classList.add('is-zoomed');
-    if(heroFlowEl)heroFlowEl.classList.add('hf-zoomed');
+    if(heroFlowEl){heroFlowEl.classList.add('hf-zoomed');heroFlowEl.classList.add('hf-show-desc');}
     if(shopHeroEl)shopHeroEl.classList.add('hf-zoomed');
 
     if(startRect&&startRect.width>0){
