@@ -826,7 +826,12 @@ loadDbArts();
       [panelName,panelDesc].forEach(function(el){if(el)el.classList.add('out');});
       setTimeout(function(){
         if(shownIdx!==activeIdx)return;
-        if(panelName)panelName.textContent=item.name;
+        if(panelName){
+          // affiche le nom en 2 lignes (article / édition) plutôt qu'une seule
+          // ligne avec un tiret, qui se coupait n'importe où en retour à la ligne.
+          var parts=item.name.split(' — ');
+          panelName.innerHTML=parts.length>1?(parts[0]+'<br>'+parts.slice(1).join(' — ')):item.name;
+        }
         if(panelDesc)panelDesc.textContent=item.desc;
         [panelName,panelDesc].forEach(function(el){if(el)el.classList.remove('out');});
       },220);
