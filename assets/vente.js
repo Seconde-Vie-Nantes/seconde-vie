@@ -830,6 +830,9 @@ loadDbArts();
         if(panelDesc)panelDesc.textContent=item.desc;
         [panelName,panelDesc].forEach(function(el){if(el)el.classList.remove('out');});
       },220);
+      // filet de sécurité : si jamais la carte active changeait pendant qu'on est
+      // zoomé, l'image agrandie doit toujours représenter le même produit que le texte.
+      if(zoomed&&zoomImg){zoomImg.src=item.src;zoomImg.alt=item.name;}
     }
   }
 
@@ -909,7 +912,7 @@ loadDbArts();
     var dot=document.createElement('button');
     dot.className='hf-dot'+(i===0?' on':'');
     dot.type='button';
-    dot.addEventListener('click',function(){jumpTo(i);});
+    dot.addEventListener('click',function(){if(!zoomed)jumpTo(i);});
     dotsBox.appendChild(dot);
   });
   render();
@@ -917,6 +920,7 @@ loadDbArts();
 
   var totalMoved=0;
   stage.addEventListener('pointerdown',function(e){
+    if(zoomed)return; // le carrousel ne doit jamais bouger pendant qu'une carte est agrandie
     dragging=true;target=null;springV=0;lastX=e.clientX;totalMoved=0;
     dragBase=position; // point de départ du geste : on ne pourra pas aller au-delà d'une carte de part et d'autre
     stage.classList.add('dragging');
@@ -924,7 +928,7 @@ loadDbArts();
   });
   var DRAG_DIV=620; // plus c'est grand, plus il faut glisser loin pour avancer d'une carte
   stage.addEventListener('pointermove',function(e){
-    if(!dragging)return;
+    if(!dragging||zoomed)return;
     var dx=e.clientX-lastX;
     totalMoved+=Math.abs(dx);
     var raw=position-dx/DRAG_DIV;
