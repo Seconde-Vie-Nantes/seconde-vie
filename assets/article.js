@@ -147,7 +147,7 @@ function loadArticle(){
 
   var boiteBlock=a.boiteOption?'<label class="boite-opt" id="boiteOpt"><span class="boite-l"><input type="checkbox" id="boiteChk"><span><strong>📦 Avec boîte d\'origine</strong><br><small>Boîte constructeur incluse</small></span></span><span class="boite-p">+ '+BOITE_SUP+' €</span></label>':'';
   var cableBlock=a.cable?'<div class="cable-opt" id="cableOpt"><label class="cable-head"><input type="checkbox" id="cableChk"><span><strong>🔌 Ajouter un câble</strong>'+(a.cable.fixed?'<br><small>Côté appareil : '+escapeHtml(a.cable.fixed)+'</small>':'')+'</span></label><div class="cable-body" id="cableBody" style="display:none"></div></div>':'';
-  var adminEdit=a._fromDb?'':'<div class="admin-only" style="margin-top:.5rem"><a class="btn-ghost is-on" href="boutique.html?edit='+encodeURIComponent(a.id)+'">✏️ Modifier cet article</a></div>';
+  var adminEdit=a._fromDb?'':'<div class="admin-only" style="margin-top:.5rem"><a class="btn-ghost is-on" href="index.html?edit='+encodeURIComponent(a.id)+'">✏️ Modifier cet article</a></div>';
 
   var compatBlock='';
   if(a.compat&&a.compat.length){

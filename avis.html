@@ -69,11 +69,11 @@ function devTexte(d) {
 
 function dessiner() {
   if (!ME) {
-    $("root").innerHTML = '<div class="card"><h1>Connecte-toi d\'abord</h1><p class="sub">Ouvre ton espace client, puis reviens sur cette page pour laisser ton avis.</p><a class="btn" href="index.html">Aller à mon espace</a></div>';
+    $("root").innerHTML = '<div class="card"><h1>Connecte-toi d\'abord</h1><p class="sub">Ouvre ton espace client, puis reviens sur cette page pour laisser ton avis.</p><a class="btn" href="espace-perso.html">Aller à mon espace</a></div>';
     return;
   }
   if (!DOSSIERS.length) {
-    $("root").innerHTML = '<div class="card"><h1>Aucune réparation à évaluer</h1><p class="sub">Tu pourras laisser un avis dès qu\'une de tes réparations sera terminée.</p><a class="btn ghost" href="index.html">Retour à mon espace</a></div>';
+    $("root").innerHTML = '<div class="card"><h1>Aucune réparation à évaluer</h1><p class="sub">Tu pourras laisser un avis dès qu\'une de tes réparations sera terminée.</p><a class="btn ghost" href="espace-perso.html">Retour à mon espace</a></div>';
     return;
   }
   const options = DOSSIERS.map((d) => '<option value="' + d.id + '"' + (d.id === SEL ? " selected" : "") + ">" + esc(devTexte(d)) + "</option>").join("");
@@ -90,7 +90,7 @@ function dessiner() {
     '<label class="row-check"><input type="checkbox" id="pub"' + (existe ? (existe.affichage_ok ? " checked" : "") : " checked") + "> J'accepte que mon avis (prénom et première lettre du nom) soit affiché publiquement.</label>" +
     '<div class="err" id="err"></div>' +
     '<button class="btn" id="save" onclick="enregistrer()">' + (existe ? "Mettre à jour mon avis" : "Envoyer mon avis") + "</button>" +
-    '<a class="btn ghost" href="index.html">Retour à mon espace</a>' +
+    '<a class="btn ghost" href="espace-perso.html">Retour à mon espace</a>' +
     "</div>";
 }
 
@@ -117,7 +117,7 @@ async function enregistrer() {
   const { error } = await SB.from("avis").upsert(row, { onConflict: "dossier_id" });
   if (error) { err.textContent = error.message || "Enregistrement impossible."; btn.disabled = false; return; }
   AVIS[SEL] = row;
-  $("root").innerHTML = '<div class="card"><h1>Merci !</h1><p class="sub">Ton avis a bien été enregistré. Tu peux le modifier à tout moment depuis ton espace.</p><a class="btn" href="index.html">Retour à mon espace</a><button class="btn ghost" onclick="choisir(SEL)">Modifier encore</button></div>';
+  $("root").innerHTML = '<div class="card"><h1>Merci !</h1><p class="sub">Ton avis a bien été enregistré. Tu peux le modifier à tout moment depuis ton espace.</p><a class="btn" href="espace-perso.html">Retour à mon espace</a><button class="btn ghost" onclick="choisir(SEL)">Modifier encore</button></div>';
 }
 
 async function init() {
