@@ -804,7 +804,12 @@ loadDbArts();
     for(var i=0;i<slideEls.length;i++){
       var el=slideEls[i],offset=shortestOffset(i,position),abs=Math.abs(offset);
       var t=Math.min(abs/EDGE,1); // 0 au centre, 1 tout au bord (= invisible, jamais de saut brusque)
-      var tx=offset*205,tz=-abs*150,rotY=-offset*20,scale=1.22-t*0.78; // cartes aux extrémités plus petites, moins espacées
+      // sur grand écran la scène est bien plus large (voir media query desktop du CSS) :
+      // les cartes s'écartent davantage et restent plus grandes sur les côtés pour
+      // occuper tout l'espace disponible, sans jamais toucher le rendu mobile.
+      var isWide=window.innerWidth>860;
+      var txMult=isWide?320:205, scaleBase=isWide?1.3:1.22, scaleFall=isWide?0.58:0.78;
+      var tx=offset*txMult,tz=-abs*150,rotY=-offset*20,scale=scaleBase-t*scaleFall;
       el.style.transform='translate(-50%,-50%) translateX('+tx+'px) translateZ('+tz+'px) rotateY('+rotY+'deg) scale('+scale+')';
       // la carte au premier plan ne doit jamais paraître transparente, même pendant
       // le petit rebond d'arrivée (une micro-déviation du centre ne doit pas se voir).
