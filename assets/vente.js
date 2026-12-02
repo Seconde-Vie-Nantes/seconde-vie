@@ -782,7 +782,8 @@ loadDbArts();
     {src:'assets/img/iphone18promax.png',name:'iPhone 18 Pro Max — 1 To',
       desc:"Coloris argent, bloc photo triple capteur, écran et châssis vérifiés avant la mise en vente. Batterie testée, débloqué tout opérateur."},
     {src:'assets/img/xboxseriesx25.png',name:'Xbox Series X — Édition 25 ans',
-      desc:"Console et manette assorties en coque translucide verte, avec le logo Xbox rétroéclairé. Vendue avec son câble d'alimentation, testée et fonctionnelle."}
+      desc:"Console et manette assorties en coque translucide verte, avec le logo Xbox rétroéclairé. Vendue avec son câble d'alimentation, testée et fonctionnelle.",
+      imgScale:1.45} // agrandie (à l'échelle, sans déformer) pour qu'elle paraisse bien plus grande/haute que les autres
   ];
   var n=ITEMS.length,slideEls=[],shownIdx=-1;
   var position=0,target=null,springV=0; // springV : vitesse du petit rebond à l'arrivée
@@ -901,6 +902,7 @@ loadDbArts();
     el.className='hf-slide';
     var img=document.createElement('img');
     img.src=item.src;img.alt=item.name;img.loading='lazy';
+    if(item.imgScale&&item.imgScale!==1)img.style.transform='scale('+item.imgScale+')'; // agrandissement propre (uniforme, pas de déformation), propre à ce produit
     el.appendChild(img);
     track.appendChild(el);
     slideEls.push(el);
