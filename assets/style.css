@@ -89,6 +89,7 @@ button{font-family:inherit}
 }
 
 .catbar{position:sticky;top:72px;z-index:90;isolation:isolate;background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border-bottom:1px solid rgba(255,255,255,.4)}
+main.wrap{background:#fff} /* garde le fond teinté au-dessus (hero + barre de filtres), mais blanc en-dessous */
 .catbar::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(135deg,rgba(255,255,255,.25) 0%,rgba(255,255,255,0) 40%)}
 @media (prefers-reduced-transparency: reduce){ .catbar{background:#f2f4f1;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none} .catbar::before{display:none} }
 .catbar-in{display:flex;gap:.5rem;padding:.85rem 0;overflow-x:auto;scrollbar-width:none}
@@ -275,7 +276,8 @@ body.admin .fab{display:flex}
 }
 
 /* ─── Galerie / carrousel page article ─── */
-.gal-nav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:none;background:rgba(255,255,255,.92);box-shadow:var(--shadow);cursor:pointer;font-size:1.5rem;line-height:1;color:var(--ink);display:flex;align-items:center;justify-content:center;z-index:4;transition:background .15s,opacity .15s}
+.gal-nav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.3);box-shadow:var(--shadow);cursor:pointer;font-size:1.5rem;line-height:1;color:var(--ink);display:flex;align-items:center;justify-content:center;z-index:4;transition:background .15s,opacity .15s}
+@media (prefers-reduced-transparency: reduce){.gal-nav{background:rgba(255,255,255,.92);-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(hover:hover) and (pointer:fine){
   .gal-nav{opacity:0}
   .article-media:hover .gal-nav{opacity:1}
@@ -283,7 +285,7 @@ body.admin .fab{display:flex}
 @media(hover:none),(pointer:coarse){
   .gal-nav{display:none}
 }
-.gal-nav:hover{background:#fff}
+.gal-nav:hover{background:rgba(255,255,255,.55)}
 .gal-prev{left:.6rem}.gal-next{right:.6rem}
 .gal-dots{position:absolute;bottom:.7rem;left:50%;transform:translateX(-50%);display:flex;gap:.4rem;z-index:4}
 .gal-dot{width:8px;height:8px;border-radius:50%;background:rgba(26,36,16,.25);cursor:pointer;transition:background .15s}

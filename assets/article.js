@@ -69,7 +69,7 @@ function glassifyGalleryArrows(){
   if(typeof liquidGlass!=='function')return;
   document.querySelectorAll('.gal-nav:not([data-lg-applied])').forEach(function(el){
     el.dataset.lgApplied='1';
-    liquidGlass(el,{scale:-60,chroma:5,border:0.12,mapBlur:10,blur:2,saturate:1.2,fallbackBlur:2});
+    liquidGlass(el,{scale:-70,chroma:6,border:0.12,mapBlur:10,blur:4,saturate:1.4,fallbackBlur:10});
   });
 }
 window.addEventListener('load',glassifyGalleryArrows);

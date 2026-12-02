@@ -804,7 +804,7 @@ loadDbArts();
     for(var i=0;i<slideEls.length;i++){
       var el=slideEls[i],offset=shortestOffset(i,position),abs=Math.abs(offset);
       var t=Math.min(abs/EDGE,1); // 0 au centre, 1 tout au bord (= invisible, jamais de saut brusque)
-      var tx=offset*245,tz=-abs*150,rotY=-offset*20,scale=1.22-t*0.62;
+      var tx=offset*245,tz=-abs*150,rotY=-offset*20,scale=1.22-t*0.92; // cartes aux extrémités nettement plus petites
       el.style.transform='translate(-50%,-50%) translateX('+tx+'px) translateZ('+tz+'px) rotateY('+rotY+'deg) scale('+scale+')';
       // la carte au premier plan ne doit jamais paraître transparente, même pendant
       // le petit rebond d'arrivée (une micro-déviation du centre ne doit pas se voir).
@@ -947,7 +947,13 @@ loadDbArts();
         var idx=slideEl?slideEls.indexOf(slideEl):-1;
         if(idx>-1){
           var activeIdx=((Math.round(position)%n)+n)%n;
-          if(idx===activeIdx)openZoom(idx);else jumpTo(idx);
+          if(idx===activeIdx){
+            // on fige la position pile sur cette carte avant d'ouvrir le zoom :
+            // le texte (basé sur la position) et l'image (basée sur idx) ne peuvent
+            // alors plus jamais désigner deux produits différents.
+            position=idx;target=null;springV=0;render();
+            openZoom(idx);
+          }else jumpTo(idx);
         }
       }
     }else{
