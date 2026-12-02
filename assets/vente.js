@@ -730,7 +730,6 @@ function saveDataFile(){
   setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url);},100);
 }
 
-function toggleAdmin(){admin=!admin;try{localStorage.setItem('sv_admin',admin?'1':'0');}catch(e){}document.body.classList.toggle('admin',admin);var b=document.getElementById('adminBtn');b.classList.toggle('is-on',admin);b.textContent=admin?'⚙ Admin ✓':'⚙ Admin';['resetBtn','saveFileBtn'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=admin?'':'none';});renderCatbar();render();}
 function openOverlay(id){document.getElementById(id).classList.add('open');}
 function closeOverlay(id){document.getElementById(id).classList.remove('open');}
 document.addEventListener('click',function(e){if(e.target.classList&&e.target.classList.contains('overlay'))e.target.classList.remove('open');});
@@ -748,15 +747,52 @@ function updateIdPreview(){
   if(tEl)tEl.addEventListener('input',updateIdPreview);
 })();
 
-/* restaurer le mode admin (partagé entre pages) AVANT le 1er rendu */
-(function(){
-  var on=false;try{on=localStorage.getItem('sv_admin')==='1';}catch(e){}
-  if(on){admin=true;document.body.classList.add('admin');var b=document.getElementById('adminBtn');if(b){b.classList.add('is-on');b.textContent='⚙ Admin ✓';}['resetBtn','saveFileBtn'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display='';});}
-})();
+/* ─── Mode admin : réservé au compte réparateur connecté ───
+   L'ancien mode « admin » public (bouton + ?edit=ID accessibles à
+   n'importe quel visiteur) a été retiré. Le statut admin n'est plus
+   jamais déclenché côté client : il est vérifié auprès de Supabase,
+   avec le jeton de session du compte connecté, contre la table
+   `repairers` (protégée par une policy RLS user_id = auth.uid()).
+   Un client ne peut donc jamais l'obtenir, même en modifiant le
+   localStorage ou l'URL dans son navigateur. */
+try{localStorage.removeItem('sv_admin');}catch(e){} // migration : l'ancien flag public n'a plus cours
+
+function readRepairerSession(){
+  try{
+    var raw=localStorage.getItem('sb-bagucelglclcssoclyaw-auth-token');
+    if(!raw)return null;
+    var s=JSON.parse(raw);
+    if(!s||!s.access_token||!s.user||!s.user.id)return null;
+    if(s.expires_at&&(Date.now()/1000)>s.expires_at)return null;
+    return s;
+  }catch(e){return null;}
+}
+function verifyRepairer(){
+  var session=readRepairerSession();
+  if(!session)return Promise.resolve(false);
+  return fetch(SUPABASE_URL+'/rest/v1/repairers?select=user_id&user_id=eq.'+encodeURIComponent(session.user.id),
+    {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+session.access_token}})
+    .then(function(res){return res.ok?res.json():[];})
+    .then(function(rows){return !!(rows&&rows.length);})
+    .catch(function(){return false;});
+}
+function enableAdminUI(){
+  admin=true;
+  document.body.classList.add('admin');
+  ['resetBtn','saveFileBtn'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display='';});
+  renderCatbar();render();
+}
 
 renderCatbar();
 render();
 loadDbArts();
+
+verifyRepairer().then(function(isRepairer){
+  if(!isRepairer)return;
+  enableAdminUI();
+  var m=/[?&]edit=([^&]*)/.exec(location.search);
+  if(m)openEdit(decodeURIComponent(m[1]));
+});
 
 /* ─── Carrousel "coverflow" du hero boutique ───
    Reprend exactement le prototype validé : 3 produits avec leur photo
@@ -1039,8 +1075,5 @@ loadDbArts();
   });
 })();
 
-/* ouverture éditeur via ?edit=ID */
-(function(){
-  var m=/[?&]edit=([^&]*)/.exec(location.search);
-  if(m){var id=decodeURIComponent(m[1]);if(!admin){admin=true;document.body.classList.add('admin');var b2=document.getElementById('adminBtn');if(b2){b2.classList.add('is-on');b2.textContent='⚙ Admin ✓';}['resetBtn','saveFileBtn'].forEach(function(id2){var el=document.getElementById(id2);if(el)el.style.display='';});renderCatbar();}openEdit(id);}
-})();
+/* L'ouverture de l'éditeur via ?edit=ID est gérée plus haut, uniquement
+   après vérification du compte réparateur (voir verifyRepairer()). */

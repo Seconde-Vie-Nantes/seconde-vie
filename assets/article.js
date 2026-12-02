@@ -48,14 +48,33 @@ function startArticle(){
   }
 }
 
-/* mode admin partagé entre les pages (localStorage) */
-function isAdmin(){try{return localStorage.getItem('sv_admin')==='1';}catch(e){return false;}}
-function toggleAdmin(){try{localStorage.setItem('sv_admin',isAdmin()?'0':'1');}catch(e){}applyAdmin();}
+/* ─── Mode admin : réservé au compte réparateur connecté ───
+   L'ancien mode « admin » public (bouton + flag localStorage accessibles
+   à n'importe quel visiteur) a été retiré. Le statut admin est vérifié
+   auprès de Supabase, avec le jeton de session du compte connecté,
+   contre la table `repairers` (protégée par une policy RLS
+   user_id = auth.uid()) : un client ne peut jamais l'obtenir, même en
+   modifiant le localStorage ou l'URL dans son navigateur. */
+try{localStorage.removeItem('sv_admin');}catch(e){} // migration : l'ancien flag public n'a plus cours
+
+function readRepairerSession(){
+  try{
+    var raw=localStorage.getItem('sb-bagucelglclcssoclyaw-auth-token');
+    if(!raw)return null;
+    var s=JSON.parse(raw);
+    if(!s||!s.access_token||!s.user||!s.user.id)return null;
+    if(s.expires_at&&(Date.now()/1000)>s.expires_at)return null;
+    return s;
+  }catch(e){return null;}
+}
 function applyAdmin(){
-  var on=isAdmin();
-  document.body.classList.toggle('admin',on);
-  var b=document.getElementById('adminBtn');
-  if(b){b.classList.toggle('is-on',on);b.textContent=on?'⚙ Admin ✓':'⚙ Admin';}
+  var session=readRepairerSession();
+  if(!session)return;
+  fetch(SUPABASE_URL+'/rest/v1/repairers?select=user_id&user_id=eq.'+encodeURIComponent(session.user.id),
+    {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+session.access_token}})
+    .then(function(res){return res.ok?res.json():[];})
+    .then(function(rows){if(rows&&rows.length)document.body.classList.add('admin');})
+    .catch(function(){});
 }
 
 /* ─── Galerie (carrousel) ─── */

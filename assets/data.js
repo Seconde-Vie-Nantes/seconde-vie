@@ -4,7 +4,8 @@
    C'est LE SEUL fichier à modifier pour gérer ta boutique.
 
    ▸ AJOUTER UN ARTICLE :
-     1. Sur la page Vente, active le mode Admin (bouton ⚙ Admin)
+     1. Connecte-toi avec ton compte réparateur (Espace perso) : le
+        mode Admin de la page Vente s'active alors automatiquement.
      2. Clique sur + et remplis le formulaire
      3. Clique « Générer le code »
      4. Copie le bloc mk(...) affiché
