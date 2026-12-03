@@ -11716,25 +11716,100 @@ function abRowClick(ev, id) {
   if (ev.target.closest && ev.target.closest("button, a, input, label, select, textarea")) return;
   abPhotos(id);
 }
+var GS_CONN = ["Non vérifié", "USB-C", "USB micro-B", "USB-A", "Lightning", "Propriétaire"];
+function gsIdentifiant(x) {
+  return [x.type, x.marque, x.modele].filter(Boolean).join("_").replace(/\s+/g, "_");
+}
+async function gsSaveMeta(id, champ, val) {
+  const patch = {};
+  patch[champ] = val.trim() ? val.trim() : null;
+  const { error } = await SB.from("appareils_base").update(patch).eq("id", id);
+  if (error) {
+    toast(msgErr(error));
+    return;
+  }
+  const b = (S.appBase || []).find((x) => x.id === id);
+  if (b) b[champ] = patch[champ];
+}
 function abFicheHtml(x) {
   const titre = esc((x.marque ? x.marque + " " : "") + x.modele);
   const sec = (entete, inner) => '<div style="margin-top:12px"><div class="t" style="margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">' + entete + "</div>" + inner + "</div>";
   let h = '<div class="card" style="margin:6px 0 10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="t">' + titre + `</div><button class="ph-x" style="position:static;flex:none" title="Fermer" aria-label="Fermer" onclick="abPhotos('` + x.id + `')">` + ICON_X + "</button></div>";
   if (AB_ERR) h += '<div class="err" style="margin:8px 0">' + esc(AB_ERR) + "</div>";
   else if (AB_MSG) h += '<div class="m" style="margin:8px 0">' + esc(AB_MSG) + "</div>";
+  h += '<p class="m" style="margin:8px 0 0">Identifiant : <code>' + esc(gsIdentifiant(x)) + "</code></p>";
+  h += '<div class="two" style="margin-top:8px"><div><label>Description</label><textarea rows="2" placeholder="État général, particularités…" onchange="gsSaveMeta(\'' + x.id + `','description',this.value)">` + esc(x.description || "") + '</textarea></div><div><label>Connectique</label><select onchange="gsSaveMeta(\'' + x.id + "','connectique',this.value)\">" + GS_CONN.map((c) => "<option" + (c === (x.connectique || "Non vérifié") ? " selected" : "") + ">" + c + "</option>").join("") + "</select></div></div>";
   h += sec("Image par défaut", photosBloc("modele", x.id));
-  abCoulParse(x.couleur).forEach((c) => {
-    h += abColSection(x, c);
+  abCoulParse(x.couleur).forEach((c, i, arr) => {
+    h += abColSection(x, c, i, arr.length);
   });
   h += abNewColorForm(x.id);
   return h + "</div>";
 }
 var AB_CE = null;
-function abColSection(x, c) {
+var GS_GRADES = [["neuf", "Neuf"], ["mod", "Modifié"], ["recA", "Reconditionné grade A"], ["recB", "Reconditionné grade B"], ["recC", "Reconditionné grade C"], ["occ", "Occasion"]];
+function gsStockRow(baseId, coul, etat) {
+  return (S.stockApp || []).find((r) => r.appareil_base_id === baseId && (r.couleur || "") === (coul || "") && r.etat_vente === etat);
+}
+async function gsOrdre(baseId, idx, dir) {
+  const base = (S.appBase || []).find((b) => b.id === baseId);
+  if (!base) return;
+  const list = abCoulParse(base.couleur);
+  const j = idx + dir;
+  if (j < 0 || j >= list.length) return;
+  const t = list[idx];
+  list[idx] = list[j];
+  list[j] = t;
+  const json = abCoulJSON(list);
+  if (DEMO) {
+    base.couleur = json;
+    abRefresh();
+    return;
+  }
+  const { error } = await SB.from("appareils_base").update({ couleur: json }).eq("id", baseId);
+  if (error) {
+    toast(msgErr(error));
+    return;
+  }
+  await reload();
+}
+async function gsSavePrix(baseId, coulEnc, etat, raw) {
+  const coul = decodeURIComponent(coulEnc || "");
+  const v = parseFloat(String(raw).replace(",", "."));
+  const prix = isNaN(v) || v <= 0 ? null : v;
+  const base = (S.appBase || []).find((b) => b.id === baseId);
+  if (!base) return;
+  const existing = gsStockRow(baseId, coul, etat);
+  if (existing) {
+    const { error } = await SB.from("stock_appareils").update({ prix_vente: prix, en_boutique: prix != null }).eq("id", existing.id);
+    if (error) {
+      toast(msgErr(error));
+      return;
+    }
+  } else {
+    if (prix == null) return;
+    const nom = [base.type, base.marque, base.modele, coul].filter(Boolean).join(" · ");
+    const { error } = await SB.from("stock_appareils").insert({ nom, appareil: base.type, categorie: base.marque, modele: base.modele, appareil_base_id: baseId, couleur: coul || null, etat_vente: etat, prix_vente: prix, en_boutique: true, qte: 0 });
+    if (error) {
+      toast(msgErr(error));
+      return;
+    }
+  }
+  await reload();
+}
+function gsPriceGrid(baseId, coul) {
+  const cell = (key, label) => {
+    const row = gsStockRow(baseId, coul, key);
+    return '<div><label style="font-size:12px">' + label + '</label><input inputmode="decimal" placeholder="Indisponible" value="' + (row && row.prix_vente != null ? row.prix_vente : "") + '" onchange="gsSavePrix(\'' + baseId + "','" + encodeURIComponent(coul || "") + "','" + key + '\',this.value)"></div>';
+  };
+  return '<div class="m" style="font-size:12px;font-weight:600;margin:8px 0 4px">Prix par état (€) — vide = Indisponible</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px 10px;margin-bottom:4px">' + GS_GRADES.map((g) => cell(g[0], g[1])).join("") + "</div>";
+}
+function abColSection(x, c, idx, total) {
   const key = colId(x.id, c.nom), edition = AB_CE === key;
+  const ordre = idx == null ? "" : `<span style="display:flex;align-items:center;gap:2px;margin-left:8px"><button class="btn ghost sq" style="width:26px;height:26px" title="Monter" aria-label="Monter" ` + (idx === 0 ? "disabled" : "") + ` onclick="gsOrdre('` + x.id + "'," + idx + `,-1)">↑</button><button class="btn ghost sq" style="width:26px;height:26px" title="Descendre" aria-label="Descendre" ` + (idx === total - 1 ? "disabled" : "") + ` onclick="gsOrdre('` + x.id + "'," + idx + `,1)">↓</button><span class="chip" style="min-width:22px;text-align:center;padding:2px 6px">` + (idx + 1) + "</span></span>";
   const boutons = `<span style="margin-left:auto;display:flex;gap:6px"><button class="btn ghost sq" title="Modifier la couleur" aria-label="Modifier la couleur" onclick="abColEdit('` + key + `')">` + ICON_EDIT + '</button><label class="btn ghost sq" title="Remplacer l’image" aria-label="Remplacer l’image" style="cursor:pointer;position:relative">' + ICON_UPLOAD + `<input type="file" accept="image/*" onchange="abColImg('` + key + `',this)" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></label><button class="btn ghost sq" title="Supprimer la couleur" aria-label="Supprimer la couleur" onclick="abColDel('` + key + `')">` + ICON_TRASH + "</button></span>";
-  const entete = abCoulSwatch(c, 22) + "<span>" + esc(c.nom) + "</span>" + (c.hex ? '<span class="m" style="font-size:12px;font-weight:400">' + esc(c.hex) + "</span>" : "") + boutons;
-  return '<div style="margin-top:12px"><div class="t" style="margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">' + entete + "</div>" + (edition ? abColEditHtml(key, c) : "") + photosBloc("modcol", key) + "</div>";
+  const entete = abCoulSwatch(c, 22) + "<span>" + esc(c.nom) + "</span>" + (c.hex ? '<span class="m" style="font-size:12px;font-weight:400">' + esc(c.hex) + "</span>" : "") + ordre + boutons;
+  return '<div style="margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:12px"><div class="t" style="margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">' + entete + "</div>" + (edition ? abColEditHtml(key, c) : "") + gsPriceGrid(x.id, c.nom) + photosBloc("modcol", key) + "</div>";
 }
 function abColEditHtml(key, c) {
   const ok = AB_HEX.test(c.hex || "");
