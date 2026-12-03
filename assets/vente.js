@@ -176,7 +176,6 @@ function render(){
     if(a.sold)h+='<div class="media-sold"><span>Rupture de stock</span></div>';
     h+='<button class="fav-btn'+(favHas(a.id)?' is-on':'')+'" data-id="'+a.id+'" title="Ajouter aux favoris" onclick="event.preventDefault();event.stopPropagation();favToggle(\''+a.id+'\')"><svg viewBox="0 0 24 24"><path d="M12 20.25c-.23 0-.46-.07-.66-.22C7.1 17.1 3 13.5 3 9.5 3 6.9 5.1 4.8 7.7 4.8c1.5 0 2.9.72 3.8 1.9.9-1.18 2.3-1.9 3.8-1.9C17.9 4.8 20 6.9 20 9.5c0 4-4.1 7.6-8.34 10.53-.2.15-.43.22-.66.22z"/></svg></button>';
     if(a.draft)h+='<span class="badge badge-draft">Brouillon</span>';
-    if(a._inStock)h+='<span class="badge badge-stock" title="Confirmé en stock">📦 En stock</span>';
     h+='</div>';
     h+='<div class="card-body"><h3 class="card-title">'+escapeHtml(a.title)+'</h3>';
     h+='<div class="card-foot"><div>'+(mp!==null?'<span class="price-label">À partir de</span><span class="price">'+mp+' €</span>':'<span class="price" style="font-size:1rem;color:var(--faint)">Indisponible</span>')+'</div>';
