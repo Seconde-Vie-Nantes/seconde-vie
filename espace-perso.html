@@ -9227,7 +9227,7 @@ const REP = {
       <input id="aQ" placeholder="Rechercher un appareil" value="${esc(APP_Q)}" oninput="APP_Q=this.value;$('aL').innerHTML=appStkHtml()" style="flex:1;min-width:0;margin:0">
     </div>
     <div id="appAdd" class="card${APP_ADD && !DEV_EDIT ? "" : " hide"}">
-      <label>Type / marque / modèle</label><div id="mp-a"></div>
+      <label>Type / marque / modèle</label><div id="${DEV_EDIT ? "mp-a-hidden" : "mp-a"}"></div>
       <label>Modèle exact (si absent de la liste)</label><input id="aExact" placeholder="Ex. PS5 Slim Blanc" oninput="aExactChange(this.value)">
       <div id="aCouleurBox" style="display:none"><label>Couleur</label><select id="aCouleur"></select></div>
       <label>Quantité</label><input id="aQt" inputmode="numeric" value="1">
