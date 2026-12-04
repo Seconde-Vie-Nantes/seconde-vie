@@ -1199,3 +1199,236 @@ verifyRepairer().then(function(isRepairer){
 
 /* L'ouverture de l'éditeur via ?edit=ID est gérée plus haut, uniquement
    après vérification du compte réparateur (voir verifyRepairer()). */
+
+/* ════════════════════════════════════════════════
+   GESTION DES APPAREILS BOUTIQUE (base de données)
+   Onglet « Appareils (base de données) » de la fenêtre
+   « Gérer les articles ». Agit directement sur les tables
+   Supabase appareils_base / stock_appareils / photos, qui
+   alimentent déjà la boutique via loadDbArts() plus haut.
+   Écritures réservées au réparateur authentifié (voir
+   readRepairerSession()) — la fenêtre n'est de toute façon
+   accessible qu'après enableAdminUI().
+   ════════════════════════════════════════════════ */
+var gsTab='site';
+var gsBaseList=null,gsStockList=null,gsPhotoList=null,gsLoading=false;
+var gsOpenId=null;
+var GS_GRADES=[['neuf','Neuf'],['mod','Modifié'],['recA','Reconditionné grade A'],['recB','Reconditionné grade B'],['recC','Reconditionné grade C'],['occ','Occasion']];
+var GS_CONN=['Non vérifié','USB-C','USB micro-B','USB-A','Lightning','Propriétaire'];
+
+function gsAuthHeaders(json){
+  var session=readRepairerSession();
+  var h={apikey:SUPABASE_KEY,Authorization:'Bearer '+(session?session.access_token:SUPABASE_KEY)};
+  if(json){h['Content-Type']='application/json';h['Prefer']='return=representation';}
+  return h;
+}
+function gsRest(path,opts){
+  opts=opts||{};
+  return fetch(SUPABASE_URL+'/rest/v1/'+path,{
+    method:opts.method||'GET',
+    headers:gsAuthHeaders(opts.method&&opts.method!=='GET'),
+    body:opts.body?JSON.stringify(opts.body):undefined
+  }).then(function(res){
+    if(!res.ok)return res.text().then(function(t){throw new Error(t||('Erreur '+res.status));});
+    return res.status===204?null:res.json();
+  });
+}
+function gsSetTab(tab){
+  gsTab=tab;
+  document.getElementById('mTabSite').classList.toggle('is-on',tab==='site');
+  document.getElementById('mTabBase').classList.toggle('is-on',tab==='base');
+  document.getElementById('mPaneSite').style.display=tab==='site'?'':'none';
+  document.getElementById('mPaneBase').style.display=tab==='base'?'':'none';
+  if(tab==='base'){
+    if(gsBaseList===null&&!gsLoading)gsLoadAll();
+    else gsRenderList();
+  }
+}
+function gsLoadAll(){
+  gsLoading=true;
+  var box=document.getElementById('gsList');if(box)box.innerHTML='<div class="manage-empty">Chargement…</div>';
+  Promise.all([
+    gsRest('appareils_base?select=*'),
+    gsRest('stock_appareils?select=*'),
+    gsRest('photos?select=id,appareil_base_id,couleur,path,ordre&appareil_base_id=not.is.null')
+  ]).then(function(r){
+    gsBaseList=r[0]||[];gsStockList=r[1]||[];gsPhotoList=r[2]||[];
+    gsLoading=false;
+    gsRenderList();
+  }).catch(function(e){
+    gsLoading=false;
+    if(box)box.innerHTML='<div class="manage-empty">Impossible de charger la base appareils.<br>'+escapeHtml(e.message||String(e))+'</div>';
+  });
+}
+function gsCoulParse(v){
+  if(!v)return [];
+  try{var a=JSON.parse(v);return Array.isArray(a)?a.filter(function(x){return x&&x.nom;}).map(function(x){return {nom:String(x.nom),hex:x.hex||'',img:x.img||''};}):[];}catch(e){return [];}
+}
+function gsCoulJSON(list){return JSON.stringify(list.map(function(c){return {nom:c.nom,hex:c.hex||'',img:c.img||''};}));}
+function gsSwatch(c){return '<span class="gs-swatch" style="background:'+(c.hex||'#ccc')+'"></span>';}
+function gsIdentifiant(b){return [b.type,b.marque,b.modele].filter(Boolean).join('_').replace(/\s+/g,'_');}
+function gsPhotoUrl(p){return SUPABASE_URL+'/storage/v1/object/public/photos/'+p;}
+
+function gsRenderList(){
+  var box=document.getElementById('gsList');if(!box)return;
+  if(gsBaseList===null)return;
+  var q=(document.getElementById('gsSearch').value||'').toLowerCase();
+  var list=gsBaseList.filter(function(b){
+    if(!q)return true;
+    return [b.type,b.marque,b.modele].some(function(v){return (v||'').toLowerCase().indexOf(q)>-1;});
+  }).sort(function(a,b){return (a.type+a.marque+a.modele).localeCompare(b.type+b.marque+b.modele);});
+  if(!list.length){box.innerHTML='<div class="manage-empty">Aucun appareil trouvé.</div>';return;}
+  box.innerHTML=list.map(function(b){
+    var cols=gsCoulParse(b.couleur);
+    var nPrix=gsStockList.filter(function(s){return s.appareil_base_id===b.id&&s.prix_vente!=null;}).length;
+    var meta=[b.type,b.marque].filter(Boolean).join(' · ')+(cols.length?' · '+cols.length+' couleur'+(cols.length>1?'s':''):'')+(nPrix?' · '+nPrix+' prix défini'+(nPrix>1?'s':''):'');
+    var img=cols[0]&&cols[0].img?'<img src="'+escapeHtml(gsPhotoUrl(cols[0].img))+'" alt="">':'<div class="gs-noimg"></div>';
+    return '<div class="gs-row" onclick="gsOpenFiche(\''+b.id+'\')">'+img+'<div class="gs-info"><div class="gs-title">'+escapeHtml(b.modele)+'</div><div class="gs-meta">'+escapeHtml(meta)+'</div></div></div>';
+  }).join('');
+}
+
+function gsOpenFiche(id){
+  gsOpenId=id;
+  gsRenderFiche();
+  var el=document.getElementById('gsFiche');if(el)el.scrollIntoView({block:'nearest'});
+}
+function gsCloseFiche(){gsOpenId=null;gsRenderFiche();}
+function gsRenderFiche(){
+  var box=document.getElementById('gsFiche');if(!box)return;
+  if(!gsOpenId){box.innerHTML='';return;}
+  var b=gsBaseList.find(function(x){return x.id===gsOpenId;});
+  if(!b){box.innerHTML='';return;}
+  var cols=gsCoulParse(b.couleur);
+  var h='<div class="gs-fiche"><div class="gs-fiche-head"><h3>'+escapeHtml((b.marque?b.marque+' ':'')+b.modele)+'</h3><button class="x" onclick="gsCloseFiche()">✕</button></div>';
+  h+='<p class="gs-id">Identifiant : <code>'+escapeHtml(gsIdentifiant(b))+'</code></p>';
+  h+='<div class="row2"><div class="field"><label>Description</label><textarea onchange="gsSaveMeta(\''+b.id+'\',\'description\',this.value)" placeholder="État général, particularités…">'+escapeHtml(b.description||'')+'</textarea></div>';
+  h+='<div class="field"><label>Connectique</label><select onchange="gsSaveMeta(\''+b.id+'\',\'connectique\',this.value)">'+GS_CONN.map(function(c){return '<option'+(c===(b.connectique||'Non vérifié')?' selected':'')+'>'+c+'</option>';}).join('')+'</select></div></div>';
+  cols.forEach(function(c,i){h+=gsColorCard(b,c,i,cols.length);});
+  h+='<button type="button" class="btn ghost" style="margin-top:.8rem" onclick="gsAddColorPrompt(\''+b.id+'\')">+ Ajouter une couleur</button>';
+  h+='</div>';
+  box.innerHTML=h;
+}
+async function gsSaveMeta(id,field,val){
+  var patch={};patch[field]=val.trim()?val.trim():null;
+  try{
+    await gsRest('appareils_base?id=eq.'+id,{method:'PATCH',body:patch});
+    var b=gsBaseList.find(function(x){return x.id===id;});
+    if(b)b[field]=patch[field];
+  }catch(e){alert('Enregistrement impossible : '+e.message);}
+}
+function gsColorCard(b,c,idx,total){
+  var ordre='<span class="gs-ordre"><button '+(idx===0?'disabled':'')+' onclick="gsMoveColor(\''+b.id+'\','+idx+',-1)" title="Monter">↑</button><button '+(idx===total-1?'disabled':'')+' onclick="gsMoveColor(\''+b.id+'\','+idx+',1)" title="Descendre">↓</button><span class="gs-badge">'+(idx+1)+'</span></span>';
+  var actions='<span class="gs-col-actions"><button class="iconbtn" title="Supprimer la couleur" onclick="gsDelColor(\''+b.id+'\','+idx+')">🗑️</button></span>';
+  var h='<div class="gs-color-card"><div class="gs-color-head">'+gsSwatch(c)+'<strong>'+escapeHtml(c.nom)+'</strong>'+ordre+actions+'</div>';
+  h+=gsPriceGrid(b.id,c.nom);
+  h+=gsPhotoGrid(b.id,c.nom);
+  h+='</div>';
+  return h;
+}
+async function gsMoveColor(baseId,idx,dir){
+  var b=gsBaseList.find(function(x){return x.id===baseId;});if(!b)return;
+  var list=gsCoulParse(b.couleur);var j=idx+dir;if(j<0||j>=list.length)return;
+  var t=list[idx];list[idx]=list[j];list[j]=t;
+  var json=gsCoulJSON(list);
+  try{await gsRest('appareils_base?id=eq.'+baseId,{method:'PATCH',body:{couleur:json}});b.couleur=json;gsRenderFiche();gsRenderList();}
+  catch(e){alert('Enregistrement impossible : '+e.message);}
+}
+async function gsAddColorPrompt(baseId){
+  var nom=prompt('Nom de la nouvelle couleur (ex. Bleu nuit)');
+  if(!nom||!nom.trim())return;
+  var b=gsBaseList.find(function(x){return x.id===baseId;});if(!b)return;
+  var list=gsCoulParse(b.couleur);
+  if(list.some(function(c){return c.nom.toLowerCase()===nom.trim().toLowerCase();})){alert('Cette couleur existe déjà.');return;}
+  list.push({nom:nom.trim(),hex:'',img:''});
+  var json=gsCoulJSON(list);
+  try{await gsRest('appareils_base?id=eq.'+baseId,{method:'PATCH',body:{couleur:json}});b.couleur=json;gsRenderFiche();gsRenderList();}
+  catch(e){alert('Enregistrement impossible : '+e.message);}
+}
+async function gsDelColor(baseId,idx){
+  var b=gsBaseList.find(function(x){return x.id===baseId;});if(!b)return;
+  var list=gsCoulParse(b.couleur);var c=list[idx];if(!c)return;
+  var photos=gsPhotoList.filter(function(p){return p.appareil_base_id===baseId&&(p.couleur||'')===c.nom;});
+  if(!confirm('Supprimer la couleur « '+c.nom+' »'+(photos.length?' et ses '+photos.length+' photo(s)':'')+' ?'))return;
+  list.splice(idx,1);
+  var json=gsCoulJSON(list);
+  try{
+    await gsRest('appareils_base?id=eq.'+baseId,{method:'PATCH',body:{couleur:json}});
+    for(var i=0;i<photos.length;i++)await gsDeletePhotoRow(photos[i],true);
+    b.couleur=json;
+    gsRenderFiche();gsRenderList();
+  }catch(e){alert('Suppression impossible : '+e.message);}
+}
+function gsStockRow(baseId,coul,etat){
+  return gsStockList.find(function(r){return r.appareil_base_id===baseId&&(r.couleur||'')===(coul||'')&&r.etat_vente===etat;});
+}
+function gsPriceGrid(baseId,coul){
+  var cell=function(key,label){
+    var row=gsStockRow(baseId,coul,key);
+    return '<div><label>'+label+'</label><input inputmode="decimal" placeholder="Indisponible" value="'+(row&&row.prix_vente!=null?row.prix_vente:'')+'" onchange="gsSavePrix(\''+baseId+'\',\''+encodeURIComponent(coul||'')+'\',\''+key+'\',this.value)"></div>';
+  };
+  return '<div class="gs-price-label">Prix par état (€) — vide = Indisponible</div><div class="gs-price-grid">'+GS_GRADES.map(function(g){return cell(g[0],g[1]);}).join('')+'</div>';
+}
+async function gsSavePrix(baseId,coulEnc,etat,raw){
+  var coul=decodeURIComponent(coulEnc||'');
+  var v=parseFloat(String(raw).replace(',','.'));
+  var prix=isNaN(v)||v<=0?null:v;
+  var b=gsBaseList.find(function(x){return x.id===baseId;});if(!b)return;
+  var existing=gsStockRow(baseId,coul,etat);
+  try{
+    if(existing){
+      await gsRest('stock_appareils?id=eq.'+existing.id,{method:'PATCH',body:{prix_vente:prix,en_boutique:prix!=null}});
+      existing.prix_vente=prix;existing.en_boutique=prix!=null;
+    }else if(prix!=null){
+      var nom=[b.type,b.marque,b.modele,coul].filter(Boolean).join(' · ');
+      var rows=await gsRest('stock_appareils',{method:'POST',body:{nom:nom,appareil:b.type,categorie:b.marque,modele:b.modele,appareil_base_id:baseId,couleur:coul||null,etat_vente:etat,prix_vente:prix,en_boutique:true,qte:0}});
+      if(rows&&rows[0])gsStockList.push(rows[0]);
+    }
+  }catch(e){alert('Enregistrement du prix impossible : '+e.message);}
+}
+function gsPhotosFor(baseId,coul){
+  return gsPhotoList.filter(function(p){return p.appareil_base_id===baseId&&(p.couleur||'')===(coul||'');}).sort(function(a,b){return (a.ordre||0)-(b.ordre||0);});
+}
+function gsPhotoGrid(baseId,coul){
+  var photos=gsPhotosFor(baseId,coul);
+  var cells=photos.map(function(p){
+    return '<div class="gs-photo-cell"><img src="'+escapeHtml(gsPhotoUrl(p.path))+'" alt=""><button class="gs-photo-del" title="Retirer" onclick="gsDeletePhoto(\''+p.id+'\')">✕</button></div>';
+  }).join('');
+  var add='<label class="gs-photo-add" title="Ajouter une photo">+<input type="file" accept="image/*" onchange="gsUploadPhoto(\''+baseId+'\',\''+encodeURIComponent(coul||'')+'\',this)"></label>';
+  return '<div class="gs-photo-grid">'+cells+add+'</div>';
+}
+async function gsUploadPhoto(baseId,coulEnc,input){
+  var f=input.files&&input.files[0];if(!f)return;
+  var coul=decodeURIComponent(coulEnc||'');
+  var session=readRepairerSession();
+  if(!session){alert('Session réparateur expirée, reconnecte-toi puis réessaie.');return;}
+  var ext=(f.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+  var path='modeles/'+baseId+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
+  try{
+    var up=await fetch(SUPABASE_URL+'/storage/v1/object/photos/'+path,{
+      method:'POST',
+      headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':f.type||'image/jpeg'},
+      body:f
+    });
+    if(!up.ok)throw new Error(await up.text());
+    var existing=gsPhotosFor(baseId,coul);
+    var ordre=existing.length?Math.max.apply(null,existing.map(function(p){return p.ordre||0;}))+1:0;
+    var rows=await gsRest('photos',{method:'POST',body:{appareil_base_id:baseId,couleur:coul||null,path:path,ordre:ordre}});
+    if(rows&&rows[0])gsPhotoList.push(rows[0]);
+    gsRenderFiche();gsRenderList();
+  }catch(e){alert('Envoi de la photo impossible : '+e.message);}
+  input.value='';
+}
+async function gsDeletePhotoRow(p,skipRerender){
+  var session=readRepairerSession();
+  try{
+    await fetch(SUPABASE_URL+'/storage/v1/object/photos/'+p.path,{method:'DELETE',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+(session?session.access_token:SUPABASE_KEY)}});
+  }catch(e){ /* le fichier a pu déjà disparaître : on continue quand même */ }
+  await gsRest('photos?id=eq.'+p.id,{method:'DELETE'});
+  gsPhotoList=gsPhotoList.filter(function(x){return x.id!==p.id;});
+  if(!skipRerender){gsRenderFiche();gsRenderList();}
+}
+function gsDeletePhoto(id){
+  var p=gsPhotoList.find(function(x){return x.id===id;});if(!p)return;
+  if(!confirm('Retirer cette photo ?'))return;
+  gsDeletePhotoRow(p).catch(function(e){alert('Suppression impossible : '+e.message);});
+}

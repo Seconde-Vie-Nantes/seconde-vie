@@ -224,6 +224,38 @@ body.admin .fab{display:flex}
 .manage-row .mr-price{font-weight:700;font-size:.9rem;white-space:nowrap}
 .manage-row .mr-actions{display:flex;gap:.35rem;flex:0 0 auto}
 .manage-empty{padding:1.2rem;text-align:center;color:var(--mid);font-size:.9rem}
+.manage-tabs{display:flex;gap:.4rem;margin-bottom:1rem;border-bottom:1px solid var(--line)}
+.manage-tab-btn{border:none;background:none;font-family:inherit;font-size:.88rem;font-weight:700;color:var(--mid);padding:.6rem .9rem;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.manage-tab-btn.is-on{color:var(--leaf-deep);border-bottom-color:var(--leaf-deep)}
+.gs-row{display:flex;align-items:center;gap:.8rem;padding:.6rem .7rem;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer}
+.gs-row img,.gs-row .gs-noimg{width:40px;height:40px;object-fit:contain;background:var(--mist);border-radius:8px;flex:0 0 auto}
+.gs-row .gs-info{flex:1;min-width:0}
+.gs-row .gs-title{font-weight:700;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gs-row .gs-meta{font-size:.76rem;color:var(--mid)}
+.gs-fiche{border:1px solid var(--line);border-radius:12px;padding:1rem;margin-top:.8rem;background:var(--surface)}
+.gs-fiche-head{display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.6rem}
+.gs-fiche-head h3{margin:0;font-size:1.05rem}
+.gs-id{font-size:.78rem;color:var(--mid);margin:0 0 .8rem}
+.gs-id code{background:var(--mist);padding:.1rem .4rem;border-radius:6px}
+.gs-color-card{border:1px solid var(--line);border-radius:10px;padding:.7rem;margin-top:.7rem;background:var(--paper)}
+.gs-color-head{display:flex;align-items:center;gap:.5rem;margin-bottom:.6rem;flex-wrap:wrap}
+.gs-swatch{width:20px;height:20px;border-radius:4px;border:1px solid var(--line);flex:0 0 auto}
+.gs-ordre{display:flex;align-items:center;gap:.25rem;margin-left:.4rem}
+.gs-ordre button{width:24px;height:24px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;font-size:.8rem;line-height:1}
+.gs-ordre button:disabled{opacity:.3;cursor:default}
+.gs-ordre .gs-badge{min-width:20px;text-align:center;font-size:.72rem;font-weight:700;background:var(--mist);border-radius:50px;padding:.1rem .4rem}
+.gs-col-actions{margin-left:auto;display:flex;gap:.35rem}
+.gs-price-label{font-size:.72rem;font-weight:700;color:var(--mid);margin-bottom:.3rem}
+.gs-price-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem .6rem;margin-bottom:.6rem}
+.gs-price-grid div{display:flex;flex-direction:column;gap:.15rem}
+.gs-price-grid label{font-size:.68rem;color:var(--mid)}
+.gs-price-grid input{border:1px solid var(--line);border-radius:8px;padding:.35rem .5rem;font-family:inherit;font-size:.85rem}
+.gs-photo-grid{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
+.gs-photo-cell{position:relative;width:70px;height:70px;border-radius:8px;overflow:hidden;background:var(--mist)}
+.gs-photo-cell img{width:100%;height:100%;object-fit:cover;display:block}
+.gs-photo-cell .gs-photo-del{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:none;background:rgba(0,0,0,.55);color:#fff;font-size:.7rem;cursor:pointer;line-height:1}
+.gs-photo-add{width:70px;height:70px;border-radius:8px;border:1.5px dashed var(--line);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--mid);font-size:1.4rem;position:relative}
+.gs-photo-add input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .modal-body{display:flex;flex-direction:column;gap:.8rem}
 .modal-foot{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-top:1.25rem;flex-wrap:wrap}
 .empty-mini{color:var(--faint);font-size:.9rem;text-align:center;padding:1.5rem 0}

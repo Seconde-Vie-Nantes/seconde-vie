@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=83">
+<link rel="stylesheet" href="assets/style.css?v=84">
 <script src="assets/liquid-glass.js?v=80" defer></script>
 </head>
 <body>
@@ -123,16 +123,29 @@
 <div class="overlay" id="manageOverlay"><div class="modal modal-lg">
   <div class="modal-head"><h2>Gérer les articles</h2><button class="x" onclick="closeOverlay('manageOverlay')">✕</button></div>
   <div class="modal-body">
-    <div class="manage-toolbar">
-      <input type="search" id="manageSearch" placeholder="Rechercher un article…" oninput="renderManageList()">
-      <select id="manageStockFilter" onchange="renderManageList()">
-        <option value="all">Tous les articles</option>
-        <option value="stock">En stock</option>
-        <option value="sold">Rupture de stock</option>
-      </select>
-      <button class="btn" onclick="closeOverlay('manageOverlay');openAdd()">+ Nouvel article</button>
+    <div class="manage-tabs">
+      <button class="manage-tab-btn is-on" id="mTabSite" onclick="gsSetTab('site')">Articles du site</button>
+      <button class="manage-tab-btn" id="mTabBase" onclick="gsSetTab('base')">Appareils (base de données)</button>
     </div>
-    <div id="manageList" class="manage-list"></div>
+    <div id="mPaneSite">
+      <div class="manage-toolbar">
+        <input type="search" id="manageSearch" placeholder="Rechercher un article…" oninput="renderManageList()">
+        <select id="manageStockFilter" onchange="renderManageList()">
+          <option value="all">Tous les articles</option>
+          <option value="stock">En stock</option>
+          <option value="sold">Rupture de stock</option>
+        </select>
+        <button class="btn" onclick="closeOverlay('manageOverlay');openAdd()">+ Nouvel article</button>
+      </div>
+      <div id="manageList" class="manage-list"></div>
+    </div>
+    <div id="mPaneBase" style="display:none">
+      <div class="manage-toolbar">
+        <input type="search" id="gsSearch" placeholder="Rechercher un appareil…" oninput="gsRenderList()">
+      </div>
+      <div id="gsList" class="manage-list"></div>
+      <div id="gsFiche"></div>
+    </div>
   </div>
 </div></div>
 
@@ -199,6 +212,6 @@
 
 <script src="assets/data.js?v=80"></script>
 <script src="assets/shop-state.js?v=80"></script>
-<script src="assets/vente.js?v=92"></script>
+<script src="assets/vente.js?v=93"></script>
 </body>
 </html>
