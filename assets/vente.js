@@ -50,17 +50,38 @@ function slugify(s){return (s||'').toLowerCase().normalize('NFD').replace(/[\u03
    site avec _inStock pour afficher un petit indicatif. */
 var SUPABASE_URL='https://bagucelglclcssoclyaw.supabase.co';
 var SUPABASE_KEY='sb_publishable_AMjguQV7hN0iXFLhhUhIiw_kgsK9B3O';
-var DB_OVERLAP={'ee8ad4dc-d1b2-47b4-8cfe-ce9d2a923f4a':'manette_ps5'};
+/* cl\u00e9 = appareil_base_id de l'appareil d\u00e9j\u00e0 \u00e9crit en dur dans data.js */
+var DB_OVERLAP={'d50e3f33-c4fc-4321-8bf1-57dddcb9e604':'manette_ps5'};
 var DB_CAT_MAP={'Manette':'Manette','Console':'Console','T\u00e9l\u00e9phone':'Smartphone','Smartphone':'Smartphone','Ordinateur':'PC / Mac','PC':'PC / Mac','Jeu':'Jeu vid\u00e9o','Enceinte':'Enceinte'};
 var dbArts=[];
 function dbCatFor(appareil){return DB_CAT_MAP[appareil]||'Accessoire';}
-function dbRowToArticle(r){
-  var prix={};
-  if(r.prix_vente!=null&&r.etat_vente)prix[r.etat_vente]=r.prix_vente;
-  var imgs=Array.isArray(r.photos)?r.photos:[];
-  return {id:'db_'+r.id,title:r.nom,cat:dbCatFor(r.appareil),brand:r.categorie,
-    colors:[{name:'Unique',hex:'#cccccc',imgs:imgs,imgsMod:[],prix:prix}],
-    sold:!!r.rupture,vedette:false,draft:false,_fromDb:true};
+/* Fusionne toutes les lignes stock_appareils d'un m\u00eame appareil_base_id
+   (une ligne par couleur \u00d7 \u00e9tat de vente) en UNE seule carte article,
+   avec un vrai s\u00e9lecteur de grades (comme les articles \u00e9crits en dur) :
+   - un \u00e9tat n'est propos\u00e9 \u00e0 l'achat que s'il a un prix ET un stock > 0
+     (qte - res > 0) \u2014 sinon il appara\u00eet \u00ab Indisponible \u00bb, sans bloquer
+     les autres \u00e9tats/couleurs du m\u00eame appareil.
+   - un appareil dont AUCUN \u00e9tat n'a jamais re\u00e7u de prix n'est pas
+     affich\u00e9 du tout (\u00e9vite les fiches fant\u00f4mes pour le stock qui
+     attend encore d'\u00eatre tarif\u00e9 c\u00f4t\u00e9 \u00ab Gestion des appareils \u00bb). */
+function dbGroupToArticle(baseId,rows){
+  var r0=rows[0];
+  var everPriced=rows.some(function(r){return r.prix_vente!=null;});
+  if(!everPriced)return null;
+  var colorsMap={},order=[];
+  rows.forEach(function(r){
+    var cname=r.couleur||'Unique';
+    if(!colorsMap[cname]){colorsMap[cname]={name:cname,hex:'#cccccc',imgs:[],imgsMod:[],prix:{}};order.push(cname);}
+    var c=colorsMap[cname];
+    if(Array.isArray(r.photos)&&r.photos.length&&!c.imgs.length)c.imgs=r.photos;
+    var dispo=r.prix_vente!=null&&((r.qte||0)-(r.res||0))>0;
+    if(dispo)c.prix[r.etat_vente]=r.prix_vente;
+  });
+  var colors=order.map(function(k){return colorsMap[k];});
+  var sold=colors.every(function(c){return !Object.keys(c.prix).length;});
+  var title=[r0.appareil,r0.modele].filter(Boolean).join(' ');
+  return {id:'db_'+baseId,title:title,cat:dbCatFor(r0.appareil),brand:r0.categorie,
+    colors:colors,sold:sold,vedette:false,draft:false,_fromDb:true,desc:r0.description||undefined};
 }
 function loadDbArts(){
   fetch(SUPABASE_URL+'/rest/v1/boutique_appareils?select=*',
@@ -68,13 +89,20 @@ function loadDbArts(){
     .then(function(res){return res.ok?res.json():[];})
     .then(function(rows){
       dbArts=[];
+      var groups={},order=[];
       rows.forEach(function(r){
-        var overlapId=DB_OVERLAP[r.id];
+        var key=r.appareil_base_id||('row_'+r.id);
+        if(!groups[key]){groups[key]=[];order.push(key);}
+        groups[key].push(r);
+      });
+      order.forEach(function(key){
+        var overlapId=DB_OVERLAP[key];
         if(overlapId){
           for(var i=0;i<arts.length;i++)if(arts[i].id===overlapId){arts[i]._inStock=true;break;}
           return;
         }
-        dbArts.push(dbRowToArticle(r));
+        var art=dbGroupToArticle(key,groups[key]);
+        if(art)dbArts.push(art);
       });
       render();
     })
@@ -1361,29 +1389,47 @@ async function gsDelColor(baseId,idx){
 function gsStockRow(baseId,coul,etat){
   return gsStockList.find(function(r){return r.appareil_base_id===baseId&&(r.couleur||'')===(coul||'')&&r.etat_vente===etat;});
 }
+/* la colonne stock_appareils.grade (A/B/C, utilisée par l'onglet Stock→Appareils
+   existant) doit rester cohérente avec l'état de vente choisi ici. */
+var GS_GRADE_CODE={recA:'A',recB:'B',recC:'C'};
+function gsCellId(kind,baseId,coulEnc,etat){return 'gs-'+kind+'-'+baseId+'-'+coulEnc+'-'+etat;}
 function gsPriceGrid(baseId,coul){
+  var coulEnc=encodeURIComponent(coul||'');
   var cell=function(key,label){
     var row=gsStockRow(baseId,coul,key);
-    return '<div><label>'+label+'</label><input inputmode="decimal" placeholder="Indisponible" value="'+(row&&row.prix_vente!=null?row.prix_vente:'')+'" onchange="gsSavePrix(\''+baseId+'\',\''+encodeURIComponent(coul||'')+'\',\''+key+'\',this.value)"></div>';
+    var priceId=gsCellId('price',baseId,coulEnc,key),qtyId=gsCellId('qty',baseId,coulEnc,key);
+    var priceVal=(row&&row.prix_vente!=null)?row.prix_vente:'';
+    var qtyVal=row?(row.qte||0):'';
+    var onchg='gsSaveGrade(\''+baseId+'\',\''+coulEnc+'\',\''+key+'\')';
+    return '<div class="gs-grade-cell"><label>'+label+'</label>'+
+      '<input id="'+priceId+'" inputmode="decimal" placeholder="Indisponible" value="'+priceVal+'" onchange="'+onchg+'">'+
+      '<div class="gs-qty-row"><span>Qté</span><input id="'+qtyId+'" class="gs-qty-input" inputmode="numeric" placeholder="0" value="'+qtyVal+'" onchange="'+onchg+'"></div>'+
+      '</div>';
   };
-  return '<div class="gs-price-label">Prix par état (€) — vide = Indisponible</div><div class="gs-price-grid">'+GS_GRADES.map(function(g){return cell(g[0],g[1]);}).join('')+'</div>';
+  return '<div class="gs-price-label">Prix (€) et quantité en stock, par état — prix vide = indisponible en boutique</div><div class="gs-price-grid">'+GS_GRADES.map(function(g){return cell(g[0],g[1]);}).join('')+'</div>';
 }
-async function gsSavePrix(baseId,coulEnc,etat,raw){
+async function gsSaveGrade(baseId,coulEnc,etat){
   var coul=decodeURIComponent(coulEnc||'');
-  var v=parseFloat(String(raw).replace(',','.'));
-  var prix=isNaN(v)||v<=0?null:v;
+  var priceEl=document.getElementById(gsCellId('price',baseId,coulEnc,etat));
+  var qtyEl=document.getElementById(gsCellId('qty',baseId,coulEnc,etat));
+  if(!priceEl||!qtyEl)return;
+  var pv=parseFloat(String(priceEl.value).replace(',','.'));
+  var prix=isNaN(pv)||pv<=0?null:pv;
+  var qv=parseInt(qtyEl.value,10);
+  var qte=isNaN(qv)||qv<0?0:qv;
+  var grade=GS_GRADE_CODE[etat]||null;
   var b=gsBaseList.find(function(x){return x.id===baseId;});if(!b)return;
   var existing=gsStockRow(baseId,coul,etat);
   try{
     if(existing){
-      await gsRest('stock_appareils?id=eq.'+existing.id,{method:'PATCH',body:{prix_vente:prix,en_boutique:prix!=null}});
-      existing.prix_vente=prix;existing.en_boutique=prix!=null;
-    }else if(prix!=null){
+      await gsRest('stock_appareils?id=eq.'+existing.id,{method:'PATCH',body:{prix_vente:prix,qte:qte,grade:grade,en_boutique:prix!=null}});
+      existing.prix_vente=prix;existing.qte=qte;existing.grade=grade;existing.en_boutique=prix!=null;
+    }else if(prix!=null||qte>0){
       var nom=[b.type,b.marque,b.modele,coul].filter(Boolean).join(' · ');
-      var rows=await gsRest('stock_appareils',{method:'POST',body:{nom:nom,appareil:b.type,categorie:b.marque,modele:b.modele,appareil_base_id:baseId,couleur:coul||null,etat_vente:etat,prix_vente:prix,en_boutique:true,qte:0}});
+      var rows=await gsRest('stock_appareils',{method:'POST',body:{nom:nom,appareil:b.type,categorie:b.marque,modele:b.modele,appareil_base_id:baseId,couleur:coul||null,etat_vente:etat,prix_vente:prix,qte:qte,res:0,grade:grade,en_boutique:prix!=null}});
       if(rows&&rows[0])gsStockList.push(rows[0]);
     }
-  }catch(e){alert('Enregistrement du prix impossible : '+e.message);}
+  }catch(e){alert('Enregistrement impossible : '+e.message);}
 }
 function gsPhotosFor(baseId,coul){
   return gsPhotoList.filter(function(p){return p.appareil_base_id===baseId&&(p.couleur||'')===(coul||'');}).sort(function(a,b){return (a.ordre||0)-(b.ordre||0);});

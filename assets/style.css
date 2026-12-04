@@ -246,10 +246,13 @@ body.admin .fab{display:flex}
 .gs-ordre .gs-badge{min-width:20px;text-align:center;font-size:.72rem;font-weight:700;background:var(--mist);border-radius:50px;padding:.1rem .4rem}
 .gs-col-actions{margin-left:auto;display:flex;gap:.35rem}
 .gs-price-label{font-size:.72rem;font-weight:700;color:var(--mid);margin-bottom:.3rem}
-.gs-price-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem .6rem;margin-bottom:.6rem}
-.gs-price-grid div{display:flex;flex-direction:column;gap:.15rem}
-.gs-price-grid label{font-size:.68rem;color:var(--mid)}
-.gs-price-grid input{border:1px solid var(--line);border-radius:8px;padding:.35rem .5rem;font-family:inherit;font-size:.85rem}
+.gs-price-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem .6rem;margin-bottom:.6rem}
+.gs-grade-cell{display:flex;flex-direction:column;gap:.2rem;border:1px solid var(--line);border-radius:8px;padding:.4rem;background:#fff}
+.gs-grade-cell label{font-size:.68rem;color:var(--mid);font-weight:600}
+.gs-grade-cell input{border:1px solid var(--line);border-radius:8px;padding:.35rem .5rem;font-family:inherit;font-size:.85rem;width:100%}
+.gs-qty-row{display:flex;align-items:center;gap:.35rem}
+.gs-qty-row span{font-size:.66rem;color:var(--mid);white-space:nowrap}
+.gs-qty-row input{max-width:4.2rem}
 .gs-photo-grid{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
 .gs-photo-cell{position:relative;width:70px;height:70px;border-radius:8px;overflow:hidden;background:var(--mist)}
 .gs-photo-cell img{width:100%;height:100%;object-fit:cover;display:block}
