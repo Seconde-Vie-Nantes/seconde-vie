@@ -7956,7 +7956,7 @@ function toggleOutils(ev) {
   }
   /* On ne touche qu'à la barre : la page principale n'est pas redessinée */
   nav.querySelectorAll(".nav-outils-item").forEach(function (e) { e.remove(); });
-  var on = VIEW === "frp" || VIEW === "liens" || VIEW === "testeurManette";
+  var on = VIEW === "frp" || VIEW === "liens" || VIEW === "testeurManette" || VIEW === "tva";
   btn.className = "nav-outils";
   btn.textContent = "Outils " + (OUTILS_OPEN ? "\u25b4" : "\u25be");
   if (OUTILS_OPEN) {
@@ -7967,12 +7967,12 @@ function toggleOutils(ev) {
   }
 }
 function navOutils() {
-  const on = VIEW === "frp" || VIEW === "liens" || VIEW === "testeurManette";
+  const on = VIEW === "frp" || VIEW === "liens" || VIEW === "testeurManette" || VIEW === "tva";
   return '<button class="nav-outils" onclick="toggleOutils(event)">Outils ' + (OUTILS_OPEN ? "\u25b4" : "\u25be") + "</button>";
 }
 function outilsInlineHtml() {
   if (!OUTILS_OPEN) return "";
-  return '<button class="nav-outils-item' + (VIEW === "frp" ? " on" : "") + '" onclick="go(\'frp\')">FRP Bypass</button>' + '<button class="nav-outils-item' + (VIEW === "liens" ? " on" : "") + '" onclick="go(\'liens\')">Liens externes</button>' + '<button class="nav-outils-item' + (VIEW === "testeurManette" ? " on" : "") + '" onclick="go(\'testeurManette\')">Testeur de manette</button>';
+  return '<button class="nav-outils-item' + (VIEW === "frp" ? " on" : "") + '" onclick="go(\'frp\')">FRP Bypass</button>' + '<button class="nav-outils-item' + (VIEW === "liens" ? " on" : "") + '" onclick="go(\'liens\')">Liens externes</button>' + '<button class="nav-outils-item' + (VIEW === "testeurManette" ? " on" : "") + '" onclick="go(\'testeurManette\')">Testeur de manette</button>' + '<button class="nav-outils-item' + (VIEW === "tva" ? " on" : "") + '" onclick="go(\'tva\')">Conversion de TVA</button>';
 }
 /* Liens externes : liens externes enregistrés dans ce navigateur (localStorage) */
 function liensLireLocal() {
@@ -8039,6 +8039,54 @@ async function liensSupprimer(id) {
 var TESTEUR_MANETTE_URL = "https://hardwaretester.com/gamepad";
 function testeurManetteHtml() {
   return '<div style="padding:0 16px"><h1>Testeur de manette</h1><div class="m" style="margin-bottom:8px">Branche la manette en USB (ou Bluetooth), puis appuie sur ses boutons pour vérifier qu\'ils répondent tous.</div></div><div class="tst-frame"><iframe src="' + esc(TESTEUR_MANETTE_URL) + '" title="Testeur de manette" allow="gamepad" referrerpolicy="no-referrer-when-downgrade"></iframe></div>';
+}
+/* Conversion de TVA : calcul HT <-> TTC */
+var TVA_TAUX = 20;
+var TVA_LAST = "ht";
+function tvaSetTaux(t) {
+  TVA_TAUX = t;
+  render();
+}
+function tvaSetPerso(v) {
+  const n = parseFloat(String(v || "").replace(",", "."));
+  if (!isNaN(n) && n >= 0) {
+    TVA_TAUX = n;
+    const ind = $("tvaIndic");
+    if (ind) ind.textContent = "TVA actuelle : " + String(TVA_TAUX).replace(".", ",") + " %";
+    tvaRecalc(TVA_LAST);
+  }
+}
+function tvaRecalc(source) {
+  TVA_LAST = source;
+  const ht = $("tvaHt"), ttc = $("tvaTtc");
+  if (!ht || !ttc) return;
+  const taux = (parseFloat(String(TVA_TAUX)) || 0) / 100;
+  if (source === "ht") {
+    const v = parseFloat(String(ht.value || "").replace(",", "."));
+    ttc.value = isNaN(v) ? "" : (v * (1 + taux)).toFixed(2);
+  } else {
+    const v = parseFloat(String(ttc.value || "").replace(",", "."));
+    ht.value = isNaN(v) ? "" : (v / (1 + taux)).toFixed(2);
+  }
+}
+function tvaHtml() {
+  const presets = [20, 10];
+  const persoOn = presets.indexOf(TVA_TAUX) === -1;
+  const chip = (t) => '<button class="chip' + (TVA_TAUX === t ? " ok" : "") + '" onclick="tvaSetTaux(' + t + ')">' + t + " %</button>";
+  return '<h1>Conversion de TVA</h1>' +
+    '<div class="card">' +
+    '<h2 style="margin-top:0">Taux de TVA</h2>' +
+    '<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">' +
+    chip(20) + chip(10) +
+    '<input id="tvaPerso" type="number" step="0.1" min="0" style="width:90px" placeholder="Autre %" value="' + (persoOn ? esc(String(TVA_TAUX)) : "") + '" oninput="tvaSetPerso(this.value)">' +
+    "</div>" +
+    '<div class="m" id="tvaIndic" style="margin-top:8px">TVA actuelle : ' + esc(String(TVA_TAUX).replace(".", ",")) + " %</div>" +
+    "</div>" +
+    '<div class="card">' +
+    '<h2 style="margin-top:0">Montants</h2>' +
+    '<label>Prix HT (hors taxe)</label><input id="tvaHt" type="number" step="0.01" inputmode="decimal" placeholder="0.00" oninput="tvaRecalc(\'ht\')">' +
+    '<label>Prix TTC (toutes taxes comprises)</label><input id="tvaTtc" type="number" step="0.01" inputmode="decimal" placeholder="0.00" oninput="tvaRecalc(\'ttc\')">' +
+    "</div>";
 }
 var LIENS_SHOW = {};
 var LIENS_EDIT = null;
@@ -9069,6 +9117,7 @@ const REP = {
   frp: () => frpHtml(),
   liens: () => liensHtml(),
   testeurManette: () => testeurManetteHtml(),
+  tva: () => tvaHtml(),
   dashpage: () => dashPageView(),
   dossiers() {
     const aCommander = S.pieces.filter((p) => p.statut === "À commander"), enRoute = S.pieces.filter((p) => p.statut === "Commandé");
