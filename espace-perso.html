@@ -9299,12 +9299,12 @@ const REP = {
     </div>
     <div id="appAdd" class="card${APP_ADD && !DEV_EDIT ? "" : " hide"}">
       <label>Type / marque / modèle</label><div id="${DEV_EDIT ? "mp-a-hidden" : "mp-a"}"></div>
-      <label>Modèle exact (si absent de la liste)</label><input id="aExact" placeholder="Ex. PS5 Slim Blanc" oninput="aExactChange(this.value)">
-      <div id="aCouleurBox" style="display:none"><label>Couleur</label><select id="aCouleur"></select></div>
-      <label>Quantité</label><input id="aQt" inputmode="numeric" value="1">
-      <label>Grade</label><select id="aGrade"><option value="">- Aucun -</option><option>A</option><option>B</option><option>C</option></select>
+      <label>Modèle exact (si absent de la liste)</label><input id="${DEV_EDIT ? "aExact-hidden" : "aExact"}" placeholder="Ex. PS5 Slim Blanc" oninput="aExactChange(this.value)">
+      <div id="${DEV_EDIT ? "aCouleurBox-hidden" : "aCouleurBox"}" style="display:none"><label>Couleur</label><select id="${DEV_EDIT ? "aCouleur-hidden" : "aCouleur"}"></select></div>
+      <label>Quantité</label><input id="${DEV_EDIT ? "aQt-hidden" : "aQt"}" inputmode="numeric" value="1">
+      <label>Grade</label><select id="${DEV_EDIT ? "aGrade-hidden" : "aGrade"}"><option value="">- Aucun -</option><option>A</option><option>B</option><option>C</option></select>
       <button class="btn" onclick="addAppareil()">Ajouter au stock</button>
-      <div class="err" id="aErr"></div>
+      <div class="err" id="${DEV_EDIT ? "aErr-hidden" : "aErr"}"></div>
     </div>
     ${appControls()}
     <div id="aL" style="margin-top:8px">${appStkHtml()}</div>`;
@@ -10699,7 +10699,8 @@ function coulSelOpts(list, cur) {
 }
 function devEditHtml(x) {
   const list = couleursFor(x.appareil, x.modele);
-  const coul = list ? String(x.nom).split(" · ")[3] || "" : "";
+  const prefixe = [x.appareil, x.categorie, x.modele].filter(Boolean).join(" · ") + " · ";
+  const coul = list && String(x.nom).indexOf(prefixe) === 0 ? String(x.nom).slice(prefixe.length) : "";
   return '<div class="card" style="border:2px solid var(--brand)"><div class="t">Modifier « ' + esc(x.nom) + ' »</div><label>Type / marque / modèle</label><div id="mp-a"></div><label>Modèle exact (si absent de la liste)</label><input id="aExact" placeholder="Ex. PS5 Slim Blanc" oninput="aExactChange(this.value)"><div id="aCouleurBox" style="display:' + (list ? "block" : "none") + '"><label>Couleur</label><select id="aCouleur">' + coulSelOpts(list, coul) + '</select></div><label>Quantité disponible (hors réservés)</label><input id="aQt" inputmode="numeric" value="' + x.qte + '"><label>Grade</label><select id="aGrade">' + ["", "A", "B", "C"].map((g) => '<option value="' + g + '"' + ((x.grade || "") === g ? " selected" : "") + ">" + (g || "- Aucun -") + "</option>").join("") + '</select><p class="m">Réservé : ' + (x.res || 0) + `</p><div class="row" style="gap:6px"><button class="btn" onclick="saveAppareil()">Enregistrer</button><button class="btn ghost" onclick="cancelAppEdit()">Annuler</button></div><div class="err" id="aErr"></div><div style="margin-top:12px"><button class="chip late" onclick="deleteAppStock('` + x.id + `')">Supprimer cet appareil</button></div></div>`;
 }
 function editAppareil(id) {
