@@ -11223,17 +11223,15 @@ function partenairesHtml() {
 function partenaireDetailHtml(c) {
   const stock = partenaireStockDe(c.id);
   const ventes = partenaireVentesDe(c.id).slice().sort((a, b) => String(b.date_effectue || "").localeCompare(String(a.date_effectue || "")));
-  const dispo = (S.stockApp || []).filter((s) => (+s.qte || 0) > 0);
   const assignBox = PART_ASSIGN_OPEN === c.id ? `<div class="card" style="margin-top:8px">
-      <label>Appareil (depuis le stock boutique)</label>
-      <select id="pAssignStock">${dispo.map((s) => `<option value="${s.id}">${esc(s.nom)} (dispo : ${(+s.qte || 0) - (+s.res || 0)})</option>`).join("")}</select>
-      <label>Quantité à assigner</label><input id="pAssignQte" inputmode="numeric" value="1">
-      <button class="btn" onclick="partnerAssignStock('${c.id}')">Assigner</button>
+      <label>Nom de l'article</label><input id="pAssignNom" placeholder="Ex. iPhone 13 noir 128 Go">
+      <label>Quantité</label><input id="pAssignQte" inputmode="numeric" value="1">
+      <button class="btn" onclick="partnerAssignStock('${c.id}')">Donner ce stock au partenaire</button>
       <div class="err" id="pAssignErr"></div>
     </div>` : "";
   const ligneStock = (s) => `<div class="row" style="justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--line)">
       <div class="m">${esc(s.nom)} · qté ${s.qte}</div>
-      ${s.qte > 0 ? `<button class="chip" onclick="partnerReprendre('${s.id}')">Reprendre</button>` : ""}
+      ${s.qte > 0 ? `<button class="chip" onclick="partnerReprendre('${s.id}')">Retirer</button>` : ""}
     </div>`;
   const ligneVente = (v) => `<div style="padding:8px 0;border-top:1px solid var(--line)">
       <div class="row" style="justify-content:space-between;align-items:center">
@@ -11252,7 +11250,7 @@ function partenaireDetailHtml(c) {
       <button class="chip" onclick="partnerRetirer('${c.id}')" style="margin-left:auto">Retirer le statut partenaire</button>
     </div>
     <div class="row" style="margin-top:8px">
-      <button class="chip" onclick="PART_ASSIGN_OPEN = PART_ASSIGN_OPEN === '${c.id}' ? null : '${c.id}'; render()">${PART_ASSIGN_OPEN === c.id ? "Fermer" : "Assigner du stock"}</button>
+      <button class="chip" onclick="PART_ASSIGN_OPEN = PART_ASSIGN_OPEN === '${c.id}' ? null : '${c.id}'; render()">${PART_ASSIGN_OPEN === c.id ? "Fermer" : "Donner du stock"}</button>
     </div>
     ${assignBox}
     <h2 style="margin-top:14px">Stock chez ce partenaire</h2>
@@ -11304,37 +11302,18 @@ async function partnerSaveCommission(venteId, val) {
   else await reload();
 }
 async function partnerAssignStock(partnerId) {
-  const selId = $("pAssignStock").value, qte = +($("pAssignQte").value || 0);
+  const nom = ($("pAssignNom").value || "").trim(), qte = +($("pAssignQte").value || 0);
   const err = $("pAssignErr");
   err.textContent = "";
-  if (!selId || qte < 1) {
-    err.textContent = "Choisis un appareil et une quantité valide.";
+  if (!nom || qte < 1) {
+    err.textContent = "Indique un nom d'article et une quantité valide.";
     return;
   }
-  const s = (S.stockApp || []).find((x) => x.id === selId);
-  const dispo = (+s.qte || 0) - (+s.res || 0);
-  if (qte > dispo) {
-    err.textContent = "Quantité supérieure au stock disponible (" + dispo + ").";
+  const existant = (S.partnerStock || []).find((p) => p.partner_id === partnerId && (p.nom || "").trim().toLowerCase() === nom.toLowerCase());
+  const { error } = existant ? await SB.from("partner_stock").update({ qte: (+existant.qte || 0) + qte }).eq("id", existant.id) : await SB.from("partner_stock").insert({ partner_id: partnerId, nom, qte });
+  if (error) {
+    err.textContent = msgErr(error);
     return;
-  }
-  const { error: e1 } = await SB.from("stock_appareils").update({ qte: (+s.qte || 0) - qte }).eq("id", s.id);
-  if (e1) {
-    err.textContent = msgErr(e1);
-    return;
-  }
-  const existant = (S.partnerStock || []).find((p) => p.partner_id === partnerId && p.appareil_base_id === s.appareil_base_id && p.couleur === s.couleur && p.grade === s.grade);
-  if (existant) {
-    const { error: e2 } = await SB.from("partner_stock").update({ qte: (+existant.qte || 0) + qte }).eq("id", existant.id);
-    if (e2) {
-      err.textContent = msgErr(e2);
-      return;
-    }
-  } else {
-    const { error: e2 } = await SB.from("partner_stock").insert({ partner_id: partnerId, appareil_base_id: s.appareil_base_id, nom: s.nom, appareil: s.appareil, categorie: s.categorie, modele: s.modele, couleur: s.couleur, grade: s.grade, qte });
-    if (e2) {
-      err.textContent = msgErr(e2);
-      return;
-    }
   }
   PART_ASSIGN_OPEN = null;
   await reload();
@@ -11342,18 +11321,12 @@ async function partnerAssignStock(partnerId) {
 async function partnerReprendre(partnerStockId) {
   const p = (S.partnerStock || []).find((x) => x.id === partnerStockId);
   if (!p || !p.qte) return;
-  const qte = +prompt("Quantité à reprendre dans le stock boutique ?", p.qte);
+  const qte = +prompt("Quantité à retirer de son stock ?", p.qte);
   if (!qte || qte < 1 || qte > p.qte) return;
-  const { error: e1 } = await SB.from("partner_stock").update({ qte: p.qte - qte }).eq("id", p.id);
-  if (e1) {
-    toast(msgErr(e1));
+  const { error } = await SB.from("partner_stock").update({ qte: p.qte - qte }).eq("id", p.id);
+  if (error) {
+    toast(msgErr(error));
     return;
-  }
-  const s = (S.stockApp || []).find((x) => x.appareil_base_id === p.appareil_base_id && x.couleur === p.couleur && x.grade === p.grade);
-  if (s) {
-    await SB.from("stock_appareils").update({ qte: (+s.qte || 0) + qte }).eq("id", s.id);
-  } else {
-    await SB.from("stock_appareils").insert({ nom: p.nom, appareil: p.appareil, categorie: p.categorie, modele: p.modele, couleur: p.couleur, grade: p.grade, appareil_base_id: p.appareil_base_id, qte });
   }
   await reload();
 }
@@ -11367,6 +11340,7 @@ function partenaireEspaceHtml(me) {
       <label>Appareil vendu</label>
       <select id="pVenteStock">${stock.map((s) => `<option value="${s.id}">${esc(s.nom)} (dispo : ${s.qte})</option>`).join("")}</select>
       <label>Prix de vente (€)</label><input id="pVentePrix" inputmode="decimal" placeholder="0">
+      <label>Date de la vente</label><input id="pVenteDate" type="date" value="${todayIso()}" max="${todayIso()}">
       <label>Commentaire (facultatif)</label><textarea id="pVenteComm" rows="2" placeholder="Le client était pressé, j'ai eu un frais de déplacement, etc."></textarea>
       <button class="btn" onclick="partnerDeclarerVente()">Enregistrer la vente</button>
       <div class="err" id="pVenteErr"></div>
@@ -11387,13 +11361,14 @@ function partenaireEspaceHtml(me) {
 async function partnerDeclarerVente() {
   const stockId = $("pVenteStock") ? $("pVenteStock").value : "";
   const prix = +($("pVentePrix") ? $("pVentePrix").value : 0);
+  const date = ($("pVenteDate") ? $("pVenteDate").value : "") || todayIso();
   const comm = $("pVenteComm") ? $("pVenteComm").value.trim() : "";
   const err = $("pVenteErr");
   if (!stockId || !prix) {
     if (err) err.textContent = "Choisis un appareil et indique un prix.";
     return;
   }
-  const { error } = await SB.rpc("declare_partner_sale", { p_partner_stock_id: stockId, p_prix: prix, p_commentaire: comm || null });
+  const { error } = await SB.rpc("declare_partner_sale", { p_partner_stock_id: stockId, p_prix: prix, p_commentaire: comm || null, p_date: date });
   if (error) {
     if (err) err.textContent = msgErr(error);
     return;
