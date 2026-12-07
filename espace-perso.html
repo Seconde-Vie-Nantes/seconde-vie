@@ -7429,8 +7429,8 @@ function dashboardView() {
   const sMax = Math.max(1, ...topSold.map((x) => x[1]));
   const soldHtml = topSold.map(([name, n]) => barRow(name, n, n / sMax * 100, () => dashGo("ventes", { mois: cur }))).join("");
   months.forEach((m) => { const cdm = caDetail(m.key); m.sum = cdm.rep + cdm.ven; m.benef = cdm.net; });
-  /* Mois en cours : estimation fictive du CA si toutes les ventes en cours (non archivées) se concluaient */
-  const aVenir = ouv.reduce((t, v) => t + (+v.prix || 0), 0);
+  /* Mois en cours : estimation fictive du CA si tous les paiements en attente (réparations + ventes) rentraient */
+  const aVenir = aAttenteTotal;
   months.forEach((m) => { m.total = m.key === cur ? m.sum + aVenir : m.sum; });
   const mMax = Math.max(1, ...months.map((m) => m.total));
   const bMax = Math.max(1, ...months.map((m) => Math.abs(m.benef)));
