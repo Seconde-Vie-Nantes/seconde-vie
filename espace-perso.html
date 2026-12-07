@@ -175,6 +175,7 @@ body.lg .dash-page > h2:first-of-type{margin-top:6px}
 .vbar-proj{position:absolute;left:0;right:0;top:0;background:#a7d9b8;border-radius:6px 6px 0 0}
 .vval-proj{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font-size:12px;font-weight:700;white-space:nowrap;margin-bottom:4px;color:#4f9a6a}
 .vval-real{position:absolute;left:50%;transform:translate(-50%,-100%);font-size:11px;font-weight:700;white-space:nowrap;margin-bottom:2px}
+.vval-real.alert,.vval-proj.alert{color:var(--bad)}
 .vcol:hover .vbar-real,.vcol:hover .vbar-proj{opacity:.7}
 .vbars.mini{height:62px;gap:5px;padding-top:4px}
 .vbars.mini .vval{font-size:7px;margin-bottom:2px;white-space:nowrap}
@@ -7431,9 +7432,9 @@ function dashboardView() {
   months.forEach((m) => { const cdm = caDetail(m.key); m.sum = cdm.rep + cdm.ven; m.benef = cdm.net; });
   /* Mois en cours : estimation fictive du CA si tous les paiements en attente (réparations + ventes) rentraient */
   const aVenir = aAttenteTotal;
-  months.forEach((m) => { m.total = m.key === cur ? m.sum + aVenir : m.sum; });
+  months.forEach((m) => { m.total = m.key === cur ? m.sum + aVenir : m.sum; m.benefTotal = m.key === cur ? m.benef + aVenir : m.benef; });
   const mMax = Math.max(1, ...months.map((m) => m.total));
-  const bMax = Math.max(1, ...months.map((m) => Math.abs(m.benef)));
+  const bMax = Math.max(1, ...months.map((m) => Math.abs(m.benef)), ...months.map((m) => Math.abs(m.benefTotal)));
   const moisHtml = months.map((m) => {
     const onclick = 'onclick="dashRun(' + dashReg(() => dashGo("ventes", { mois: m.key })) + ')"';
     if (m.key === cur && aVenir > 0) {
@@ -7444,7 +7445,16 @@ function dashboardView() {
     }
     return '<div class="vcol" ' + onclick + '><div class="vval">' + eur(m.sum) + '</div><div class="vbar" style="height:' + Math.max(2, Math.round(m.sum / mMax * 130)) + 'px"></div><div class="vlbl">' + esc(m.lbl) + "</div></div>";
   }).join("");
-  const benefMoisHtml = months.map((m) => '<div class="vcol" onclick="dashRun(' + dashReg(() => dashGo("ventes", { mois: m.key })) + ')"><div class="vval' + (m.benef < 0 ? " alert" : "") + '">' + eur(m.benef) + '</div><div class="vbar" style="height:' + Math.max(2, Math.round(Math.abs(m.benef) / bMax * 130)) + "px" + (m.benef < 0 ? ";background:var(--bad)" : "") + '"></div><div class="vlbl">' + esc(m.lbl) + "</div></div>").join("");
+  const benefMoisHtml = months.map((m) => {
+    const onclick = 'onclick="dashRun(' + dashReg(() => dashGo("ventes", { mois: m.key })) + ')"';
+    if (m.key === cur && aVenir > 0) {
+      const totalPx = Math.max(2, Math.round(Math.abs(m.benefTotal) / bMax * 130));
+      const realPx = Math.max(0, Math.min(totalPx, Math.round(Math.abs(m.benef) / bMax * 130)));
+      const projPx = totalPx - realPx;
+      return '<div class="vcol" ' + onclick + '><div class="vbar-stack" style="height:' + totalPx + 'px"><div class="vval-proj' + (m.benefTotal < 0 ? " alert" : "") + '">' + eur(m.benefTotal) + '</div><div class="vbar-proj" style="height:' + projPx + 'px"></div><div class="vval-real' + (m.benef < 0 ? " alert" : "") + '" style="bottom:' + realPx + 'px">' + eur(m.benef) + '</div><div class="vbar-real" style="height:' + realPx + 'px' + (m.benef < 0 ? ";background:var(--bad)" : "") + '"></div></div><div class="vlbl">' + esc(m.lbl) + "</div></div>";
+    }
+    return '<div class="vcol" ' + onclick + '><div class="vval' + (m.benef < 0 ? " alert" : "") + '">' + eur(m.benef) + '</div><div class="vbar" style="height:' + Math.max(2, Math.round(Math.abs(m.benef) / bMax * 130)) + "px" + (m.benef < 0 ? ";background:var(--bad)" : "") + '"></div><div class="vlbl">' + esc(m.lbl) + "</div></div>";
+  }).join("");
   const countApp = {};
   S.dossiers.forEach((d) => {
     if (d.appareil) countApp[d.appareil] = (countApp[d.appareil] || 0) + 1;
