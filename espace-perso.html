@@ -13556,7 +13556,7 @@ function typeRep(d) {
   return d.appType || d.type || "Réparation";
 }
 function devIdText(t) {
-  return t === "Téléphone" ? "IMEI *" : t ? "N° de série *" : "IMEI ou N° de série *";
+  return t === "Téléphone" ? "IMEI" : t ? "N° de série" : "IMEI ou N° de série";
 }
 var DEV_TEL_LAST = null;
 function devTypeHook() {
@@ -13594,7 +13594,7 @@ async function saveDev(devId, cid) {
   const v = (x) => $(x).value.trim(), err = $("dvErr");
   err.textContent = "";
   const t = abSelVal("dvT").trim(), ma = abSelVal("dvMa").trim(), mo = abSelVal("dvM").trim();
-  const unk = $("dvU").checked, id = unk ? "Non renseigné" : v("dvI").replace(/\s/g, "");
+  const unk = $("dvU").checked, id = unk ? "Non renseigné" : v("dvI").replace(/\s/g, "") || null;
   if (!t) {
     err.textContent = "Choisis d’abord un type.";
     return;
@@ -13607,11 +13607,7 @@ async function saveDev(devId, cid) {
     err.textContent = "Le modèle est obligatoire.";
     return;
   }
-  if (!unk && !id) {
-    err.textContent = "Le " + (t === "Téléphone" ? "IMEI" : "numéro de série") + " est obligatoire.";
-    return;
-  }
-  if (t === "Téléphone" && !unk && !/^\d{15}$/.test(id)) {
+  if (t === "Téléphone" && !unk && id && !/^\d{15}$/.test(id)) {
     err.textContent = "L’IMEI doit comporter 15 chiffres.";
     return;
   }
