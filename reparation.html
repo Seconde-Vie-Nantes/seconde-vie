@@ -35,11 +35,16 @@
   .rep-result-price{font-weight:700;font-size:.92rem;white-space:nowrap}
   .rep-results-empty{padding:1rem 1.1rem;color:var(--mid);font-size:.88rem}
   .rep-device-bar-wrap{position:relative;margin-top:2rem;margin-bottom:3rem}
-  .rep-device-bar{display:flex;align-items:center;gap:0;background:#fff;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden;box-shadow:0 1px 3px rgba(26,36,16,.08)}
+  .rep-device-bar{display:flex;align-items:center;gap:0;background:#fff;border:1.5px solid var(--mist);border-radius:999px;overflow:hidden;box-shadow:0 2px 10px rgba(26,36,16,.06);transition:border-color .15s,box-shadow .15s}
+  .rep-device-bar:focus-within,.rep-device-bar.is-active{border-color:var(--ink);box-shadow:0 6px 20px rgba(26,36,16,.12)}
   .rep-device-burger{flex:0 0 auto;width:3.1rem;height:3.1rem;display:flex;align-items:center;justify-content:center;background:var(--ink);color:#fff;border:none;cursor:pointer;transition:background .15s}
   .rep-device-burger:hover,.rep-device-burger.is-active{background:var(--leaf,#4a5c2a)}
-  #repDeviceSearch{flex:1 1 auto;border:none;outline:none;background:transparent;font-family:inherit;font-size:1rem;padding:.85rem 1.2rem;color:var(--ink);min-width:0}
+  .rep-device-search-icon{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:2.2rem;padding-left:.9rem;color:var(--mid);pointer-events:none}
+  #repDeviceSearch{flex:1 1 auto;border:none;outline:none;background:transparent;font-family:inherit;font-size:1rem;padding:.85rem .6rem .85rem .3rem;color:var(--ink);min-width:0}
   #repDeviceSearch::placeholder{color:var(--mid)}
+  .rep-device-clear{flex:0 0 auto;display:none;align-items:center;justify-content:center;width:2.1rem;height:2.1rem;margin-right:.5rem;border:none;border-radius:50%;background:var(--mist);color:var(--mid);cursor:pointer;transition:background .15s,color .15s}
+  .rep-device-clear:hover{background:var(--ink);color:#fff}
+  .rep-device-clear.is-visible{display:flex}
   .rep-device-menu{display:none;position:absolute;top:calc(100% + .6rem);left:0;right:0;background:#fff;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.2);z-index:6;overflow:hidden;max-height:420px;overflow-y:auto}
   .rep-device-menu.is-open{display:block}
   .rep-device-crumbs{display:flex;align-items:center;gap:.4rem;padding:.8rem 1.1rem;border-bottom:1px solid var(--mist);font-size:.82rem;color:var(--mid);background:var(--mist)}
@@ -123,7 +128,13 @@
     <button class="rep-device-burger" id="repDeviceBurger" onclick="toggleDeviceMenu()" aria-label="Parcourir par type d'appareil">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
+    <span class="rep-device-search-icon">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+    </span>
     <input type="text" id="repDeviceSearch" placeholder="Chercher mon appareil…" autocomplete="off" oninput="deviceMenuFilterInput(this.value)" onfocus="openDeviceMenu()">
+    <button type="button" class="rep-device-clear" id="repDeviceClear" aria-label="Effacer la recherche" onclick="deviceSearchClear()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
   </div>
   <div class="rep-device-menu" id="repDeviceMenu"></div>
 </div>
@@ -367,22 +378,26 @@
   window.openDeviceMenu = function(){
     document.getElementById('repDeviceMenu').classList.add('is-open');
     document.getElementById('repDeviceBurger').classList.add('is-active');
+    document.querySelector('.rep-device-bar').classList.add('is-active');
     renderDeviceMenu();
   };
   function closeDeviceMenu(){
     document.getElementById('repDeviceMenu').classList.remove('is-open');
     document.getElementById('repDeviceBurger').classList.remove('is-active');
+    document.querySelector('.rep-device-bar').classList.remove('is-active');
   }
   function deviceMenuDrillTo(label){
     DEVICE_PATH = DEVICE_PATH.concat([label]);
     DEVICE_FILTER_TXT = '';
     document.getElementById('repDeviceSearch').value='';
+    updateDeviceClearBtn();
     renderDeviceMenu();
   }
   window.deviceMenuGoto = function(depth){
     DEVICE_PATH = DEVICE_PATH.slice(0,depth);
     DEVICE_FILTER_TXT = '';
     document.getElementById('repDeviceSearch').value='';
+    updateDeviceClearBtn();
     renderDeviceMenu();
   };
   function deviceMenuPickModel(modele){
@@ -392,13 +407,26 @@
     renderList();
     closeDeviceMenu();
     document.getElementById('repDeviceSearch').value = modele;
+    updateDeviceClearBtn();
     var target = document.querySelector('.rep-list-wrap');
     if(target) target.scrollIntoView({behavior:'smooth', block:'start'});
   };
   window.deviceMenuFilterInput = function(v){
     DEVICE_FILTER_TXT = v;
+    updateDeviceClearBtn();
     openDeviceMenu();
     renderDeviceMenu();
+  };
+  function updateDeviceClearBtn(){
+    var btn = document.getElementById('repDeviceClear');
+    var val = document.getElementById('repDeviceSearch').value;
+    btn.classList.toggle('is-visible', !!val);
+  }
+  window.deviceSearchClear = function(){
+    var input = document.getElementById('repDeviceSearch');
+    input.value = '';
+    input.focus();
+    deviceMenuFilterInput('');
   };
 
   document.getElementById('repDeviceMenu').addEventListener('click', function(e){
