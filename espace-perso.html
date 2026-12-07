@@ -6448,7 +6448,7 @@ function pstOpts(p) {
 }
 const PUCES = [["Puce Switch V1", "Switch V1"], ["Puce Switch V2", "Switch V2"], ["Puce Switch Lite", "Switch Lite"], ["Puce Switch OLED", "Switch OLED"]];
 const GMAPS_KEY = "";
-const REP_NAV = [["accueil", "Accueil"], ["dashboard", "Tableau de bord"], ["clients", "Clients"], ["depenses", "Dépenses"], ["dossiers", "Réparations et ventes"], ["appareils", "Appareils"], ["stock", "Stock"], ["catalogue", "Nos prestations"], ["ventes", "Ventes"], ["compta", "Comptabilité"], ["agenda", "Agenda"], ["qualirepar", "Qualirépar"], ["testmail", "Test mail"], ["new", "Nouvelle prestation"], ["newvente", "Nouvelle vente"], ["avisClients", "Avis clients"]];
+const REP_NAV = [["accueil", "Accueil"], ["dashboard", "Tableau de bord"], ["clients", "Clients"], ["partenaires", "Partenaires"], ["depenses", "Dépenses"], ["dossiers", "Réparations et ventes"], ["appareils", "Appareils"], ["stock", "Stock"], ["catalogue", "Nos prestations"], ["ventes", "Ventes"], ["compta", "Comptabilité"], ["agenda", "Agenda"], ["qualirepar", "Qualirépar"], ["testmail", "Test mail"], ["new", "Nouvelle prestation"], ["newvente", "Nouvelle vente"], ["avisClients", "Avis clients"]];
 const REP_NAV_AVIS = ["avis", "Suggestions & Bugs"];
 const REP_NAV_DBADMIN = ["dbadmin", "Bases de données"];
 const REP_NAV_ALL = REP_NAV.concat([REP_NAV_AVIS, REP_NAV_DBADMIN]);
@@ -6514,7 +6514,7 @@ function jours(n) {
 function pcs(id) {
   return S.pieces.filter((p) => p.dossier_id === id);
 }
-let S = { dossiers: [], pieces: [], clients: [], stock: [], inv: [], devices: [], catalogue: [], sav: [], feedback: [], avisClients: [], liensUtiles: [], frpEntries: [], ventes: [], stockApp: [], depenses: [], appBase: [] };
+let S = { dossiers: [], pieces: [], clients: [], stock: [], inv: [], devices: [], catalogue: [], sav: [], feedback: [], avisClients: [], liensUtiles: [], frpEntries: [], ventes: [], stockApp: [], depenses: [], appBase: [], partnerStock: [] };
 let ME = null, ROLE = null, VIEW = "dossiers", DOSSIER = null, CM = "login", RECOVERY = RECOVERY_LINK;
 function toast(msg) {
   const t = document.createElement("div");
@@ -6581,6 +6581,7 @@ async function loadAll() {
     devices: SB.from("devices").select("*"),
     appBase: SB.from("appareils_base").select("*"),
     ventes: SB.from("ventes").select("*"),
+    partnerStock: SB.from("partner_stock").select("*"),
     prets: SB.from("prets").select("*"),
     sav: SB.from("sav").select("*").order("created_at", { ascending: false }),
     avoirs: SB.from("avoirs").select("*").order("date", { ascending: false }),
@@ -6624,6 +6625,10 @@ async function loadAll() {
     S.ventes = [];
     if (repOnly) toast("Ventes : " + msgErr(out.ventes.error));
   } else S.ventes = out.ventes.data || [];
+  if (out.partnerStock.error) {
+    S.partnerStock = [];
+    if (repOnly) toast("Stock partenaires : " + msgErr(out.partnerStock.error));
+  } else S.partnerStock = out.partnerStock.data || [];
   S.prets = out.prets.error ? [] : out.prets.data || [];
   if (out.prets.error && repOnly) toast("Prêts : " + msgErr(out.prets.error));
   S.appBaseErr = !!out.appBase.error && repOnly;
@@ -9273,6 +9278,9 @@ const REP = {
     <div class="row cli-fbar-desktop" id="cliFBar" style="gap:6px;flex-wrap:wrap;margin:8px 0;align-items:center">${cliFBarInner()}</div><div class="cli-fbar-mobile" id="cliFBarM">${(CLI_TRASH ? '<div class="row" style="margin:8px 0">' + cliResetBtnHtml() + "</div>" : cliFiltresMobileHtml()) + '<div class="row" style="margin:0 0 8px">' + cliOutilsBtns() + "</div>"}</div>
     <div id="cliL">${cliHtml("")}</div>`;
   },
+  partenaires() {
+    return partenairesHtml();
+  },
   new() {
     if (NEW_TAB === "idees") return `<h1>Nouvelle prestation</h1>` + newTabs() + ideasHtml();
     if (!S.clients.filter((c) => !c.deleted_at).length) return `<h1>Nouvelle prestation</h1>` + newTabs() + `<p class="m">Crée d’abord un client dans l’onglet Clients.</p>`;
@@ -11174,6 +11182,226 @@ function garVenteTexte(v) {
   const rest = left(fin);
   return "Garantie jusqu’au " + fr(fin) + " · " + (rest < 0 ? "Garantie expirée" : jours(rest));
 }
+function partenaireStockDe(pid) {
+  return (S.partnerStock || []).filter((p) => p.partner_id === pid);
+}
+function partenaireVentesDe(pid) {
+  return (S.ventes || []).filter((v) => v.partner_id === pid);
+}
+function partenairesHtml() {
+  const partenaires = (S.clients || []).filter((c) => c.is_partner);
+  const candidats = (S.clients || []).filter((c) => !c.is_partner && !c.deleted_at);
+  const activerBox = `<div class="card">
+    <div class="t">Faire d'un client un partenaire</div>
+    <select id="pNewClient">${candidats.length ? '<option value="">- sélectionner un client -</option>' + candidats.map((c) => `<option value="${c.id}">${esc(fullName(c))}</option>`).join("") : '<option value="">Aucun client disponible</option>'}</select>
+    <label>Commission par défaut (€ par vente)</label><input id="pNewCommission" inputmode="decimal" value="5">
+    <button class="btn" onclick="partnerActiver()">Activer comme partenaire</button>
+    <div class="err" id="pNewErr"></div>
+  </div>`;
+  const carte = (c) => {
+    const stock = partenaireStockDe(c.id);
+    const qteTotal = stock.reduce((t, s) => t + (+s.qte || 0), 0);
+    const ventes = partenaireVentesDe(c.id);
+    const totalVentes = ventes.reduce((t, v) => t + (+v.prix || 0), 0);
+    const totalCommission = ventes.reduce((t, v) => t + (+v.commission_montant || 0), 0);
+    const ouvert = PART_OPEN === c.id;
+    return `<div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div><div class="t">${esc(fullName(c))}</div><div class="m">${esc(c.tel || c.mail || "")}</div></div>
+        <button class="chip" onclick="partnerToggle('${c.id}')">${ouvert ? "Fermer" : "Gérer"}</button>
+      </div>
+      <div class="row" style="gap:16px;margin-top:8px;flex-wrap:wrap">
+        <div class="m">Stock assigné : <b>${qteTotal}</b></div>
+        <div class="m">Ventes : <b>${ventes.length}</b> · ${eur(totalVentes)}</div>
+        <div class="m">Commission versée : <b>${eur(totalCommission)}</b></div>
+      </div>
+      ${ouvert ? partenaireDetailHtml(c) : ""}
+    </div>`;
+  };
+  return `<h1>Partenaires</h1>${activerBox}<div style="margin-top:12px">${partenaires.length ? partenaires.map(carte).join("") : '<p class="m">Aucun partenaire pour le moment.</p>'}</div>`;
+}
+function partenaireDetailHtml(c) {
+  const stock = partenaireStockDe(c.id);
+  const ventes = partenaireVentesDe(c.id).slice().sort((a, b) => String(b.date_effectue || "").localeCompare(String(a.date_effectue || "")));
+  const dispo = (S.stockApp || []).filter((s) => (+s.qte || 0) > 0);
+  const assignBox = PART_ASSIGN_OPEN === c.id ? `<div class="card" style="margin-top:8px">
+      <label>Appareil (depuis le stock boutique)</label>
+      <select id="pAssignStock">${dispo.map((s) => `<option value="${s.id}">${esc(s.nom)} (dispo : ${(+s.qte || 0) - (+s.res || 0)})</option>`).join("")}</select>
+      <label>Quantité à assigner</label><input id="pAssignQte" inputmode="numeric" value="1">
+      <button class="btn" onclick="partnerAssignStock('${c.id}')">Assigner</button>
+      <div class="err" id="pAssignErr"></div>
+    </div>` : "";
+  const ligneStock = (s) => `<div class="row" style="justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--line)">
+      <div class="m">${esc(s.nom)} · qté ${s.qte}</div>
+      ${s.qte > 0 ? `<button class="chip" onclick="partnerReprendre('${s.id}')">Reprendre</button>` : ""}
+    </div>`;
+  const ligneVente = (v) => `<div style="padding:8px 0;border-top:1px solid var(--line)">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div class="m">${fr(v.date_effectue)} · ${esc(venteTitre(v))} · ${eur(v.prix)}</div>
+      </div>
+      <div class="row" style="gap:8px;align-items:center;margin-top:4px">
+        <label class="m" style="margin:0">Commission :</label>
+        <input style="width:90px;margin:0" inputmode="decimal" value="${v.commission_montant != null ? v.commission_montant : ""}" onchange="partnerSaveCommission('${v.id}', this.value)">
+      </div>
+      ${v.commentaire_partenaire ? `<div class="m" style="margin-top:4px;font-style:italic">« ${esc(v.commentaire_partenaire)} »</div>` : ""}
+    </div>`;
+  return `<div style="margin-top:10px">
+    <div class="row" style="gap:10px;align-items:center">
+      <label class="m" style="margin:0">Commission par défaut (€)</label>
+      <input style="width:90px;margin:0" inputmode="decimal" value="${c.commission_defaut != null ? c.commission_defaut : ""}" onchange="partnerSaveCommissionDefaut('${c.id}', this.value)">
+      <button class="chip" onclick="partnerRetirer('${c.id}')" style="margin-left:auto">Retirer le statut partenaire</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="chip" onclick="PART_ASSIGN_OPEN = PART_ASSIGN_OPEN === '${c.id}' ? null : '${c.id}'; render()">${PART_ASSIGN_OPEN === c.id ? "Fermer" : "Assigner du stock"}</button>
+    </div>
+    ${assignBox}
+    <h2 style="margin-top:14px">Stock chez ce partenaire</h2>
+    ${stock.length ? stock.map(ligneStock).join("") : '<p class="m">Aucun stock assigné.</p>'}
+    <h2 style="margin-top:14px">Ventes de ce partenaire</h2>
+    ${ventes.length ? ventes.map(ligneVente).join("") : '<p class="m">Aucune vente pour le moment.</p>'}
+  </div>`;
+}
+function partnerToggle(id) {
+  PART_OPEN = PART_OPEN === id ? null : id;
+  PART_ASSIGN_OPEN = null;
+  render();
+}
+async function partnerActiver() {
+  const sel = $("pNewClient"), err = $("pNewErr");
+  err.textContent = "";
+  if (!sel || !sel.value) {
+    err.textContent = "Choisis un client.";
+    return;
+  }
+  const commission = +($("pNewCommission").value || 0);
+  const { error } = await SB.from("clients").update({ is_partner: true, commission_defaut: commission }).eq("id", sel.value);
+  if (error) {
+    err.textContent = msgErr(error);
+    return;
+  }
+  await reload();
+}
+async function partnerRetirer(id) {
+  if (!confirm("Retirer le statut partenaire ? Son stock et son historique de ventes restent conservés.")) return;
+  const { error } = await SB.from("clients").update({ is_partner: false }).eq("id", id);
+  if (error) {
+    toast(msgErr(error));
+    return;
+  }
+  PART_OPEN = null;
+  await reload();
+}
+async function partnerSaveCommissionDefaut(id, val) {
+  const v = val === "" ? null : +val;
+  const { error } = await SB.from("clients").update({ commission_defaut: v }).eq("id", id);
+  if (error) toast(msgErr(error));
+  else await reload();
+}
+async function partnerSaveCommission(venteId, val) {
+  const v = val === "" ? null : +val;
+  const { error } = await SB.from("ventes").update({ commission_montant: v }).eq("id", venteId);
+  if (error) toast(msgErr(error));
+  else await reload();
+}
+async function partnerAssignStock(partnerId) {
+  const selId = $("pAssignStock").value, qte = +($("pAssignQte").value || 0);
+  const err = $("pAssignErr");
+  err.textContent = "";
+  if (!selId || qte < 1) {
+    err.textContent = "Choisis un appareil et une quantité valide.";
+    return;
+  }
+  const s = (S.stockApp || []).find((x) => x.id === selId);
+  const dispo = (+s.qte || 0) - (+s.res || 0);
+  if (qte > dispo) {
+    err.textContent = "Quantité supérieure au stock disponible (" + dispo + ").";
+    return;
+  }
+  const { error: e1 } = await SB.from("stock_appareils").update({ qte: (+s.qte || 0) - qte }).eq("id", s.id);
+  if (e1) {
+    err.textContent = msgErr(e1);
+    return;
+  }
+  const existant = (S.partnerStock || []).find((p) => p.partner_id === partnerId && p.appareil_base_id === s.appareil_base_id && p.couleur === s.couleur && p.grade === s.grade);
+  if (existant) {
+    const { error: e2 } = await SB.from("partner_stock").update({ qte: (+existant.qte || 0) + qte }).eq("id", existant.id);
+    if (e2) {
+      err.textContent = msgErr(e2);
+      return;
+    }
+  } else {
+    const { error: e2 } = await SB.from("partner_stock").insert({ partner_id: partnerId, appareil_base_id: s.appareil_base_id, nom: s.nom, appareil: s.appareil, categorie: s.categorie, modele: s.modele, couleur: s.couleur, grade: s.grade, qte });
+    if (e2) {
+      err.textContent = msgErr(e2);
+      return;
+    }
+  }
+  PART_ASSIGN_OPEN = null;
+  await reload();
+}
+async function partnerReprendre(partnerStockId) {
+  const p = (S.partnerStock || []).find((x) => x.id === partnerStockId);
+  if (!p || !p.qte) return;
+  const qte = +prompt("Quantité à reprendre dans le stock boutique ?", p.qte);
+  if (!qte || qte < 1 || qte > p.qte) return;
+  const { error: e1 } = await SB.from("partner_stock").update({ qte: p.qte - qte }).eq("id", p.id);
+  if (e1) {
+    toast(msgErr(e1));
+    return;
+  }
+  const s = (S.stockApp || []).find((x) => x.appareil_base_id === p.appareil_base_id && x.couleur === p.couleur && x.grade === p.grade);
+  if (s) {
+    await SB.from("stock_appareils").update({ qte: (+s.qte || 0) + qte }).eq("id", s.id);
+  } else {
+    await SB.from("stock_appareils").insert({ nom: p.nom, appareil: p.appareil, categorie: p.categorie, modele: p.modele, couleur: p.couleur, grade: p.grade, appareil_base_id: p.appareil_base_id, qte });
+  }
+  await reload();
+}
+var PART_VENTE_OPEN = false;
+function partenaireEspaceHtml(me) {
+  const stock = partenaireStockDe(me.id).filter((s) => s.qte > 0);
+  const ventes = partenaireVentesDe(me.id).slice().sort((a, b) => String(b.date_effectue || "").localeCompare(String(a.date_effectue || "")));
+  const totalCommission = ventes.reduce((t, v) => t + (+v.commission_montant || 0), 0);
+  const ligneStock = (s) => `<div class="card" style="margin-bottom:8px"><div class="t">${esc(s.nom)}</div><div class="m">Quantité disponible : ${s.qte}</div></div>`;
+  const formVente = PART_VENTE_OPEN ? `<div class="card" style="margin-top:8px">
+      <label>Appareil vendu</label>
+      <select id="pVenteStock">${stock.map((s) => `<option value="${s.id}">${esc(s.nom)} (dispo : ${s.qte})</option>`).join("")}</select>
+      <label>Prix de vente (€)</label><input id="pVentePrix" inputmode="decimal" placeholder="0">
+      <label>Commentaire (facultatif)</label><textarea id="pVenteComm" rows="2" placeholder="Le client était pressé, j'ai eu un frais de déplacement, etc."></textarea>
+      <button class="btn" onclick="partnerDeclarerVente()">Enregistrer la vente</button>
+      <div class="err" id="pVenteErr"></div>
+    </div>` : "";
+  const ligneVente = (v) => `<div class="card" style="margin-bottom:8px">
+      <div class="row" style="justify-content:space-between"><div class="t">${esc(venteTitre(v))}</div><div class="m">${fr(v.date_effectue)}</div></div>
+      <div class="m">Prix : ${eur(v.prix)} · Ta commission : ${v.commission_montant != null ? eur(v.commission_montant) : "–"}</div>
+      ${v.commentaire_partenaire ? `<div class="m" style="margin-top:4px;font-style:italic">« ${esc(v.commentaire_partenaire)} »</div>` : ""}
+    </div>`;
+  return `<div class="card" style="margin-bottom:10px"><div class="m">Commission totale perçue</div><div class="t" style="font-size:22px">${eur(totalCommission)}</div></div>
+    <h3>Mon stock</h3>
+    ${stock.length ? stock.map(ligneStock).join("") : '<p class="m">Aucun appareil en stock chez toi pour le moment.</p>'}
+    <button class="btn" style="margin-top:4px" onclick="PART_VENTE_OPEN=!PART_VENTE_OPEN;render()" ${stock.length ? "" : "disabled"}>${PART_VENTE_OPEN ? "Annuler" : "Déclarer une vente"}</button>
+    ${formVente}
+    <h3 style="margin-top:16px">Mes ventes</h3>
+    ${ventes.length ? ventes.map(ligneVente).join("") : '<p class="m">Aucune vente déclarée pour le moment.</p>'}`;
+}
+async function partnerDeclarerVente() {
+  const stockId = $("pVenteStock") ? $("pVenteStock").value : "";
+  const prix = +($("pVentePrix") ? $("pVentePrix").value : 0);
+  const comm = $("pVenteComm") ? $("pVenteComm").value.trim() : "";
+  const err = $("pVenteErr");
+  if (!stockId || !prix) {
+    if (err) err.textContent = "Choisis un appareil et indique un prix.";
+    return;
+  }
+  const { error } = await SB.rpc("declare_partner_sale", { p_partner_stock_id: stockId, p_prix: prix, p_commentaire: comm || null });
+  if (error) {
+    if (err) err.textContent = msgErr(error);
+    return;
+  }
+  PART_VENTE_OPEN = false;
+  await reload();
+  flash("Vente enregistrée ✓");
+}
 function ventesBilanHtml() {
   const arch = (S.ventes || []).filter((v) => v.archivee);
   const cur = todayIso().slice(0, 7);
@@ -11288,6 +11516,7 @@ function cliPrixHtml(d) {
   return h + "</div>";
 }
 var CLI_OPEN = null, CLI_TRASH = false, CLI_ADD = false;
+var PART_OPEN = null, PART_ASSIGN_OPEN = null, PART_NEW_CLIENT = "";
 function cliAddToggle() {
   CLI_ADD = !CLI_ADD;
   const b = $("cliAddB"), box = $("addBox");
@@ -16395,6 +16624,7 @@ function cliView() {
   <h2 data-page="Mes réparations">Mes réparations</h2>${cliRepHtml(me)}
   ${cliDisposHtml(me)}
   <h2 data-page="Mes achats">Mes achats</h2>${cliVentesHtml(me)}
+  ${me.is_partner ? `<h2 data-page="Espace partenaire">Espace partenaire</h2>${partenaireEspaceHtml(me)}` : ""}
   `;
 }
 function cliInfo(me) {
@@ -16418,6 +16648,7 @@ function clOpen(p) {
   return false;
 }
 function clDeskHead(me) {
+  const partenaireLien = me.is_partner ? `<a href="#" class="${CL_DESK_PAGE === "partenaire" ? "on" : ""}" onclick="return clOpen('partenaire')">Espace partenaire</a>` : "";
   return `<header class="cl-head">
       <div class="cl-head-l">
         <img class="cl-logo" src="${LOGO_SRC}" alt="Seconde Vie">
@@ -16427,6 +16658,7 @@ function clDeskHead(me) {
           <a href="#" class="${CL_DESK_PAGE === "appareils" ? "on" : ""}" onclick="return clOpen('appareils')">Mes appareils</a>
           <a href="#" class="${CL_DESK_PAGE === "reparations" ? "on" : ""}" onclick="return clOpen('reparations')">Mes réparations</a>
           <a href="#" class="${CL_DESK_PAGE === "infos" ? "on" : ""}" onclick="return clOpen('infos')">Mes infos</a>
+          ${partenaireLien}
           <a href="avis.html">Laisser un avis</a>
         </div>
       </div>
@@ -16452,8 +16684,8 @@ function clInfoDesk(me) {
   </div>`;
 }
 function clDeskDetail(me, p) {
-  const titre = { achats: "Mes achats", appareils: "Mes appareils", reparations: "Mes réparations", infos: "Mes informations", avoirs: "Mes avoirs" }[p];
-  const corps = { achats: () => cliVentesHtml(me), appareils: () => cliDevHtml(me), reparations: () => cliRepHtml(me), infos: () => clInfoDesk(me), avoirs: () => clAvoirsHtml(me) }[p]();
+  const titre = { achats: "Mes achats", appareils: "Mes appareils", reparations: "Mes réparations", infos: "Mes informations", avoirs: "Mes avoirs", partenaire: "Espace partenaire" }[p];
+  const corps = { achats: () => cliVentesHtml(me), appareils: () => cliDevHtml(me), reparations: () => cliRepHtml(me), infos: () => clInfoDesk(me), avoirs: () => clAvoirsHtml(me), partenaire: () => partenaireEspaceHtml(me) }[p]();
   return `<div class="cl-desk" id="cl-top">${clDeskHead(me)}
     <main class="cl-main">
       <button class="cl-back" onclick="clOpen(null)">← Retour à l'accueil</button>
@@ -16490,7 +16722,7 @@ function clDevOpen(id) {
   return false;
 }
 function clDeskView(me) {
-  if (CL_DESK_PAGE === "achats" || CL_DESK_PAGE === "appareils" || CL_DESK_PAGE === "reparations" || CL_DESK_PAGE === "infos" || CL_DESK_PAGE === "avoirs") return clDeskDetail(me, CL_DESK_PAGE);
+  if (CL_DESK_PAGE === "achats" || CL_DESK_PAGE === "appareils" || CL_DESK_PAGE === "reparations" || CL_DESK_PAGE === "infos" || CL_DESK_PAGE === "avoirs" || CL_DESK_PAGE === "partenaire") return clDeskDetail(me, CL_DESK_PAGE);
   const ds = S.dossiers.filter((d) => d.client_id === me.id);
   const enCours = ds.filter((d) => d.statut !== "Remis");
   const reste = ds.reduce((t, d) => t + (payInfo(d).reste || 0), 0);
@@ -16509,6 +16741,7 @@ function clDeskView(me) {
         <a href="#" class="cl-stat" onclick="return clOpen('appareils')"><span>Mes appareils</span><span class="cl-num">${nbAppareils}</span></a>
         <a href="#" class="cl-stat" onclick="return clOpen('achats')"><span>Mes achats</span><span class="cl-num">${nbAchats}</span></a>
         <a href="#" class="cl-stat" onclick="return clOpen('avoirs')"><span>Mes avoirs</span><span class="cl-num">${eur(totalAvoirs)}</span></a>
+        ${me.is_partner ? `<a href="#" class="cl-stat" onclick="return clOpen('partenaire')"><span>Espace partenaire</span><span class="cl-num">${partenaireStockDe(me.id).reduce((t, s) => t + (+s.qte || 0), 0)}</span></a>` : ""}
         <section class="cl-accent"><div><div class="cl-muted2">Reste à régler</div><div class="cl-big">${eur(reste)}</div></div></section>
       </div>
       ${pretsClientHtml(me)}
@@ -16637,7 +16870,7 @@ function demoSeed() {
   };
 }
 function makeDemoSB() {
-  const KEY = { pieces_dossier: "pieces", stock_appareils: "stockApp", invitations: "inv", appareils_base: "appBase", dispos_client: "disposClient", occupation_rep: "occupationRep" };
+  const KEY = { pieces_dossier: "pieces", stock_appareils: "stockApp", invitations: "inv", appareils_base: "appBase", dispos_client: "disposClient", occupation_rep: "occupationRep", partner_stock: "partnerStock" };
   const clone = (x) => JSON.parse(JSON.stringify(x));
   let seq = 0;
   const store = (t) => {
