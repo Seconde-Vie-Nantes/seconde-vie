@@ -53,6 +53,9 @@ label{display:block;font-size:13px;font-weight:600;margin:8px 0 3px}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .btn{width:100%;border:0;background:var(--brand);color:#fff;font-family:inherit;font-weight:600;font-size:15px;padding:12px;border-radius:12px;margin-top:8px;cursor:pointer}
 .btn:disabled{background:var(--line);color:#8a948e;cursor:default}
+#dvIMEI:disabled{background:#E6E1D6 !important;color:#9a9a9a !important;-webkit-text-fill-color:#9a9a9a !important;opacity:.7 !important;border-color:#d8d2c4 !important;cursor:not-allowed}
+#addBox input:not(:placeholder-shown){border-color:var(--ok)}
+#addBox input:placeholder-shown{border-color:var(--bad)}
 .btn.small{width:auto;padding:7px 12px;margin:0;font-size:13px}
 .err{color:var(--bad);font-size:13px;min-height:18px;margin:6px 0}
 .hide{display:none!important}
@@ -209,6 +212,7 @@ body.lg .cli-head{padding:0 14px 4px}
 .cli-row>div{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 .cli-caret{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--surf);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
 .cli-alert{position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;background:var(--bad);color:#fff;font-weight:700;font-size:13px;line-height:20px;text-align:center}
+.cli-alert-compte{position:absolute;top:17px;right:-7px;width:14px;height:14px;border-radius:50%;background:var(--warn)}
 .cli-body-wrap{display:grid;grid-template-rows:1fr;animation:cliIn .3s cubic-bezier(.2,.7,.2,1) both}
 .cli-body-wrap.cli-out{animation:cliOut .2s ease-in both;pointer-events:none}
 .cli-body{min-height:0;overflow:hidden}
@@ -228,6 +232,10 @@ body.lg .cli-head{padding:0 14px 4px}
 .dr-empty{border:1px dashed var(--line);border-radius:14px;padding:12px;background:rgba(255,255,255,.6)}
 .dr-form{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surf);animation:drIn .3s cubic-bezier(.2,.7,.2,1) both}
 @keyframes drIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+#addBox{display:grid;grid-template-rows:minmax(0,0fr);transition:grid-template-rows .3s ease,margin-top .3s ease;margin-top:0;overflow:hidden}
+#addBox.open{grid-template-rows:minmax(0,1fr);margin-top:12px}
+#addBox:not(.open){margin-top:0}
+#addBox>.addbox-in{overflow:hidden;min-height:0}
 .dr-head{display:flex;gap:10px;align-items:center;margin-bottom:10px}
 .dr-thumb{flex:0 0 44px;width:44px;height:44px;border-radius:10px;overflow:hidden;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;background:#fff}
 .dr-thumb img{width:100%;height:100%;object-fit:contain}
@@ -329,6 +337,28 @@ body.lg .cli-head{padding:0 14px 4px}
 .ab-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
 .ab-scroll > .row{min-width:680px}
 .sq{display:flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;margin:0;padding:0;line-height:1}
+.filtre-pill{display:inline-flex;align-items:center;height:44px;box-sizing:border-box;padding:0 4px 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--surf);gap:4px}
+.filtre-pill.on{border-color:var(--brand);background:rgba(34,112,63,.08)}
+.filtre-pill label{display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;white-space:nowrap}
+.filtre-pill input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--brand);cursor:pointer}
+.filtre-pill span{font-size:14px;color:var(--ink);display:inline-block;text-align:left;white-space:nowrap;overflow:hidden}
+.filtre-inv{width:32px;height:32px;min-width:32px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;border-radius:8px;cursor:pointer;color:var(--mut);padding:0;margin:0;font-size:15px;line-height:1}
+.filtre-inv:hover{background:var(--line)}
+.filtre-sort{height:44px;box-sizing:border-box;margin:0}
+.sch-grid{display:grid;grid-template-columns:repeat(3,36px);grid-template-rows:repeat(3,36px);gap:18px;margin:8px 0}
+.sch-dot{width:36px;height:36px;border-radius:50%;border:2px solid var(--line);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;user-select:none}
+.sch-dot.on{background:var(--brand);border-color:var(--brand)}
+.cli-fbar-mobile{display:none}
+.cli-filtre-toggle{display:inline-flex;align-items:center;gap:6px;height:44px;box-sizing:border-box;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--surf);font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+.cli-filtre-toggle.on{border-color:var(--brand);background:rgba(34,112,63,.08)}
+.cli-filtre-toggle .chevron{font-size:11px;transition:transform .15s ease}
+.cli-filtre-toggle .chevron.open{transform:rotate(180deg)}
+@media (max-width:899px){
+  .cli-fbar-desktop{display:none}
+  .cli-fbar-mobile{display:block}
+}
+.filtre-pill .filtre-sort{height:30px;border:0;background:transparent;padding:0;margin:0;width:auto;font:inherit;font-size:14px;font-weight:400;color:var(--ink)}
+.filtre-sort-btn{border:0;background:transparent;cursor:pointer;font:inherit;font-size:14px;color:var(--ink);text-align:left;white-space:nowrap;overflow:hidden;padding:0;margin:0}
 .ic{position:relative;display:block;width:16px;height:16px;transition:transform .6s ease;pointer-events:none}
 .ic::before,.ic::after{content:"";position:absolute;left:50%;top:50%;background:currentColor;border-radius:2px;transform:translate(-50%,-50%)}
 .ic::before{width:16px;height:2px}
@@ -6419,6 +6449,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 function cpOnly(el) { el.value = el.value.replace(/\D/g, "").slice(0, 5); }
 function telOnly(el) { el.value = el.value.replace(/[^0-9+]/g, ""); }
+function lettersOnly(el) { el.value = el.value.replace(/[0-9]/g, ""); }
 var EMAIL_DOMAINS = ["gmail.com", "outlook.fr", "hotmail.fr", "yahoo.fr", "icloud.com", "orange.fr", "free.fr", "laposte.net", "sfr.fr", "wanadoo.fr", "live.fr", "outlook.com", "hotmail.com", "yahoo.com", "bbox.fr", "numericable.fr", "neuf.fr"];
 var EMAIL_SUGG_EL = null;
 function closeEmailSugg() {
@@ -9196,26 +9227,17 @@ const REP = {
     return `<h1>Clients</h1>
     <div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap;margin-top:4px">
       <button class="btn sq" id="cliAddB" title="${CLI_ADD ? "Fermer le formulaire" : "Créer un compte client"}" aria-label="${CLI_ADD ? "Fermer le formulaire" : "Créer un compte client"}" onclick="cliAddToggle()"><span class="ic${CLI_ADD ? " minus" : ""}"></span></button>
-      <div style="position:relative;flex:1;min-width:0"><span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);pointer-events:none;color:#8a8f87;display:flex">${ICON_SEARCH}</span><input id="cliQ" placeholder="Rechercher un client" oninput="$('cliL').innerHTML=cliHtml(nz(this.value))" style="margin:0;padding-left:34px;width:100%"></div>
+      <div style="position:relative;flex:1;min-width:0"><span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);pointer-events:none;color:#8a8f87;display:flex">${ICON_SEARCH}</span><input id="cliQ" placeholder="Rechercher un client" oninput="$('cliL').innerHTML=cliHtml(nz(this.value))" style="margin:0;padding-left:34px;width:100%;height:44px;box-sizing:border-box"></div>
     </div>
-    <div id="addBox" class="card${CLI_ADD ? "" : " hide"}">
-      <div class="two"><div><label>Prénom *</label><input id="cP"></div><div><label>Nom *</label><input id="cN"></div></div>
-      <label>Téléphone *</label><input id="cT" inputmode="tel" maxlength="20" oninput="telOnly(this)">
-      <label>Email *</label><input id="cM" type="email" oninput="emailSuggest(this)">
-      <label>Adresse</label><input id="cA">
-      <div class="two"><div><label>Code postal</label><input id="cCp" inputmode="numeric" maxlength="10" oninput="cpOnly(this)"></div><div><label>Ville</label><input id="cV"></div></div>
-      <p class="m" style="margin:4px 0 0">Adresse, code postal et ville peuvent rester vides : le client les complétera à sa première connexion.</p>
-      <label>Notes</label><textarea id="cNo" rows="2"></textarea>
+    <div id="addBox" class="${CLI_ADD ? "open" : ""}"><div class="addbox-in card">
+      <div class="row" style="gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:140px"><input id="cP" placeholder="Prénom *" oninput="lettersOnly(this)"></div><div style="flex:1;min-width:140px"><input id="cN" placeholder="Nom" oninput="lettersOnly(this)"></div><div style="flex:1;min-width:140px"><input id="cT" inputmode="tel" maxlength="20" placeholder="Téléphone" oninput="telOnly(this)"></div></div>
+      <div class="row" style="gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:160px"><input id="cM" type="email" placeholder="Email" oninput="emailSuggest(this)"></div><div style="flex:1;min-width:160px"><input id="cA" placeholder="Adresse"></div></div>
+      <div class="two"><div><input id="cCp" inputmode="numeric" maxlength="10" placeholder="Code postal" oninput="cpOnly(this)"></div><div><input id="cV" placeholder="Ville" oninput="lettersOnly(this)"></div></div>
+      <textarea id="cNo" rows="2" placeholder="Notes"></textarea>
       <button class="btn" onclick="addClient()">Enregistrer le client</button>
       <div class="err" id="cErr"></div>
-    </div>
-    ${CLI_TRASH ? "" : '<div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">' + cliFiltresHtml() + "</div>"}
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin:0 0 8px">
-      <div style="display:flex;gap:8px">
-        <button class="btn ghost sq" title="Exporter tous les clients vers Google Contacts (.vcf)" aria-label="Exporter tous les clients vers Google Contacts (.vcf)" onclick="cliExporterTout()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 10V2"/><path d="M15 5l4-4 4 4"/></svg></button>
-        <button class="btn ghost sq" title="${CLI_TRASH ? "Voir les clients actifs" : "Corbeille des clients supprimés"}" aria-label="${CLI_TRASH ? "Voir les clients actifs" : "Corbeille des clients supprimés"}" style="${CLI_TRASH ? "background:var(--bad);color:#fff;border-color:var(--bad)" : ""}" onclick="cliToggleTrash()"><svg width="26" height="16" viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><g transform="translate(22,-1) scale(0.75)"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 11v6M14 11v6"/></g></svg></button>
-      </div>
-    </div>
+    </div></div>
+    <div class="row cli-fbar-desktop" id="cliFBar" style="gap:6px;flex-wrap:wrap;margin:8px 0;align-items:center">${cliFBarInner()}</div><div class="cli-fbar-mobile" id="cliFBarM">${(CLI_TRASH ? '<div class="row" style="margin:8px 0">' + cliResetBtnHtml() + "</div>" : cliFiltresMobileHtml()) + '<div class="row" style="margin:0 0 8px">' + cliOutilsBtns() + "</div>"}</div>
     <div id="cliL">${cliHtml("")}</div>`;
   },
   new() {
@@ -9280,7 +9302,7 @@ const REP = {
       <label>Modèle exact (si absent de la liste)</label><input id="aExact" placeholder="Ex. PS5 Slim Blanc" oninput="aExactChange(this.value)">
       <div id="aCouleurBox" style="display:none"><label>Couleur</label><select id="aCouleur"></select></div>
       <label>Quantité</label><input id="aQt" inputmode="numeric" value="1">
-      <label>Grade</label><select id="aGrade"><option value="">- Aucun -</option><option>A</option><option>B</option><option>C</option><option>HS</option></select>
+      <label>Grade</label><select id="aGrade"><option value="">- Aucun -</option><option>A</option><option>B</option><option>C</option></select>
       <button class="btn" onclick="addAppareil()">Ajouter au stock</button>
       <div class="err" id="aErr"></div>
     </div>
@@ -10678,7 +10700,7 @@ function coulSelOpts(list, cur) {
 function devEditHtml(x) {
   const list = couleursFor(x.appareil, x.modele);
   const coul = list ? String(x.nom).split(" · ")[3] || "" : "";
-  return '<div class="card" style="border:2px solid var(--brand)"><div class="t">Modifier « ' + esc(x.nom) + ' »</div><label>Type / marque / modèle</label><div id="mp-a"></div><label>Modèle exact (si absent de la liste)</label><input id="aExact" placeholder="Ex. PS5 Slim Blanc" oninput="aExactChange(this.value)"><div id="aCouleurBox" style="display:' + (list ? "block" : "none") + '"><label>Couleur</label><select id="aCouleur">' + coulSelOpts(list, coul) + '</select></div><label>Quantité disponible (hors réservés)</label><input id="aQt" inputmode="numeric" value="' + x.qte + '"><label>Grade</label><select id="aGrade">' + ["", "A", "B", "C", "HS"].map((g) => '<option value="' + g + '"' + ((x.grade || "") === g ? " selected" : "") + ">" + (g || "- Aucun -") + "</option>").join("") + '</select><p class="m">Réservé : ' + (x.res || 0) + `</p><div class="row" style="gap:6px"><button class="btn" onclick="saveAppareil()">Enregistrer</button><button class="btn ghost" onclick="cancelAppEdit()">Annuler</button></div><div class="err" id="aErr"></div><div style="margin-top:12px"><button class="chip late" onclick="deleteAppStock('` + x.id + `')">Supprimer cet appareil</button></div></div>`;
+  return '<div class="card" style="border:2px solid var(--brand)"><div class="t">Modifier « ' + esc(x.nom) + ' »</div><label>Type / marque / modèle</label><div id="mp-a"></div><label>Modèle exact (si absent de la liste)</label><input id="aExact" placeholder="Ex. PS5 Slim Blanc" oninput="aExactChange(this.value)"><div id="aCouleurBox" style="display:' + (list ? "block" : "none") + '"><label>Couleur</label><select id="aCouleur">' + coulSelOpts(list, coul) + '</select></div><label>Quantité disponible (hors réservés)</label><input id="aQt" inputmode="numeric" value="' + x.qte + '"><label>Grade</label><select id="aGrade">' + ["", "A", "B", "C"].map((g) => '<option value="' + g + '"' + ((x.grade || "") === g ? " selected" : "") + ">" + (g || "- Aucun -") + "</option>").join("") + '</select><p class="m">Réservé : ' + (x.res || 0) + `</p><div class="row" style="gap:6px"><button class="btn" onclick="saveAppareil()">Enregistrer</button><button class="btn ghost" onclick="cancelAppEdit()">Annuler</button></div><div class="err" id="aErr"></div><div style="margin-top:12px"><button class="chip late" onclick="deleteAppStock('` + x.id + `')">Supprimer cet appareil</button></div></div>`;
 }
 function editAppareil(id) {
   const x = (S.stockApp || []).find((y) => y.id === id);
@@ -11234,21 +11256,35 @@ function cliPrixHtml(d) {
 var CLI_OPEN = null, CLI_TRASH = false, CLI_ADD = false;
 function cliAddToggle() {
   CLI_ADD = !CLI_ADD;
-  const b = $("cliAddB");
+  const b = $("cliAddB"), box = $("addBox");
   b.querySelector(".ic").classList.toggle("minus", CLI_ADD);
   b.title = CLI_ADD ? "Fermer le formulaire" : "Créer un compte client";
   b.setAttribute("aria-label", b.title);
-  $("addBox").classList.toggle("hide", !CLI_ADD);
+  if (box) box.classList.toggle("open", CLI_ADD);
 }
-var CLI_SORT = "creation_recent";
+var CLI_SORT_CRIT = "creation";
+var CLI_SORT_DIR = { creation: "recent", nom: "az" };
+var SORT_DEFS = {
+  creation: ["recent", "ancien", "Trier par date de création (récents d’abord)", "Trier par date de création (anciens d’abord)"],
+  nom: ["az", "za", "Trier de A à Z", "Trier de Z à A"]
+};
 var CLI_F = { compte: "", infos: "", app: "", rep: "", paie: "" };
+var CLI_F_POL = { compte: "ok", infos: "ok", app: "ok", rep: "ok", paie: "doit" };
+var CLI_F_DEFS = {
+  compte: ["ok", "no", "Compte créé", "Sans compte"],
+  infos: ["ok", "ko", "Infos vérifiées", "Infos à vérifier"],
+  app: ["ok", "no", "Avec appareil", "Sans appareil"],
+  rep: ["ok", "no", "Réparation en cours", "Pas de réparation en cours"],
+  paie: ["doit", "ok", "Doit encore payer", "À jour / payé"]
+};
 function cliCmp(a, b) {
-  if (CLI_SORT === "creation_recent" || CLI_SORT === "creation_ancien") {
-    const ca = a.created_at || "", cb = b.created_at || "";
-    if (ca !== cb) return CLI_SORT === "creation_recent" ? ca < cb ? 1 : -1 : ca < cb ? -1 : 1;
+  if (CLI_SORT_CRIT === "creation") {
+    const ca = a.created_at || "", cb = b.created_at || "", recent = CLI_SORT_DIR.creation === "recent";
+    if (ca !== cb) return recent ? (ca < cb ? 1 : -1) : (ca < cb ? -1 : 1);
     return (a.nom || "").localeCompare(b.nom || "", "fr");
   }
-  return ((a.nom || "") + " " + (a.prenom || "")).localeCompare((b.nom || "") + " " + (b.prenom || ""), "fr");
+  const cmp = ((a.nom || "") + " " + (a.prenom || "")).localeCompare((b.nom || "") + " " + (b.prenom || ""), "fr");
+  return CLI_SORT_DIR.nom === "za" ? -cmp : cmp;
 }
 function cliPasFiltre(c) {
   const f = CLI_F;
@@ -11261,6 +11297,7 @@ function cliPasFiltre(c) {
   if (f.app === "no" && avec) return false;
   const enCours = S.dossiers.some((d) => d.client_id === c.id && d.statut !== "Remis");
   if (f.rep === "ok" && !enCours) return false;
+  if (f.rep === "no" && enCours) return false;
   if (f.paie) {
     const doit = S.dossiers.some((d) => d.client_id === c.id && payInfo(d).prix != null && payInfo(d).reste > 0);
     if (f.paie === "doit" && !doit) return false;
@@ -11268,9 +11305,81 @@ function cliPasFiltre(c) {
   }
   return true;
 }
+var CLI_F_WIDTH = {};
+function cliLabelW(k) {
+  if (CLI_F_WIDTH[k]) return CLI_F_WIDTH[k];
+  const [, , l1, l2] = CLI_F_DEFS[k];
+  const c = cliLabelW._cv || (cliLabelW._cv = document.createElement("canvas"));
+  const ctx = c.getContext("2d");
+  ctx.font = "14px Inter, system-ui, sans-serif";
+  const w = Math.ceil(Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width)) + 4;
+  return CLI_F_WIDTH[k] = w;
+}
+function cliSortSet(v) {
+  CLI_SORT_CRIT = v;
+  CLI_NOANIM = true;
+  cliFiltresRefresh();
+}
+function cliSortInvert() {
+  const [v1, v2] = SORT_DEFS[CLI_SORT_CRIT];
+  CLI_SORT_DIR[CLI_SORT_CRIT] = CLI_SORT_DIR[CLI_SORT_CRIT] === v1 ? v2 : v1;
+  CLI_NOANIM = true;
+  cliFiltresRefresh();
+}
+function cliOutilsBtns() {
+  return '<div style="display:flex;gap:8px;margin-left:auto">' + '<button class="btn ghost sq" title="Exporter tous les clients vers Google Contacts (.vcf)" aria-label="Exporter tous les clients vers Google Contacts (.vcf)" onclick="cliExporterTout()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 10V2"/><path d="M15 5l4-4 4 4"/></svg></button>' + `<button class="btn ghost sq" title="${CLI_TRASH ? "Voir les clients actifs" : "Corbeille des clients supprimés"}" aria-label="${CLI_TRASH ? "Voir les clients actifs" : "Corbeille des clients supprimés"}" style="${CLI_TRASH ? "background:var(--bad);color:#fff;border-color:var(--bad)" : ""}" onclick="cliToggleTrash()"><svg width="26" height="16" viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><g transform="translate(22,-1) scale(0.75)"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 11v6M14 11v6"/></g></svg></button>` + "</div>";
+}
+function cliFBarInner() {
+  return (CLI_TRASH ? "" : cliFiltresHtml()) + cliOutilsBtns();
+}
+function cliPillHtml(k) {
+  const [v1, v2, l1, l2] = CLI_F_DEFS[k];
+  const pol = CLI_F_POL[k] || v1;
+  const checked = CLI_F[k] !== "";
+  const label = pol === v1 ? l1 : l2;
+  return `<span class="filtre-pill${checked ? " on" : ""}"><label><input type="checkbox" onchange="cliFiltreToggle('${k}')"${checked ? " checked" : ""}><span style="width:${cliLabelW(k)}px">${label}</span></label><button type="button" class="filtre-inv" title="Inverser" aria-label="Inverser" onclick="cliInvert('${k}')">⇄</button></span>`;
+}
+function cliResetBtnHtml() {
+  return '<button class="btn ghost sq" type="button" title="Supprimer les filtres" aria-label="Supprimer les filtres" onclick="cliResetFiltres()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16l-6 8v6l-4 2v-8z"/><path d="M4 20L20 4"/></svg></button>';
+}
+function cliSortPillHtml() {
+  return `<span class="filtre-pill"><button type="button" class="filtre-inv" title="Inverser le sens" aria-label="Inverser le sens" onclick="cliSortInvert()"><span style="display:inline-block;transform:rotate(90deg)">⇄</span></button><select class="filtre-sort" onchange="cliSortSet(this.value)">${selOpts([["creation", "Date de création"], ["nom", "Nom"]], CLI_SORT_CRIT)}</select></span>`;
+}
 function cliFiltresHtml() {
-  const sel = (k, all, opts) => `<select data-fk="${k}" onchange="cliSet('${k}',this.value)">${selOpts([["", all]].concat(opts), CLI_F[k])}</select>`;
-  return '<button class="btn ghost sq" type="button" title="Supprimer les filtres" aria-label="Supprimer les filtres" onclick="cliResetFiltres()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16l-6 8v6l-4 2v-8z"/><path d="M4 20L20 4"/></svg></button>' + sel("compte", "Tous les comptes", [["ok", "Compte créé"], ["no", "Sans compte"]]) + sel("infos", "Toutes les infos", [["ok", "Infos vérifiées"], ["ko", "Infos à vérifier"]]) + sel("app", "Tous les appareils", [["ok", "Avec appareil"], ["no", "Sans appareil"]]) + sel("rep", "Toutes les réparations", [["ok", "Réparation en cours (non remise)"]]) + sel("paie", "Tous les paiements", [["doit", "Doit encore payer"], ["ok", "À jour / payé"]]) + `<select onchange="cliSet('sort',this.value)">${selOpts([["nom", "Trier : nom"], ["creation_recent", "Trier : création, récents d’abord"], ["creation_ancien", "Trier : création, anciens d’abord"]], CLI_SORT)}</select>`;
+  return cliResetBtnHtml() + cliPillHtml("compte") + cliPillHtml("infos") + cliPillHtml("app") + cliPillHtml("rep") + cliPillHtml("paie") + cliSortPillHtml();
+}
+var CLI_FILTRES_OPEN = false;
+function cliFiltresOpenToggle() {
+  CLI_FILTRES_OPEN = !CLI_FILTRES_OPEN;
+  cliFiltresRefresh();
+}
+function cliFiltresMobileHtml() {
+  const actif = Object.keys(CLI_F).some((k) => CLI_F[k]);
+  const ligne1 = '<div class="row" style="gap:6px;align-items:center;margin:8px 0">' + cliResetBtnHtml() +
+    '<button type="button" class="cli-filtre-toggle' + (actif ? " on" : "") + '" style="margin-left:auto" onclick="cliFiltresOpenToggle()"><span>Filtre</span><span class="chevron' + (CLI_FILTRES_OPEN ? " open" : "") + '">▾</span></button></div>';
+  const ligne2 = CLI_TRASH ? "" : (CLI_FILTRES_OPEN ? '<div class="row" style="gap:6px;flex-wrap:nowrap;overflow-x:auto;margin:0 0 8px;padding-bottom:2px">' + cliPillHtml("compte") + cliPillHtml("infos") + cliPillHtml("app") + cliPillHtml("rep") + cliPillHtml("paie") + "</div>" : "");
+  const ligne3 = '<div class="row" style="gap:6px;align-items:center;margin:0 0 8px">' + cliSortPillHtml() + "</div>";
+  return ligne1 + ligne2 + ligne3;
+}
+function cliFiltresRefresh() {
+  const bar = $("cliFBar");
+  if (bar) bar.innerHTML = cliFBarInner();
+  const barM = $("cliFBarM");
+  if (barM) barM.innerHTML = cliFiltresMobileHtml();
+  $("cliL").innerHTML = cliHtml(nz($("cliQ").value));
+}
+function cliFiltreToggle(k) {
+  CLI_F[k] = CLI_F[k] ? "" : (CLI_F_POL[k] || CLI_F_DEFS[k][0]);
+  CLI_NOANIM = true;
+  cliFiltresRefresh();
+}
+function cliInvert(k) {
+  const [v1, v2] = CLI_F_DEFS[k];
+  const next = (CLI_F_POL[k] || v1) === v1 ? v2 : v1;
+  CLI_F_POL[k] = next;
+  if (CLI_F[k]) CLI_F[k] = next;
+  CLI_NOANIM = true;
+  cliFiltresRefresh();
 }
 function cliToggleTrash() {
   CLI_TRASH = !CLI_TRASH;
@@ -11283,15 +11392,8 @@ function cliResetFiltres() {
   CLI_F.app = "";
   CLI_F.rep = "";
   CLI_F.paie = "";
-  document.querySelectorAll("select[data-fk]").forEach(function (e) { e.value = ""; });
   CLI_NOANIM = true;
-  $("cliL").innerHTML = cliHtml(nz($("cliQ").value));
-}
-function cliSet(k, v) {
-  if (k === "sort") CLI_SORT = v;
-  else CLI_F[k] = v;
-  CLI_NOANIM = true;
-  $("cliL").innerHTML = cliHtml(nz($("cliQ").value));
+  cliFiltresRefresh();
 }
 var AB_F = { q: "", type: "", marque: "" }, AB_EDIT = null, AB_SORT = "nom", AB_MM = {};
 var AB_TYPES = ["Téléphone", "Console", "Manette", "Enceinte", "PC portable", "Autre"];
@@ -12070,11 +12172,15 @@ function clientSoldes(c) {
 }
 function aPayerHtml(c) {
   const { du, rendre } = clientSoldes(c);
-  if (du <= 0 && rendre <= 0) return '<span title="Rien à régler" style="font-weight:700;white-space:nowrap;color:var(--ok)">À payer : ' + eur(0) + "</span>";
+  if (du <= 0 && rendre <= 0) return '<span class="chip ok" title="Rien à régler">À payer : ' + eur(0) + "</span>";
   let h = "";
-  if (du > 0) h += '<span title="Montant restant à payer par le client" style="font-weight:700;white-space:nowrap;color:var(--bad)">À payer : ' + eur(du) + "</span>";
-  if (rendre > 0) h += '<span title="Montant à rendre au client" style="font-weight:700;white-space:nowrap;color:var(--warn)">À rendre : ' + eur(rendre) + "</span>";
+  if (du > 0) h += '<span class="chip late" title="Montant restant à payer par le client">À payer : ' + eur(du) + "</span>";
+  if (rendre > 0) h += '<span class="chip warn" title="Montant à rendre au client">À rendre : ' + eur(rendre) + "</span>";
   return h;
+}
+function bonAchatHtml(c) {
+  const tot = (S.avoirs || []).filter((a) => a.client_id === c.id).reduce((t, a) => t + (+a.montant || 0), 0);
+  return '<span class="chip" title="Total des avoirs / bons d’achat de ce client">Bon d’achat : ' + eur(Math.round(tot * 100) / 100) + "</span>";
 }
 function cliHtml(q) {
   const list = S.clients.filter((c) => (CLI_TRASH ? !!c.deleted_at : !c.deleted_at) && (!q || nz(fullName(c)).indexOf(q) > -1) && (CLI_TRASH || cliPasFiltre(c))).sort((a, b) => cliCmp(a, b));
@@ -12082,15 +12188,16 @@ function cliHtml(q) {
   const rows = list.map((c) => {
     const open = CLI_OPEN === c.id;
     const alerte = cliAlerte(c);
-    const row = `<div class="cli-row" style="cursor:pointer" onclick="toggleCli('` + c.id + `')"><div><b>` + esc(fullName(c)) + "</b>" + (c.deleted_at ? ' <span class="chip late">Supprimé</span>' : "") + '</div><div class="cli-c" data-l="Numéro">' + telLink(c.tel) + '</div><div class="cli-c" data-l="Mail">' + esc(c.mail || "") + '</div><div class="cli-c" data-l="Adresse">' + esc([c.adr, c.ville].filter(Boolean).join(", ")) + '</div><div class="cli-c" data-l="CP">' + esc(c.cp || "") + '</div><div class="cli-c" data-l="Créé le">' + (c.created_at ? fr(String(c.created_at).slice(0, 10)) : "–") + '</div><button class="cli-caret" aria-label="' + (open ? "Replier" : "Dérouler") + '" title="' + (open ? "Replier" : "Dérouler") + '">' + (open ? UP : DOWN) + "</button></div>" + (alerte ? '<span class="cli-alert" title="Un appareil de ce client n’est plus dans la base Appareils">!</span>' : "");
+    const row = `<div class="cli-row" style="cursor:pointer" onclick="toggleCli('` + c.id + `')"><div><b>` + esc(fullName(c)) + "</b>" + (c.deleted_at ? ' <span class="chip late">Supprimé</span>' : "") + '</div><div class="cli-c" data-l="Numéro">' + telLink(c.tel) + '</div><div class="cli-c" data-l="Mail">' + esc(c.mail || "") + '</div><div class="cli-c" data-l="Adresse">' + esc([c.adr, c.ville].filter(Boolean).join(", ")) + '</div><div class="cli-c" data-l="CP">' + esc(c.cp || "") + '</div><div class="cli-c" data-l="Créé le">' + (c.created_at ? fr(String(c.created_at).slice(0, 10)) : "–") + '</div><button class="cli-caret" aria-label="' + (open ? "Replier" : "Dérouler") + '" title="' + (open ? "Replier" : "Dérouler") + '">' + (open ? UP : DOWN) + "</button></div>" + (alerte ? '<span class="cli-alert" title="Un appareil de ce client n’est plus dans la base Appareils">!</span>' : "") + (c.auth_user_id ? "" : '<span class="cli-alert-compte" title="Compte non créé"></span>');
     if (!open) return '<div class="card cli-card" data-cid="' + c.id + '">' + row + "</div>";
-    const acc = c.auth_user_id ? '<span class="chip ok">Compte créé</span> ' + (c.infos_verifiees_at ? '<span class="chip ok">Infos vérifiées</span>' : '<span class="chip warn">Infos à vérifier</span>') : S.inv.find((i) => i.client_id === c.id && !i.used_at) ? 'Code : <span class="code">' + esc(S.inv.find((i) => i.client_id === c.id && !i.used_at).code) + "</span>" : `<button class="chip" onclick="newCode('` + c.id + `')">Générer un code</button>`;
+    const compteInfo = c.auth_user_id ? '<span class="chip ok">Compte créé</span> ' + (c.infos_verifiees_at ? '<span class="chip ok">Infos vérifiées</span>' : '<span class="chip warn">Infos à vérifier</span>') : S.inv.find((i) => i.client_id === c.id && !i.used_at) ? 'Code d’invitation : <span class="code">' + esc(S.inv.find((i) => i.client_id === c.id && !i.used_at).code) + "</span>" : `<button class="chip" onclick="newCode('` + c.id + `')">Générer un code</button>`;
+    const acc = aPayerHtml(c) + " " + bonAchatHtml(c);
     const actions = c.deleted_at ? `<button class="btn" onclick="restoreCli('` + c.id + `')">Restaurer</button><button class="btn ghost" style="color:var(--bad);border-color:var(--bad)" onclick="purgeCli('` + c.id + `')">Supprimer définitivement</button>` : `<button class="btn" onclick="editCli('` + c.id + `')">Modifier</button><button class="btn ghost" onclick="softDelCli('` + c.id + `')">Supprimer</button>`;
     const dp = CLI_DEV ? S.devices.find((x) => x.id === CLI_DEV && x.client_id === c.id) : null;
-    const icones = c.deleted_at ? actions : `<div style="display:flex;gap:8px;margin-left:auto;align-items:center">` + aPayerHtml(c) + `<button class="btn ghost sq" title="Modifier" aria-label="Modifier" onclick="editCli('` + c.id + `')">` + ICON_EDIT + `</button><button class="btn ghost sq" title="Supprimer" aria-label="Supprimer" style="color:var(--bad);border-color:var(--bad)" onclick="softDelCli('` + c.id + `')">` + ICON_TRASH + "</button></div>";
+    const icones = c.deleted_at ? actions : `<div style="display:flex;gap:8px;margin-left:auto;align-items:center">` + compteInfo + `<button class="btn ghost sq" title="Modifier" aria-label="Modifier" onclick="editCli('` + c.id + `')">` + ICON_EDIT + `</button><button class="btn ghost sq" title="Supprimer" aria-label="Supprimer" style="color:var(--bad);border-color:var(--bad)" onclick="softDelCli('` + c.id + `')">` + ICON_TRASH + "</button></div>";
     const barre = '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid var(--line)"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' + acc + "</div>" + icones + "</div>";
     const devs = S.devices.filter((d) => d.client_id === c.id);
-    const inner = barre + (dp ? devPage(dp) : (c.notes ? '<div class="m" style="margin-top:6px">' + esc(c.notes) + "</div>" : "") + '<div id="cEd"></div><h2 style="font-size:15px;margin:12px 0 4px">Appareils</h2>' + (devs.map((d) => devCompact(d)).join("") || '<p class="m">Aucun appareil.</p>') + `<div style="display:flex;align-items:center;gap:10px;margin-top:10px"><button class="btn ghost sq" title="Ajouter un appareil" aria-label="Ajouter un appareil" onclick="showDevForm(null,'` + c.id + `')"><span class="ic"></span></button><span class="m">Ajouter un appareil</span></div><div id="devForm"></div><div class="err" id="cliErr"></div>` + cliAchatsHtml(c) + cliPretsHtml(c) + cliQualiHtml(c));
+    const inner = barre + (dp ? devPage(dp) : (c.notes ? '<div class="m" style="margin-top:6px">' + esc(c.notes) + "</div>" : "") + '<div id="cEd"></div><h2 style="font-size:15px;margin:12px 0 4px">Appareils</h2>' + devs.map((d) => devCompact(d)).join("") + `<div style="display:flex;align-items:center;gap:10px;margin-top:10px"><button class="btn ghost sq" title="Ajouter un appareil" aria-label="Ajouter un appareil" onclick="showDevForm(null,'` + c.id + `')"><span class="ic"></span></button><span class="m">Ajouter un appareil</span></div><div id="devForm"></div><div class="err" id="cliErr"></div>` + cliAchatsHtml(c) + cliPretsHtml(c) + cliQualiHtml(c));
     return '<div class="card cli-card" data-cid="' + c.id + '">' + row + '<div class="cli-body-wrap' + (CLI_NOANIM ? " cli-still" : "") + '" data-cli-body="' + c.id + '"><div class="cli-body"><div class="cli-in">' + inner + "</div></div></div></div>";
   }).join("");
   if (!rows) return '<p class="m">' + (CLI_TRASH ? "La corbeille est vide." : "Aucun client.") + "</p>";
@@ -13381,7 +13488,7 @@ function cliDevCard(d) {
   const tel = d.type === "Téléphone";
   const nPh = photosFor("device", d.id).length;
   const alerte = !S.appBaseErr && !baseHasModele(d.type, d.modele) ? repere("Appareil non relié à la base Appareils") : "";
-  return '<div class="card dev-card2" data-page="Mes appareils"><div class="dev-ph">' + (modelePhoto(d) ? '<img src="' + modelePhoto(d) + '" alt="' + esc(devNom(d)) + '">' : rc ? statutTuile(rc, true) : ICON_IMG) + '</div><div class="dev-mid"><div class="t">' + esc(devNom(d)) + (d.couleur ? " · " + esc(d.couleur) : "") + alerte + '</div><div class="m">' + (tel ? "IMEI" : "N° de série") + ' : <span class="code">' + esc((tel ? d.imei : d.sn) || "–") + "</span></div>" + (tel && d.pin ? '<div class="m">Code PIN : <span class="code">' + esc(d.pin) + "</span></div>" : "") + (tel && d.schema_code ? '<div class="m">Schéma : <span class="code">' + esc(d.schema_code) + "</span></div>" : "") + '<div class="dev-st"' + (rc ? ' style="cursor:pointer" onclick="cliDetToggle(\'' + rc.id + '\')"' : "") + '>' + esc(devStatutTxt(r)) + (rc ? '</div><div class="m">' + (CLI_DET === rc.id ? "Masquer le détail du prix ▴" : "Voir le détail du prix ▾") + "</div>" : "</div>") + '<div id="de-' + d.id + '"></div></div><div class="dev-side">' + (cliPeutModifier(d) ? `<button class="btn ghost sq" title="Modifier" aria-label="Modifier" onclick="cliDevEdit('` + d.id + `')">` + ICON_EDIT + "</button>" : "<span></span>") + `<button class="chip" title="Photos de l’appareil" onclick="openGalerie('device','` + d.id + `')">` + ICON_IMG + " " + nPh + "</button></div></div>" + (rc && CLI_DET === rc.id ? '<div style="margin-bottom:12px">' + cliPrixHtml(rc) + "</div>" : "");
+  return '<div class="card dev-card2" data-page="Mes appareils"><div class="dev-ph">' + (modelePhoto(d) ? '<img src="' + modelePhoto(d) + '" alt="' + esc(devNom(d)) + '">' : rc ? statutTuile(rc, true) : ICON_IMG) + '</div><div class="dev-mid"><div class="t">' + esc(devNom(d)) + (d.couleur ? " · " + esc(d.couleur) : "") + alerte + '</div><div class="m">' + (tel ? "IMEI" : "N° de série") + ' : <span class="code">' + esc((tel ? d.imei : d.sn) || "–") + "</span></div>" + (tel && d.pin_sim ? '<div class="m">Code PIN SIM : <span class="code">' + esc(d.pin_sim) + "</span></div>" : "") + (tel && d.pin ? '<div class="m">Code de déverrouillage : <span class="code">' + esc(d.pin) + "</span></div>" : "") + (tel && d.schema_code ? '<div class="m">Schéma : <span class="code">' + esc(d.schema_code) + "</span></div>" : "") + '<div class="dev-st"' + (rc ? ' style="cursor:pointer" onclick="cliDetToggle(\'' + rc.id + '\')"' : "") + '>' + esc(devStatutTxt(r)) + (rc ? '</div><div class="m">' + (CLI_DET === rc.id ? "Masquer le détail du prix ▴" : "Voir le détail du prix ▾") + "</div>" : "</div>") + '<div id="de-' + d.id + '"></div></div><div class="dev-side">' + (cliPeutModifier(d) ? `<button class="btn ghost sq" title="Modifier" aria-label="Modifier" onclick="cliDevEdit('` + d.id + `')">` + ICON_EDIT + "</button>" : "<span></span>") + `<button class="chip" title="Photos de l’appareil" onclick="openGalerie('device','` + d.id + `')">` + ICON_IMG + " " + nPh + "</button></div></div>" + (rc && CLI_DET === rc.id ? '<div style="margin-bottom:12px">' + cliPrixHtml(rc) + "</div>" : "");
 }
 function devIdVide(d) {
   const x = d.type === "Téléphone" ? d.imei : d.sn;
@@ -13469,15 +13576,14 @@ function showDevForm(devId, cid) {
   const box = devId ? $("de-" + devId) : $("devForm");
   if (!box) return;
   const owner = cid || d && d.client_id;
-  const unk = !!d && (d.imei === "Non renseigné" || d.sn === "Non renseigné");
-  const idv = d ? d.type === "Téléphone" ? d.imei : d.sn : "";
+  const imv = d ? d.imei || "" : "", snv = d ? d.sn || "" : "";
   const v = (x) => esc(x == null ? "" : x);
   const tv = d ? d.type || "" : "", mq = d ? devMarqueOf(d) : "", mv = d ? d.modele || "" : "";
   AB_MM.dvT = false;
   AB_MM.dvMa = false;
   AB_MM.dvM = false;
   DEV_TEL_LAST = tv === "Téléphone";
-  box.innerHTML = '<div class="card" style="margin:8px 0 0">' + appSearchHtml("dvDl", "", "dvSearchPick(this)") + '<label>Type *</label>' + abSelHtml("dvT", tv, abTypes(), "— Choisir un type —", "Nouveau type", true) + "<label>Marque *</label>" + abSelHtml("dvMa", mq, tv ? abMarquesFor(tv) : [], "— Choisir une marque —", "Nouvelle marque", !!tv) + "<label>Modèle *</label>" + abSelHtml("dvM", mv, tv && mq ? abModelesFor(tv, mq) : [], "— Choisir un modèle —", "Nouveau modèle", !!(tv && mq)) + '<label>Couleur</label><select id="dvCS" onchange="dvCoulPick()"></select><input id="dvC" value="' + v(d && d.couleur) + '" placeholder="Ex. Bleu" style="display:none;margin-top:6px"><label id="dvIdL">' + devIdText(tv) + '</label><input id="dvI" inputmode="numeric" value="' + (unk ? "" : v(idv)) + '"' + (unk ? " disabled" : "") + '><label style="font-weight:400;display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="dvU" onchange="devUnk()" style="width:auto;margin:0"' + (unk ? " checked" : "") + '> Je ne sais pas où le trouver</label><div id="dvCode"></div><label>État</label><input id="dvE" value="' + v(d && d.etat) + '" placeholder="Ex. rayure sur le dos"><button class="btn" onclick="saveDev(' + (devId ? "'" + devId + "'" : "null") + ",'" + owner + `')">` + (d ? "Enregistrer les modifications" : "Enregistrer l’appareil") + '</button><button class="btn ghost" onclick="render()">Annuler</button><div class="err" id="dvErr"></div></div>';
+  box.innerHTML = '<div class="card" style="margin:8px 0 0">' + '<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><span class="t" style="white-space:nowrap">Ajouter un appareil client</span>' + appSearchHtml("dvDl", "", "dvSearchPick(this)") + '</div>' + '<div class="row" style="gap:10px;flex-wrap:wrap;margin-top:4px">' + '<div style="flex:1;min-width:150px"><label>Type *</label>' + abSelHtml("dvT", tv, abTypes(), "— Choisir un type —", "Nouveau type", true) + '</div>' + '<div style="flex:1;min-width:150px"><label>Marque *</label>' + abSelHtml("dvMa", mq, tv ? abMarquesFor(tv) : [], "— Choisir une marque —", "Nouvelle marque", !!tv) + '</div>' + '<div style="flex:1;min-width:150px"><label>Modèle *</label>' + abSelHtml("dvM", mv, tv && mq ? abModelesFor(tv, mq) : [], "— Choisir un modèle —", "Nouveau modèle", !!(tv && mq)) + '</div>' + '<div style="flex:1;min-width:150px"><label>Couleur</label><select id="dvCS" onchange="dvCoulPick()"></select><input id="dvC" value="' + v(d && d.couleur) + '" placeholder="Ex. Bleu" style="display:none;margin-top:6px"></div>' + '</div>' + '<div id="dvIdRow">' + devIdRowHtml(tv, imv, snv, d && d.etat || "") + '</div><div id="dvCode"></div><button class="btn" onclick="saveDev(' + (devId ? "'" + devId + "'" : "null") + ",'" + owner + `')">` + (d ? "Enregistrer les modifications" : "Enregistrer l’appareil") + '</button><button class="btn ghost" onclick="render()">Annuler</button><div class="err" id="dvErr"></div></div>';
   devCodeFields(d);
   dvCoulRefresh();
   /* La liste des couleurs suit le type, la marque et le modèle choisis */
@@ -13560,41 +13666,73 @@ function devIdText(t) {
 }
 var DEV_TEL_LAST = null;
 function devTypeHook() {
-  const t = abSelVal("dvT"), tel = t === "Téléphone";
-  const l = $("dvIdL");
-  if (l) l.textContent = devIdText(t);
-  if (DEV_TEL_LAST === tel) return;
-  DEV_TEL_LAST = tel;
+  const t = abSelVal("dvT");
+  const row = $("dvIdRow");
+  if (row) row.innerHTML = devIdRowHtml(t, $("dvIMEI") ? $("dvIMEI").value : "", $("dvSN") ? $("dvSN").value : "", "");
   devCodeFields(null);
+}
+function devIdRowHtml(t, idv, sv, etat) {
+  const tel = t === "Téléphone";
+  const esc2 = (x) => esc(x == null ? "" : x);
+  const scanBtn = (id) => '<button type="button" class="btn ghost sq" title="Scanner un code-barres" aria-label="Scanner un code-barres" onclick="scanBarcode(\'' + id + '\')" style="flex:0 0 auto">' + ICON_BARCODE + "</button>";
+  const imei = '<input id="dvIMEI" inputmode="numeric" value="' + esc2(idv) + '"' + (tel ? "" : " disabled") + ' style="flex:1;min-width:0;margin:0">';
+  const sn = '<input id="dvSN" value="' + esc2(sv) + '" style="flex:1;min-width:0;margin:0">';
+  return '<div class="row" style="gap:10px;flex-wrap:wrap;margin-top:4px">' + '<div style="flex:1;min-width:140px"><label>IMEI</label><div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">' + scanBtn("dvIMEI") + imei + '</div></div>' + '<div style="flex:1;min-width:140px"><label>SN</label><div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">' + scanBtn("dvSN") + sn + '</div></div>' + '<div style="flex:1;min-width:140px"><label>État</label><select id="dvE">' + ["", "Neuf", "Très bon état", "Bon état", "État moyen", "Mauvais état", "Hors service"].map((o) => '<option value="' + esc(o) + '"' + ((etat || "") === o ? " selected" : "") + ">" + (o || "— Non précisé —") + "</option>").join("") + '</select></div>' + "</div>";
+}
+function scanBarcode(id) {
+  const el = $(id);
+  if (!el || el.disabled) return;
+  el.focus();
+  el.select();
+  toast("Scanne le code-barres (la douchette tape directement dans le champ), ou saisis-le à la main.");
 }
 function devCodeFields(d) {
   const box = $("dvCode");
   if (!box) return;
-  if (abSelVal("dvT") !== "Téléphone") {
-    box.innerHTML = "";
+  const t = abSelVal("dvT");
+  const tel = t === "Téléphone";
+  const note = '<label>Note</label><textarea id="dvNote" placeholder="Remarques sur l’appareil" style="flex:1;min-height:40px">' + esc(d && d.notes || "") + "</textarea>";
+  if (!tel && t !== "PC portable") {
+    box.innerHTML = '<div style="margin-top:4px">' + note + "</div>";
     return;
   }
-  const sch = !!(d && d.schema_code);
-  const aucun = !!d && !d.pin && !d.schema_code;
-  box.innerHTML = '<label>Déverrouillage</label><select id="dvK" onchange="devKLbl()"><option value="pin"' + (sch || aucun ? "" : " selected") + '>Code PIN</option><option value="sch"' + (sch ? " selected" : "") + '>Schéma</option><option value="none"' + (aucun ? " selected" : "") + '>Pas de code</option></select><label id="dvKL">' + (sch ? "Schéma" : "Code PIN") + '</label><input id="dvK2" value="' + esc(d ? (sch ? d.schema_code : d.pin) || "" : "") + '">';
-  devKLbl();
+  const dc = '<div style="flex:1;min-width:150px"><label>Code de déverrouillage</label><input id="dvDC" value="' + esc(d && d.pin || "") + '" placeholder="Code ou mot de passe de l’écran"></div>';
+  if (!tel) {
+    box.innerHTML = '<div class="row" style="gap:10px;flex-wrap:wrap;align-items:stretch;margin-top:4px">' + dc + '<div style="flex:1;min-width:150px;display:flex;flex-direction:column">' + note + "</div></div>";
+    return;
+  }
+  box.innerHTML = '<div class="row" style="gap:10px;flex-wrap:wrap;align-items:stretch;margin-top:4px">' + '<div style="flex:1;min-width:150px;display:flex;flex-direction:column"><label>Code PIN SIM</label><input id="dvPS" inputmode="numeric" value="' + esc(d && d.pin_sim || "") + '" placeholder="Code PIN de la carte SIM">' + note + '</div>' + dc + '<div style="flex:1;min-width:150px"><label>Schéma de déverrouillage</label><div id="dvSchGrid" class="sch-grid">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => '<div class="sch-dot" data-n="' + n + '" onclick="schDotClick(' + n + ')"></div>').join("") + '</div><button type="button" class="chip" style="margin-top:4px" onclick="schClear()">Effacer le schéma</button></div>' + '</div>';
+  schInit(d && d.schema_code || "");
 }
-function devKLbl() {
-  const k = $("dvK").value, none = k === "none";
-  $("dvKL").textContent = k === "sch" ? "Schéma" : "Code PIN";
-  $("dvKL").style.display = none ? "none" : "";
-  $("dvK2").style.display = none ? "none" : "";
+var SCH_SEQ = [];
+function schInit(existing) {
+  SCH_SEQ = existing ? existing.split("-").map(Number).filter((n) => n >= 1 && n <= 9) : [];
+  schPaint();
 }
-function devUnk() {
-  const u = $("dvU").checked;
-  $("dvI").disabled = u;
-  if (u) $("dvI").value = "";
+function schDotClick(n) {
+  if (SCH_SEQ.indexOf(n) !== -1) return;
+  SCH_SEQ.push(n);
+  schPaint();
+}
+function schClear() {
+  SCH_SEQ = [];
+  schPaint();
+}
+function schPaint() {
+  const grid = $("dvSchGrid");
+  if (!grid) return;
+  grid.querySelectorAll(".sch-dot").forEach(function (el) {
+    const n = +el.dataset.n, i = SCH_SEQ.indexOf(n);
+    el.classList.toggle("on", i !== -1);
+    el.textContent = i !== -1 ? i + 1 : "";
+  });
+  grid.dataset.val = SCH_SEQ.join("-");
 }
 async function saveDev(devId, cid) {
   const v = (x) => $(x).value.trim(), err = $("dvErr");
   err.textContent = "";
   const t = abSelVal("dvT").trim(), ma = abSelVal("dvMa").trim(), mo = abSelVal("dvM").trim();
-  const unk = $("dvU").checked, id = unk ? "Non renseigné" : v("dvI").replace(/\s/g, "") || null;
+  const imv = v("dvIMEI").replace(/\s/g, ""), snv = v("dvSN").replace(/\s/g, "");
   if (!t) {
     err.textContent = "Choisis d’abord un type.";
     return;
@@ -13607,20 +13745,18 @@ async function saveDev(devId, cid) {
     err.textContent = "Le modèle est obligatoire.";
     return;
   }
-  if (t === "Téléphone" && !unk && id && !/^\d{15}$/.test(id)) {
+  if (imv && !/^\d{15}$/.test(imv)) {
     err.textContent = "L’IMEI doit comporter 15 chiffres.";
     return;
   }
-  const row = { type: t, modele: mo, couleur: v("dvC") || null, etat: v("dvE") || null, imei: null, sn: null, pin: null, schema_code: null };
+  const row = { type: t, modele: mo, couleur: v("dvC") || null, etat: $("dvE").value || null, notes: v("dvNote") || null, imei: imv || null, sn: snv || null, pin: null, pin_sim: null, schema_code: null };
   if (t === "Téléphone") {
-    row.imei = id;
-    const mode = $("dvK").value;
-    if (mode !== "none") {
-      const k = v("dvK2") || null;
-      if (mode === "sch") row.schema_code = k;
-      else row.pin = k;
-    }
-  } else row.sn = id;
+    row.pin_sim = v("dvPS") || null;
+    row.pin = v("dvDC") || null;
+    row.schema_code = ($("dvSchGrid") && $("dvSchGrid").dataset.val) || null;
+  } else if (t === "PC portable" && $("dvDC")) {
+    row.pin = v("dvDC") || null;
+  }
   const res = devId ? await SB.from("devices").update(row).eq("id", devId) : await SB.from("devices").insert(Object.assign({ client_id: cid }, row));
   if (res.error) {
     err.textContent = msgErr(res.error);
@@ -13671,7 +13807,7 @@ function devPage(d) {
   const tel = d.type === "Téléphone", rep = ROLE === "rep";
   const ph = photosFor("device", d.id).filter((p) => !isQuali(p));
   const grille = ph.length ? '<div class="gal-grid">' + ph.map((p) => `<div class="gal-item"><a href="#" onclick="openImg('` + esc(photoUrl(p)) + `');return false"><img src="` + esc(photoUrl(p)) + '" alt="Photo"></a><div class="m" style="font-size:12px;margin:4px 0">' + esc(photoOrigine(p)) + "</div>" + (rep ? `<button class="chip late" onclick="delPhoto('` + p.id + "','device','" + d.id + `')">Supprimer</button>` : "") + "</div>").join("") + "</div>" : '<p class="m">Aucune photo pour cet appareil.</p>';
-  return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><button class="chip" onclick="closeDevPage()">← Retour au client</button><span class="m">Appareil</span></div><div style="display:flex;gap:12px;align-items:center;margin-top:10px"><div style="flex:0 0 84px">' + (modelePhoto(d) ? '<img src="' + modelePhoto(d) + '" alt="' + esc(devNom(d)) + '" style="width:84px;height:84px;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:#fff">' : '<div style="width:84px;height:84px;border-radius:12px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center">' + ICON_IMG + "</div>") + '</div><div style="min-width:0"><div class="t">' + esc(devNom(d)) + (d.couleur ? " · " + esc(d.couleur) : "") + '</div><div class="m">' + esc(d.type || "") + '</div></div></div><div class="m" style="margin-top:10px">' + (tel ? "IMEI" : "N° de série") + ' : <span class="code">' + esc((tel ? d.imei : d.sn) || "–") + "</span></div>" + (tel && d.pin ? '<div class="m">Code PIN : <span class="code">' + esc(d.pin) + "</span></div>" : "") + (tel && d.schema_code ? '<div class="m">Schéma : <span class="code">' + esc(d.schema_code) + "</span></div>" : "") + (d.etat ? '<div class="m">État : ' + esc(d.etat) + "</div>" : "") + `<div style="margin-top:6px;display:flex;gap:6px"><button class="chip" onclick="showDevForm('` + d.id + `')">✏️ Modifier</button>` + (rep ? `<button class="chip late" onclick="delDev('` + d.id + `')">Effacer</button>` : "") + '</div><div id="de-' + d.id + '"></div><h2 style="font-size:15px;margin:12px 0 6px">Photos</h2>' + grille + photoAddHtml("device", d.id, 8) + (rep && tel ? '<h2 style="font-size:15px;margin:14px 0 4px">Qualirépar · IMEI</h2><p class="m" style="font-size:12px">Visible uniquement par toi, jamais par le client.</p>' + photosBloc("quali", d.id) : "") + devRepsBloc(d);
+  return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><button class="chip" onclick="closeDevPage()">← Retour au client</button><span class="m">Appareil</span></div><div style="display:flex;gap:12px;align-items:center;margin-top:10px"><div style="flex:0 0 84px">' + (modelePhoto(d) ? '<img src="' + modelePhoto(d) + '" alt="' + esc(devNom(d)) + '" style="width:84px;height:84px;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:#fff">' : '<div style="width:84px;height:84px;border-radius:12px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center">' + ICON_IMG + "</div>") + '</div><div style="min-width:0"><div class="t">' + esc(devNom(d)) + (d.couleur ? " · " + esc(d.couleur) : "") + '</div><div class="m">' + esc(d.type || "") + '</div></div></div><div class="m" style="margin-top:10px">' + (tel ? "IMEI" : "N° de série") + ' : <span class="code">' + esc((tel ? d.imei : d.sn) || "–") + "</span></div>" + (tel && d.pin_sim ? '<div class="m">Code PIN SIM : <span class="code">' + esc(d.pin_sim) + "</span></div>" : "") + (tel && d.pin ? '<div class="m">Code de déverrouillage : <span class="code">' + esc(d.pin) + "</span></div>" : "") + (tel && d.schema_code ? '<div class="m">Schéma : <span class="code">' + esc(d.schema_code) + "</span></div>" : "") + (d.etat ? '<div class="m">État : ' + esc(d.etat) + "</div>" : "") + `<div style="margin-top:6px;display:flex;gap:6px"><button class="chip" onclick="showDevForm('` + d.id + `')">✏️ Modifier</button>` + (rep ? `<button class="chip late" onclick="delDev('` + d.id + `')">Effacer</button>` : "") + '</div><div id="de-' + d.id + '"></div><h2 style="font-size:15px;margin:12px 0 6px">Photos</h2>' + grille + photoAddHtml("device", d.id, 8) + (rep && tel ? '<h2 style="font-size:15px;margin:14px 0 4px">Qualirépar · IMEI</h2><p class="m" style="font-size:12px">Visible uniquement par toi, jamais par le client.</p>' + photosBloc("quali", d.id) : "") + devRepsBloc(d);
 }
 var DEV_REP_OPEN = null;
 /* Plusieurs réparations dans une même prestation (ex. écran + batterie), chacune avec son prix */
@@ -14036,7 +14172,7 @@ function editCli(id) {
   }
   const c = S.clients.find((x) => x.id === id);
   box.dataset.cid = id;
-  box.innerHTML = '<div class="card" style="margin:8px 0 0"><div class="two"><div><label>Prénom *</label><input id="eP" value="' + esc(c.prenom) + '"></div><div><label>Nom *</label><input id="eN" value="' + esc(c.nom) + '"></div></div><label>Téléphone *</label><input id="eT" inputmode="tel" maxlength="20" oninput="telOnly(this)" value="' + esc(c.tel) + '"><label>Email de connexion</label><input id="eM" value="' + esc(c.mail) + '" disabled><label>Email de contact (facultatif)</label><input id="eMc" type="email" oninput="emailSuggest(this)" value="' + esc(c.mail_contact || "") + '"><label>Adresse</label><input id="eA" value="' + esc(c.adr) + '"><div class="two"><div><label>Code postal</label><input id="eCp" inputmode="numeric" maxlength="10" oninput="cpOnly(this)" value="' + esc(c.cp) + '"></div><div><label>Ville</label><input id="eV" value="' + esc(c.ville) + '"></div></div><label>Notes</label><textarea id="eNo" rows="2">' + esc(c.notes || "") + `</textarea><div class="row" style="gap:8px;margin-top:8px"><button class="btn" onclick="saveCli('` + id + `')">Enregistrer les modifications</button><button class="btn ghost" onclick="cliExporterUn('` + id + `')">Exporter en contact (.vcf)</button></div><div class="err" id="eErr"></div></div>`;
+  box.innerHTML = '<div class="card" style="margin:8px 0 0"><div class="two"><div><label>Prénom *</label><input id="eP" value="' + esc(c.prenom) + '"></div><div><label>Nom *</label><input id="eN" value="' + esc(c.nom) + '"></div></div><div class="two"><div><label>Email de connexion</label><input id="eM" value="' + esc(c.mail) + '" disabled></div><div><label>Téléphone *</label><input id="eT" inputmode="tel" maxlength="20" oninput="telOnly(this)" value="' + esc(c.tel) + '"></div></div><div class="row" style="gap:10px;flex-wrap:wrap"><div style="flex:2;min-width:180px"><label>Adresse</label><input id="eA" value="' + esc(c.adr) + '"></div><div style="flex:1;min-width:120px"><label>Code postal</label><input id="eCp" inputmode="numeric" maxlength="10" oninput="cpOnly(this)" value="' + esc(c.cp) + '"></div><div style="flex:1;min-width:140px"><label>Ville</label><input id="eV" value="' + esc(c.ville) + '"></div></div><label>Notes</label><textarea id="eNo" rows="2">' + esc(c.notes || "") + `</textarea><div class="row" style="gap:8px;margin-top:8px;flex-wrap:nowrap"><button class="btn" style="width:auto;flex:1;min-width:0" onclick="saveCli('` + id + `')">Enregistrer les modifications</button><button class="btn ghost" style="width:auto;flex:1;min-width:0" onclick="cliExporterUn('` + id + `')">Exporter en contact (.vcf)</button></div><div class="err" id="eErr"></div></div>`;
 }
 async function saveCli(id) {
   const v = (x) => $(x).value.trim(), err = $("eErr");
@@ -14047,12 +14183,6 @@ async function saveCli(id) {
     return;
   }
   const avant = S.clients.find((x) => x.id === id) || {};
-  const mc = v("eMc");
-  if (mc && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mc)) {
-    err.textContent = "L’email de contact n’est pas valide.";
-    return;
-  }
-  if ((avant.mail_contact || "") !== mc) r.mail_contact = mc || null;
   const dig = (r.tel || "").replace(/\D/g, ""), m = (avant.mail || "").toLowerCase();
   const dup = S.clients.find((c) => c.id !== id && !c.deleted_at && (dig && c.tel && c.tel.replace(/\D/g, "") === dig || m && c.mail && c.mail.toLowerCase() === m));
   if (dup) {
@@ -14162,7 +14292,7 @@ function appBaseCombos() {
   return [...new Set((S.appBase || []).map((x) => [x.type, x.marque, x.modele].filter(Boolean).join(" · ")))].sort((a, b) => a.localeCompare(b, "fr"));
 }
 function appSearchHtml(dlId, key, handler) {
-  return '<input list="' + dlId + '" placeholder="Rechercher un appareil (type, marque, modèle)…" oninput="' + (handler || "pkSearchPick(this)") + '" data-pk-key="' + key + '" style="margin-bottom:6px"><datalist id="' + dlId + '">' + appBaseCombos().map((c) => '<option value="' + esc(c) + '">').join("") + "</datalist>";
+  return '<div style="position:relative;flex:1;min-width:0"><span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);pointer-events:none;color:#8a8f87;display:flex">' + ICON_SEARCH + '</span><input list="' + dlId + '" placeholder="Rechercher un appareil (type, marque, modèle)…" oninput="' + (handler || "pkSearchPick(this)") + '" data-pk-key="' + key + '" style="margin-bottom:6px;padding-left:34px;width:100%;box-sizing:border-box"></div><datalist id="' + dlId + '">' + appBaseCombos().map((c) => '<option value="' + esc(c) + '">').join("") + "</datalist>";
 }
 function pkSearchPick(input) {
   const key = input.getAttribute("data-pk-key");
@@ -14368,6 +14498,10 @@ async function addClient() {
   const err = $("cErr");
   err.textContent = "";
   const req = { cP: v("cP"), cN: v("cN"), cT: v("cT"), cM: v("cM"), cA: v("cA"), cCp: v("cCp"), cV: v("cV") };
+  if (!req.cP) {
+    err.textContent = "Le prénom est obligatoire.";
+    return;
+  }
   if (req.cCp && !/^\d{5}$/.test(req.cCp)) {
     err.textContent = "Le code postal doit comporter 5 chiffres.";
     return;
@@ -14399,6 +14533,11 @@ async function addClient() {
   }
   const code = await newInvitation(data.id);
   await loadAll();
+  CLI_NOANIM = true;
+  const box = $("addBox");
+  if (box) box.classList.remove("open");
+  await new Promise((r) => setTimeout(r, 300));
+  CLI_ADD = false;
   showModal(`<div class="t" style="font-size:18px">Client créé</div>
     <p>Code d’invitation à donner à ${esc(req.cP)} :</p>
     <p style="font-size:28px;letter-spacing:.2em;text-align:center" class="t">${code}</p>
@@ -14577,6 +14716,7 @@ function devisOk(d) {
 }
 const PHOTO_BUCKET = "photos";
 const ICON_IMG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-8 8"></path></svg>';
+const ICON_BARCODE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5v14M7 5v14M11 5v14M14 5v14M18 5v14M21 5v14"></path></svg>';
 function isQuali(p) {
   return p.quali === true || String(p.path || "").indexOf("qualirepar/") === 0;
 }
