@@ -6718,7 +6718,7 @@ function loginView() {
     <div class="lg-form">
       ${pick}
       <form class="card" autocomplete="on" onsubmit="event.preventDefault();doLogin();return false">
-        ${login ? '<h1 class="lg-h1">Connexion</h1><p class="lg-sub">Accédez à vos achats et à vos réparations.</p>' : ""}
+        ${login ? '<h1 class="lg-h1">Connexion</h1><p class="lg-sub">Accédez à vos achats et vos réparations.</p>' : ""}
         ${perso}
         <label>Email${req}</label><input id="lE" type="email" autocomplete="username" oninput="emailSuggest(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();doLogin()}">
         <label>Mot de passe${req}</label>
