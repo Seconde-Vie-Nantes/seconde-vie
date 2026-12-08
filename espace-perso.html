@@ -6514,7 +6514,7 @@ function jours(n) {
 function pcs(id) {
   return S.pieces.filter((p) => p.dossier_id === id);
 }
-let S = { dossiers: [], pieces: [], clients: [], stock: [], inv: [], devices: [], catalogue: [], sav: [], feedback: [], avisClients: [], liensUtiles: [], frpEntries: [], ventes: [], stockApp: [], depenses: [], appBase: [], partnerStock: [] };
+let S = { dossiers: [], pieces: [], clients: [], stock: [], inv: [], devices: [], catalogue: [], sav: [], feedback: [], avisClients: [], liensUtiles: [], frpEntries: [], ventes: [], stockApp: [], depenses: [], appBase: [], partnerStock: [], partnerDepenses: [] };
 let ME = null, ROLE = null, VIEW = "dossiers", DOSSIER = null, CM = "login", RECOVERY = RECOVERY_LINK;
 function toast(msg) {
   const t = document.createElement("div");
@@ -6582,6 +6582,7 @@ async function loadAll() {
     appBase: SB.from("appareils_base").select("*"),
     ventes: SB.from("ventes").select("*"),
     partnerStock: SB.from("partner_stock").select("*"),
+    partnerDepenses: SB.from("partner_depenses").select("*"),
     prets: SB.from("prets").select("*"),
     sav: SB.from("sav").select("*").order("created_at", { ascending: false }),
     avoirs: SB.from("avoirs").select("*").order("date", { ascending: false }),
@@ -6629,6 +6630,10 @@ async function loadAll() {
     S.partnerStock = [];
     if (repOnly) toast("Stock partenaires : " + msgErr(out.partnerStock.error));
   } else S.partnerStock = out.partnerStock.data || [];
+  if (out.partnerDepenses.error) {
+    S.partnerDepenses = [];
+    if (repOnly) toast("Dépenses partenaires : " + msgErr(out.partnerDepenses.error));
+  } else S.partnerDepenses = out.partnerDepenses.data || [];
   S.prets = out.prets.error ? [] : out.prets.data || [];
   if (out.prets.error && repOnly) toast("Prêts : " + msgErr(out.prets.error));
   S.appBaseErr = !!out.appBase.error && repOnly;
@@ -11188,6 +11193,9 @@ function partenaireStockDe(pid) {
 function partenaireVentesDe(pid) {
   return (S.ventes || []).filter((v) => v.partner_id === pid);
 }
+function partenaireDepensesDe(pid) {
+  return (S.partnerDepenses || []).filter((d) => d.partner_id === pid);
+}
 function partenairesHtml() {
   const partenaires = (S.clients || []).filter((c) => c.is_partner);
   const candidats = (S.clients || []).filter((c) => !c.is_partner && !c.deleted_at);
@@ -11204,6 +11212,7 @@ function partenairesHtml() {
     const ventes = partenaireVentesDe(c.id);
     const totalVentes = ventes.reduce((t, v) => t + (+v.prix || 0), 0);
     const totalCommission = ventes.reduce((t, v) => t + (+v.commission_montant || 0), 0);
+    const depEnAttente = partenaireDepensesDe(c.id).filter((d) => d.statut === "en_attente");
     const ouvert = PART_OPEN === c.id;
     return `<div class="card">
       <div class="row" style="justify-content:space-between;align-items:center">
@@ -11214,6 +11223,7 @@ function partenairesHtml() {
         <div class="m">Stock assigné : <b>${qteTotal}</b></div>
         <div class="m">Ventes : <b>${ventes.length}</b> · ${eur(totalVentes)}</div>
         <div class="m">Commission versée : <b>${eur(totalCommission)}</b></div>
+        ${depEnAttente.length ? `<div class="m" style="color:var(--bad)">Dépenses à valider : <b>${depEnAttente.length}</b></div>` : ""}
       </div>
       ${ouvert ? partenaireDetailHtml(c) : ""}
     </div>`;
@@ -11223,6 +11233,7 @@ function partenairesHtml() {
 function partenaireDetailHtml(c) {
   const stock = partenaireStockDe(c.id);
   const ventes = partenaireVentesDe(c.id).slice().sort((a, b) => String(b.date_effectue || "").localeCompare(String(a.date_effectue || "")));
+  const depenses = partenaireDepensesDe(c.id).slice().sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
   const assignBox = PART_ASSIGN_OPEN === c.id ? `<div class="card" style="margin-top:8px">
       <label>Nom de l'article</label><input id="pAssignNom" placeholder="Ex. iPhone 13 noir 128 Go">
       <label>Quantité</label><input id="pAssignQte" inputmode="numeric" value="1">
@@ -11257,6 +11268,25 @@ function partenaireDetailHtml(c) {
     ${stock.length ? stock.map(ligneStock).join("") : '<p class="m">Aucun stock assigné.</p>'}
     <h2 style="margin-top:14px">Ventes de ce partenaire</h2>
     ${ventes.length ? ventes.map(ligneVente).join("") : '<p class="m">Aucune vente pour le moment.</p>'}
+    <h2 style="margin-top:14px">Dépenses déclarées</h2>
+    ${depenses.length ? depenses.map(ligneDepense).join("") : '<p class="m">Aucune dépense déclarée.</p>'}
+  </div>`;
+}
+function ligneDepense(d) {
+  const statutChip = {
+    en_attente: '<span class="chip" style="background:var(--warn);color:#fff">En attente</span>',
+    validee: '<span class="chip" style="background:var(--ok);color:#fff">Validée</span>',
+    refusee: '<span class="chip" style="background:var(--bad);color:#fff">Refusée</span>',
+  }[d.statut] || "";
+  return `<div style="padding:8px 0;border-top:1px solid var(--line)">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <div class="m">${fr(d.date)} · ${esc(d.description)} · ${eur(d.montant)}</div>
+      ${statutChip}
+    </div>
+    ${d.statut === "en_attente" && ROLE === "rep" ? `<div class="row" style="gap:8px;margin-top:4px">
+        <button class="chip" style="background:var(--ok);color:#fff" onclick="partnerValiderDepense('${d.id}')">Valider</button>
+        <button class="chip" style="background:var(--bad);color:#fff" onclick="partnerRefuserDepense('${d.id}')">Refuser</button>
+      </div>` : ""}
   </div>`;
 }
 function partnerToggle(id) {
@@ -11330,6 +11360,24 @@ async function partnerReprendre(partnerStockId) {
   }
   await reload();
 }
+async function partnerValiderDepense(id) {
+  const d = (S.partnerDepenses || []).find((x) => x.id === id);
+  if (!d) return;
+  const partenaire = (S.clients || []).find((c) => c.id === d.partner_id);
+  const { data: dep, error: e1 } = await SB.from("depenses").insert({ date: d.date, libelle: "Partenaire " + fullName(partenaire) + " · " + d.description, montant: d.montant, categorie: "Partenaire" }).select().single();
+  if (e1) {
+    toast(msgErr(e1));
+    return;
+  }
+  const { error: e2 } = await SB.from("partner_depenses").update({ statut: "validee", depense_id: dep.id, traite_at: new Date().toISOString() }).eq("id", id);
+  if (e2) toast(msgErr(e2));
+  await reload();
+}
+async function partnerRefuserDepense(id) {
+  const { error } = await SB.from("partner_depenses").update({ statut: "refusee", traite_at: new Date().toISOString() }).eq("id", id);
+  if (error) toast(msgErr(error));
+  await reload();
+}
 var PART_VENTE_OPEN = false;
 function partenaireEspaceHtml(me) {
   const stock = partenaireStockDe(me.id).filter((s) => s.qte > 0);
@@ -11356,7 +11404,44 @@ function partenaireEspaceHtml(me) {
     <button class="btn" style="margin-top:4px" onclick="PART_VENTE_OPEN=!PART_VENTE_OPEN;render()" ${stock.length ? "" : "disabled"}>${PART_VENTE_OPEN ? "Annuler" : "Déclarer une vente"}</button>
     ${formVente}
     <h3 style="margin-top:16px">Mes ventes</h3>
-    ${ventes.length ? ventes.map(ligneVente).join("") : '<p class="m">Aucune vente déclarée pour le moment.</p>'}`;
+    ${ventes.length ? ventes.map(ligneVente).join("") : '<p class="m">Aucune vente déclarée pour le moment.</p>'}
+    <h3 style="margin-top:16px">Mes dépenses</h3>
+    ${formDepense(me.id)}
+    ${depensesList(me)}`;
+}
+var PART_DEP_OPEN = false;
+function formDepense(partnerId) {
+  const champs = PART_DEP_OPEN ? `<div class="card" style="margin-top:8px">
+      <label>Description</label><input id="pDepDesc" placeholder="Ex. Essence, péage, carton d'emballage...">
+      <label>Montant (€)</label><input id="pDepMontant" inputmode="decimal" placeholder="0">
+      <label>Date</label><input id="pDepDate" type="date" value="${todayIso()}" max="${todayIso()}">
+      <button class="btn" onclick="partnerDeclarerDepense('${partnerId}')">Envoyer pour validation</button>
+      <div class="err" id="pDepErr"></div>
+    </div>` : "";
+  return `<button class="btn" style="margin-top:4px" onclick="PART_DEP_OPEN=!PART_DEP_OPEN;render()">${PART_DEP_OPEN ? "Annuler" : "Déclarer une dépense"}</button>${champs}`;
+}
+function depensesList(me) {
+  const deps = partenaireDepensesDe(me.id).slice().sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  if (!deps.length) return '<p class="m">Aucune dépense déclarée pour le moment.</p>';
+  return deps.map(ligneDepense).join("");
+}
+async function partnerDeclarerDepense(partnerId) {
+  const desc = ($("pDepDesc").value || "").trim();
+  const montant = +($("pDepMontant").value || 0);
+  const date = $("pDepDate").value || todayIso();
+  const err = $("pDepErr");
+  if (!desc || !montant) {
+    err.textContent = "Indique une description et un montant.";
+    return;
+  }
+  const { error } = await SB.from("partner_depenses").insert({ partner_id: partnerId, description: desc, montant, date, statut: "en_attente" });
+  if (error) {
+    err.textContent = msgErr(error);
+    return;
+  }
+  PART_DEP_OPEN = false;
+  await reload();
+  flash("Dépense envoyée pour validation ✓");
 }
 async function partnerDeclarerVente() {
   const stockId = $("pVenteStock") ? $("pVenteStock").value : "";
@@ -16845,7 +16930,7 @@ function demoSeed() {
   };
 }
 function makeDemoSB() {
-  const KEY = { pieces_dossier: "pieces", stock_appareils: "stockApp", invitations: "inv", appareils_base: "appBase", dispos_client: "disposClient", occupation_rep: "occupationRep", partner_stock: "partnerStock" };
+  const KEY = { pieces_dossier: "pieces", stock_appareils: "stockApp", invitations: "inv", appareils_base: "appBase", dispos_client: "disposClient", occupation_rep: "occupationRep", partner_stock: "partnerStock", partner_depenses: "partnerDepenses" };
   const clone = (x) => JSON.parse(JSON.stringify(x));
   let seq = 0;
   const store = (t) => {
