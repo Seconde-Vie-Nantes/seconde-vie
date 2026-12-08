@@ -6436,6 +6436,13 @@ var __spreadValues = (a, b) => {
 };
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
 const RECOVERY_LINK = /type=recovery/.test(location.hash);
+let AUTH_LINK_ERROR_MSG = null;
+if (!RECOVERY_LINK && /error=|error_code=/.test(location.hash)) {
+  const _ahp = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const _ac = _ahp.get("error_code") || "", _ad = _ahp.get("error_description") || "";
+  AUTH_LINK_ERROR_MSG = /expired|otp_expired/i.test(_ac + _ad) ? "Ce lien a expiré ou a déjà été utilisé (il ne sert qu’une seule fois). Demande un nouveau lien ci-dessous." : "Ce lien n’est plus valable. Demande un nouveau lien ci-dessous.";
+  history.replaceState(null, "", location.pathname + location.search);
+}
 const LOGO_SRC = "logo.png?v=2";
 let SB = supabase.createClient("https://bagucelglclcssoclyaw.supabase.co", "sb_publishable_AMjguQV7hN0iXFLhhUhIiw_kgsK9B3O");
 const MAIL = "seconde.vie.nantes.44@gmail.com";
@@ -6515,7 +6522,7 @@ function pcs(id) {
   return S.pieces.filter((p) => p.dossier_id === id);
 }
 let S = { dossiers: [], pieces: [], clients: [], stock: [], inv: [], devices: [], catalogue: [], sav: [], feedback: [], avisClients: [], liensUtiles: [], frpEntries: [], ventes: [], stockApp: [], depenses: [], appBase: [], partnerStock: [], partnerDepenses: [] };
-let ME = null, ROLE = null, VIEW = "dossiers", DOSSIER = null, CM = "login", RECOVERY = RECOVERY_LINK;
+let ME = null, ROLE = null, VIEW = "dossiers", DOSSIER = null, CM = AUTH_LINK_ERROR_MSG ? "forgot" : "login", RECOVERY = RECOVERY_LINK;
 function toast(msg) {
   const t = document.createElement("div");
   t.className = "toast";
@@ -6940,6 +6947,11 @@ async function loadAvisPublics() {
 async function boot() {
   const { data } = await SB.auth.getSession();
   ME = data.session ? data.session.user : null;
+  if (AUTH_LINK_ERROR_MSG) {
+    const m = AUTH_LINK_ERROR_MSG;
+    AUTH_LINK_ERROR_MSG = null;
+    if (!ME) setTimeout(() => toast(m), 300);
+  }
   if (!ME) {
     ROLE = null;
     loadAvisPublics().then(() => { if (!ME) render(); });
