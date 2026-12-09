@@ -12900,6 +12900,14 @@ function pretCouleurs() {
   const b = $("prA").value;
   $("prC").innerHTML = pretCouleurOpts(b, "");
 }
+function prASearchPick(input) {
+  const b = (S.appBase || []).find((x) => [x.type, x.marque, x.modele].filter(Boolean).join(" · ") === input.value);
+  if (!b) return;
+  const sel = $("prA");
+  if (!sel) return;
+  sel.value = b.id;
+  pretCouleurs();
+}
 function cliPretFormHtml(cid, p) {
   const base = p ? (S.appBase || []).find((b) => b.type === p.type && b.marque === p.marque && b.modele === p.modele) : null;
   const baseId = base ? base.id : "";
@@ -12909,7 +12917,10 @@ function cliPretFormHtml(cid, p) {
         <div class="t" style="margin:0;flex:1;text-align:center">${p ? "Modification du prêt" : "Appareil prêté"}</div>
         <div style="width:56px;flex:none"></div>
       </div>
-      <label>Appareil prêté *</label><select id="prA" onchange="pretCouleurs()">${pretBaseOpts(baseId)}</select>
+      <label>Appareil prêté *</label>
+      <div style="position:relative"><span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);pointer-events:none;color:#8a8f87;display:flex">${ICON_SEARCH}</span><input list="prADl" value="${esc(base ? [base.type, base.marque, base.modele].filter(Boolean).join(" · ") : "")}" placeholder="Rechercher un appareil (type, marque, modèle)…" autocomplete="off" oninput="prASearchPick(this)" style="margin-bottom:6px;padding-left:34px;width:100%;box-sizing:border-box"></div>
+      <datalist id="prADl">${appBaseCombos().map((c) => '<option value="' + esc(c) + '">').join("")}</datalist>
+      <select id="prA" onchange="pretCouleurs()">${pretBaseOpts(baseId)}</select>
       <label>Couleur</label><select id="prC">${pretCouleurOpts(baseId, p ? p.couleur : "")}</select>
       <label>Date de récupération *</label><div class="date-wrap"><input id="prD" type="date" value="${p && p.date_retour ? esc(p.date_retour) : ""}"><button type="button" class="date-x" title="Effacer" onclick="dateClear('prD')">×</button></div>
       <button class="btn" type="button" onclick="cliPretSave('${esc(cid)}', ${p ? "'" + esc(p.id) + "'" : "null"})">${p ? "Enregistrer les modifications" : "Enregistrer le prêt"}</button>
