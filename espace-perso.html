@@ -109,6 +109,23 @@ html.tm-on .tst-frame{border-left:0;border-right:0;border-radius:0;height:85vh;m
 .fb-btn svg{width:22px;height:22px}
 .fb-x{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:var(--ink);color:#fff;font-size:13px;line-height:22px;padding:0;cursor:pointer}
 .fb-edge{border:0;background:var(--brand);color:#fff;width:22px;height:44px;border-radius:0 10px 10px 0;font-size:20px;line-height:1;padding:0;cursor:pointer;box-shadow:2px 2px 8px rgba(0,0,0,.2)}
+.calc-panel{position:fixed;top:90px;right:16px;width:250px;max-width:calc(100% - 28px);background:var(--surf);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:26;display:none}
+.calc-head{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);cursor:move;user-select:none;touch-action:none;font-weight:600}
+.calc-body{padding:10px}
+.calc-screen{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:right;font-size:28px;font-weight:700;margin-bottom:10px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.calc-key{padding:13px 0;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;font-weight:700;cursor:pointer;margin:0}
+.calc-key:active{transform:scale(.95)}
+.calc-key.calc-op{background:var(--brand);color:#fff;border-color:var(--brand)}
+.calc-key.calc-eq{background:var(--ok);color:#fff;border-color:var(--ok)}
+.calc-key.calc-zero{grid-column:span 2}
+body.lg .calc-panel{position:fixed;isolation:isolate;cursor:grab;background:rgba(50,62,57,.5);border:1px solid rgba(255,255,255,.3);border-radius:16px;box-shadow:0 8px 32px rgba(0,0,0,.3),inset 0 1px 1px rgba(255,255,255,.2);color:#fff}
+body.lg .calc-panel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(135deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 50%)}
+body.lg .calc-panel.lg-fallback{background:rgba(50,62,57,.72)}
+body.lg .calc-head{position:relative;cursor:move;border-bottom:1px solid rgba(255,255,255,.25)}
+body.lg .calc-screen{background:rgba(0,0,0,.25);border-color:rgba(255,255,255,.25);color:#fff}
+body.lg .calc-key{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.3);color:#fff}
+@media (prefers-reduced-transparency: reduce){ body.lg .calc-panel{background:#17261f;border:1px solid #2a3b33;backdrop-filter:none!important;-webkit-backdrop-filter:none!important} body.lg .calc-panel::before{display:none} }
 .flash{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;z-index:40;font-weight:600;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:var(--ink);color:#fff;padding:10px 14px;border-radius:10px;z-index:30;max-width:90%;font-size:14px}
 /* ---------- Tableau de bord : cases carrées ---------- */
@@ -8058,7 +8075,138 @@ function navOutils() {
 }
 function outilsInlineHtml() {
   if (!OUTILS_OPEN) return "";
-  return '<button class="nav-outils-item' + (VIEW === "frp" ? " on" : "") + '" onclick="go(\'frp\')">FRP Bypass</button>' + '<button class="nav-outils-item' + (VIEW === "liens" ? " on" : "") + '" onclick="go(\'liens\')">Liens externes</button>' + '<button class="nav-outils-item' + (VIEW === "testeurManette" ? " on" : "") + '" onclick="go(\'testeurManette\')">Testeur de manette</button>' + '<button class="nav-outils-item' + (VIEW === "tva" ? " on" : "") + '" onclick="go(\'tva\')">Conversion de TVA</button>';
+  return '<button class="nav-outils-item' + (VIEW === "frp" ? " on" : "") + '" onclick="go(\'frp\')">FRP Bypass</button>' + '<button class="nav-outils-item' + (VIEW === "liens" ? " on" : "") + '" onclick="go(\'liens\')">Liens externes</button>' + '<button class="nav-outils-item' + (VIEW === "testeurManette" ? " on" : "") + '" onclick="go(\'testeurManette\')">Testeur de manette</button>' + '<button class="nav-outils-item' + (VIEW === "tva" ? " on" : "") + '" onclick="go(\'tva\')">Conversion de TVA</button>' + '<button class="nav-outils-item" onclick="toggleOutils();openCalc()">Calculatrice</button>';
+}
+/* Calculatrice : popup déplaçable (même mécanisme de drag que le panneau Suggestions) */
+var CALC_OPEN = false;
+var CALC = { display: "0", prev: null, op: null, resetNext: false };
+function calcRound(n) {
+  return Math.round((n + Number.EPSILON) * 1e10) / 1e10;
+}
+function calcRenderDisplay() {
+  const el = $("calcScreen");
+  if (el) el.textContent = CALC.display;
+}
+function calcDigit(d) {
+  if (CALC.display === "Erreur" || CALC.resetNext || CALC.display === "0") {
+    CALC.display = d;
+    CALC.resetNext = false;
+  } else {
+    if (CALC.display.replace(/[-.]/g, "").length >= 15) return;
+    CALC.display += d;
+  }
+  calcRenderDisplay();
+}
+function calcDot() {
+  if (CALC.display === "Erreur" || CALC.resetNext) {
+    CALC.display = "0";
+    CALC.resetNext = false;
+  }
+  if (CALC.display.indexOf(".") === -1) CALC.display += ".";
+  calcRenderDisplay();
+}
+function calcApply(a, b, op) {
+  if (op === "+") return a + b;
+  if (op === "-") return a - b;
+  if (op === "×") return a * b;
+  if (op === "÷") return b === 0 ? NaN : a / b;
+  return b;
+}
+function calcOp(op) {
+  const cur = parseFloat(CALC.display);
+  if (isNaN(cur)) return;
+  if (CALC.prev !== null && CALC.op && !CALC.resetNext) {
+    const r = calcApply(CALC.prev, cur, CALC.op);
+    CALC.display = isNaN(r) ? "Erreur" : String(calcRound(r));
+    CALC.prev = isNaN(r) ? null : r;
+  } else {
+    CALC.prev = cur;
+  }
+  CALC.op = op;
+  CALC.resetNext = true;
+  calcRenderDisplay();
+}
+function calcEquals() {
+  if (CALC.op === null || CALC.prev === null) return;
+  const cur = parseFloat(CALC.display);
+  const r = calcApply(CALC.prev, cur, CALC.op);
+  CALC.display = isNaN(r) ? "Erreur" : String(calcRound(r));
+  CALC.prev = null;
+  CALC.op = null;
+  CALC.resetNext = true;
+  calcRenderDisplay();
+}
+function calcClear() {
+  CALC = { display: "0", prev: null, op: null, resetNext: false };
+  calcRenderDisplay();
+}
+function calcBackspace() {
+  if (CALC.resetNext || CALC.display === "Erreur") return;
+  CALC.display = CALC.display.length > 1 ? CALC.display.slice(0, -1) : "0";
+  if (CALC.display === "-") CALC.display = "0";
+  calcRenderDisplay();
+}
+function calcSign() {
+  if (CALC.display === "0" || CALC.display === "Erreur") return;
+  CALC.display = CALC.display.charAt(0) === "-" ? CALC.display.slice(1) : "-" + CALC.display;
+  calcRenderDisplay();
+}
+function calcPercent() {
+  const cur = parseFloat(CALC.display);
+  if (isNaN(cur)) return;
+  CALC.display = String(calcRound(cur / 100));
+  CALC.resetNext = true;
+  calcRenderDisplay();
+}
+function calcBodyHtml() {
+  return `<div class="calc-head" id="calcHead"><span>Calculatrice</span><button class="fb-close" onclick="closeCalc()" title="Fermer" aria-label="Fermer">×</button></div>
+    <div class="calc-body">
+      <div class="calc-screen" id="calcScreen">${esc(CALC.display)}</div>
+      <div class="calc-grid">
+        <button type="button" class="calc-key" onclick="calcClear()">C</button>
+        <button type="button" class="calc-key" onclick="calcSign()">±</button>
+        <button type="button" class="calc-key" onclick="calcPercent()">%</button>
+        <button type="button" class="calc-key calc-op" onclick="calcOp('÷')">÷</button>
+        <button type="button" class="calc-key" onclick="calcDigit('7')">7</button>
+        <button type="button" class="calc-key" onclick="calcDigit('8')">8</button>
+        <button type="button" class="calc-key" onclick="calcDigit('9')">9</button>
+        <button type="button" class="calc-key calc-op" onclick="calcOp('×')">×</button>
+        <button type="button" class="calc-key" onclick="calcDigit('4')">4</button>
+        <button type="button" class="calc-key" onclick="calcDigit('5')">5</button>
+        <button type="button" class="calc-key" onclick="calcDigit('6')">6</button>
+        <button type="button" class="calc-key calc-op" onclick="calcOp('-')">−</button>
+        <button type="button" class="calc-key" onclick="calcDigit('1')">1</button>
+        <button type="button" class="calc-key" onclick="calcDigit('2')">2</button>
+        <button type="button" class="calc-key" onclick="calcDigit('3')">3</button>
+        <button type="button" class="calc-key calc-op" onclick="calcOp('+')">+</button>
+        <button type="button" class="calc-key calc-zero" onclick="calcDigit('0')">0</button>
+        <button type="button" class="calc-key" onclick="calcDot()">,</button>
+        <button type="button" class="calc-key calc-eq" onclick="calcEquals()">=</button>
+      </div>
+    </div>`;
+}
+function openCalc() {
+  let p = $("calcPanel");
+  if (!p) {
+    p = document.createElement("div");
+    p.id = "calcPanel";
+    p.className = "calc-panel";
+    document.body.appendChild(p);
+    if (typeof liquidGlass === "function") {
+      liquidGlass(p, { scale: -65, chroma: 4, border: 0.1, mapBlur: 14, blur: 3, saturate: 1.2, fallbackBlur: 2 });
+    }
+  }
+  p.innerHTML = calcBodyHtml();
+  p.style.display = "block";
+  CALC_OPEN = true;
+  const head = $("calcHead");
+  head.onmousedown = (e) => dragStart(e, p);
+  head.ontouchstart = (e) => dragStart(e, p);
+}
+function closeCalc() {
+  CALC_OPEN = false;
+  const p = $("calcPanel");
+  if (p) p.style.display = "none";
 }
 /* Liens externes : liens externes enregistrés dans ce navigateur (localStorage) */
 function liensLireLocal() {
