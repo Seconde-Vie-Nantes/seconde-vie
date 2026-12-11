@@ -149,6 +149,7 @@ function loadArticle(){
   if(!a){
     document.title='Article introuvable — Seconde Vie';
     root.innerHTML='<div class="empty"><div class="big">🌿</div><p>Cet article n\'existe pas ou n\'est plus disponible.</p></div>';
+    if(window.hideSkeleton)hideSkeleton();
     return;
   }
   document.title=a.title+' — Seconde Vie';
@@ -392,6 +393,7 @@ function loadArticle(){
 
   showVersion(0);
   applyAdmin();
+  if(window.hideSkeleton)hideSkeleton();
 }
 startArticle();
 applyAdmin();
