@@ -627,6 +627,16 @@ body:not(.rep-nav).lg .app{margin-left:auto !important;margin-right:auto !import
 .rep-tab:not(.head):hover{background:#f3f6f4}
 .rep-tab > div[data-l]::before{content:attr(data-l);display:none}
 @media (max-width:899px){ .rep-tab{grid-template-columns:1fr 1fr;gap:8px 12px} .rep-tab.head{display:none} .rep-tab > div[data-l]::before{display:block;font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em} }
+/* Onglet "Réparations" : tableau complet, toutes réparations all-time (y compris remises) */
+.reptab-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
+.reptab{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+.reptab th,.reptab td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left}
+.reptab thead th{position:sticky;top:0;background:#f6f8f7;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);z-index:1}
+.reptab tbody tr{cursor:pointer}
+.reptab tbody tr:hover{background:#f3f6f4}
+.reptab tbody tr:last-child td{border-bottom:0}
+.reptab td.num{font-variant-numeric:tabular-nums;font-weight:700;color:var(--mut)}
+.reptab td.notes{white-space:normal;max-width:260px;color:var(--mut)}
 /* Agenda — repris du style visuel de Google Agenda (grille, couleurs, typo) */
 .ag-barre{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:14px 0}
 .ag-nav{display:flex;gap:2px;align-items:center}
@@ -6472,7 +6482,7 @@ function pstOpts(p) {
 }
 const PUCES = [["Puce Switch V1", "Switch V1"], ["Puce Switch V2", "Switch V2"], ["Puce Switch Lite", "Switch Lite"], ["Puce Switch OLED", "Switch OLED"]];
 const GMAPS_KEY = "";
-const REP_NAV = [["accueil", "Accueil"], ["dashboard", "Tableau de bord"], ["clients", "Clients"], ["partenaires", "Partenaires"], ["depenses", "Dépenses"], ["dossiers", "Réparations et ventes"], ["appareils", "Appareils"], ["stock", "Stock"], ["catalogue", "Nos prestations"], ["ventes", "Ventes"], ["compta", "Comptabilité"], ["agenda", "Agenda"], ["qualirepar", "Qualirépar"], ["testmail", "Test mail"], ["new", "Nouvelle prestation"], ["newvente", "Nouvelle vente"], ["avisClients", "Avis clients"]];
+const REP_NAV = [["accueil", "Accueil"], ["dashboard", "Tableau de bord"], ["clients", "Clients"], ["partenaires", "Partenaires"], ["depenses", "Dépenses"], ["dossiers", "Réparations et ventes"], ["reparationsTable", "Réparations"], ["appareils", "Appareils"], ["stock", "Stock"], ["catalogue", "Nos prestations"], ["ventes", "Ventes"], ["compta", "Comptabilité"], ["agenda", "Agenda"], ["qualirepar", "Qualirépar"], ["testmail", "Test mail"], ["new", "Nouvelle prestation"], ["newvente", "Nouvelle vente"], ["avisClients", "Avis clients"]];
 const REP_NAV_AVIS = ["avis", "Suggestions & Bugs"];
 const REP_NAV_DBADMIN = ["dbadmin", "Bases de données"];
 const REP_NAV_ALL = REP_NAV.concat([REP_NAV_AVIS, REP_NAV_DBADMIN]);
@@ -6525,6 +6535,7 @@ const telLink = (t) => {
 };
 const fullName = (c) => [c && c.prenom, c && c.nom].filter(Boolean).join(" ") || "Sans nom";
 const nz = (s) => String(s != null ? s : "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const repNum = (d) => d && d.numero != null ? String(d.numero).padStart(5, "0") : "\u2014";
 const fr = (d) => d ? (/* @__PURE__ */ new Date(d + "T00:00")).toLocaleDateString("fr-FR") : "–";
 function left(d) {
   if (!d) return null;
@@ -8010,6 +8021,40 @@ function repsEspaceHtml() {
 function repsPage() {
   return `<div style="margin:4px 0 10px"><button class="btn small ghost" onclick="go('dashboard')">← Tableau de bord</button></div><h1>` + (REP_STATE.arch ? "Archives des réparations" : "Réparations en cours") + ' <span class="m" style="font-size:16px">· ' + repList().length + "</span></h1>" + repsEspaceHtml();
 }
+/* Onglet "Réparations" : tableau complet de TOUTES les réparations, tous statuts confondus
+   (y compris Remis), avec le maximum d'infos sur une ligne et le numéro de dossier. */
+var REPTAB_Q = "";
+function reptabSearch(v) {
+  REPTAB_Q = v;
+  render();
+}
+function reparationsTableView() {
+  const q = nz(REPTAB_Q.trim());
+  let list = S.dossiers.slice().sort((a, b) => (b.numero || 0) - (a.numero || 0));
+  if (q) {
+    list = list.filter((d) => {
+      const cli = d.clients ? fullName(d.clients) : "";
+      const hay = [repNum(d), d.appareil, d.panne, d.type, d.statut, cli, d.notes].filter(Boolean).map(nz).join(" · ");
+      return hay.includes(q);
+    });
+  }
+  const telOf = (d) => {
+    const c = S.clients && S.clients.find((x) => x.id === d.client_id);
+    return c && c.tel || "";
+  };
+  const head = "<tr><th>N°</th><th>Créé le</th><th>Statut</th><th>Type</th><th>Appareil</th><th>Panne</th><th>Client</th><th>Téléphone</th><th>Prix</th><th>Payé</th><th>Reste</th><th>Échéance / Remis</th><th>Notes</th></tr>";
+  const dateCol = (d) => {
+    if (d.statut === "Remis") return d.echeance ? "Remis le " + fr(d.echeance) : "Remis";
+    return d.echeance ? fr(d.echeance) : "—";
+  };
+  const rows = list.map((d) => {
+    const p = payInfo(d);
+    return "<tr onclick=\"openD('" + d.id + "')\">" + "<td class=\"num\">" + repNum(d) + "</td>" + "<td>" + (d.created_at ? fr(String(d.created_at).slice(0, 10)) : "—") + "</td>" + "<td>" + esc(lblS(d.statut)) + "</td>" + "<td>" + esc(typeRep(d)) + "</td>" + "<td>" + esc(d.appareil || "—") + "</td>" + "<td>" + esc(d.panne || "—") + "</td>" + "<td>" + esc(d.clients ? fullName(d.clients) : "—") + "</td>" + "<td>" + esc(telOf(d) || "—") + "</td>" + "<td>" + (p.prix == null ? "—" : eur(p.prix)) + "</td>" + "<td>" + eur(p.tot) + "</td>" + "<td>" + (p.reste > 0 ? '<span style="color:var(--warn);font-weight:600">' + eur(p.reste) + "</span>" : p.trop > 0 ? '<span style="color:var(--bad)">+ ' + eur(p.trop) + " trop perçu</span>" : "—") + "</td>" + "<td>" + esc(dateCol(d)) + "</td>" + '<td class="notes">' + esc(d.notes || "") + "</td>" + "</tr>";
+  }).join("");
+  const table = !list.length ? '<p class="m">Aucune réparation pour cette recherche.</p>' : '<div class="reptab-wrap"><table class="reptab"><thead>' + head + "</thead><tbody>" + rows + "</tbody></table></div>";
+  const search = '<div class="card" style="padding:12px;margin-bottom:12px"><label>Rechercher (n°, client, appareil, panne, notes…)</label><input value="' + esc(REPTAB_Q) + '" oninput="reptabSearch(this.value)" placeholder="Rechercher…"></div>';
+  return '<h1>Réparations <span class="m" style="font-size:16px">· ' + list.length + " / " + S.dossiers.length + " au total</span></h1>" + search + table;
+}
 function dashPageView() {
   if (DASH_PAGE === "act") return repsPage();
   if (DASH_PAGE === "vente") return ventesPageDash();
@@ -9374,6 +9419,7 @@ const REP = {
     const body = DOSS_TAB === "agenda" ? agendaBody() : DOSS_TAB === "ventes" ? ventesHtml() : savSec + "<h2>Recherche et archives</h2>" + repsEspaceHtml();
     return `<h1>Réparations et ventes</h1>` + piecesHtml + achatHtml + appResHtml() + tabs + body;
   },
+  reparationsTable: () => reparationsTableView(),
   newvente() {
     return `<h1>Nouvelle vente</h1>` + ventesFormHtml(null);
   },
@@ -15782,6 +15828,7 @@ function detailView() {
   const c = d.clients ? fullName(d.clients) : "";
   return `<button class="btn ghost small" onclick="closeD()">← Retour</button>
   <h2>${esc(d.appareil)}</h2>
+  ${ROLE === "rep" ? '<div class="m" style="margin-top:-8px;margin-bottom:8px">Réparation n° ' + repNum(d) + "</div>" : ""}
   ${ROLE === "rep" ? modifHtml(d) : ""}
   <div class="card">
     <div class="t">${esc(c)}</div>
