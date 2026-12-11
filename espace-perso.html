@@ -7355,7 +7355,7 @@ function scrollStats() {
 }
 function dashData() {
   const today = todayIso(), cur = today.slice(0, 7);
-  const act = S.dossiers.filter((d) => d.statut !== "Remis");
+  const act = S.dossiers.filter((d) => d.statut !== "Remis" && d.statut !== "Terminé");
   const ouv = (S.ventes || []).filter((v) => !v.archivee);
   const achatL = achatLignes();
   const appResL = (S.stockApp || []).filter((x) => (+x.res || 0) > 0);
@@ -7957,7 +7957,8 @@ function repCmp(a, b) {
 }
 function repList() {
   const st = REP_STATE;
-  let list = S.dossiers.filter((d) => st.arch ? d.statut === "Remis" : d.statut !== "Remis");
+  /* "Réparations en cours" ne compte pas les réparations Terminées (déjà prêtes à récupérer) sauf si on filtre dessus exprès */
+  let list = S.dossiers.filter((d) => st.arch ? d.statut === "Remis" : d.statut !== "Remis" && (st.statut === "Terminé" || d.statut !== "Terminé"));
   if (st.statut) list = list.filter((d) => d.statut === st.statut);
   if (st.paie === "reste") list = list.filter((d) => !repSolde(d));
   if (st.paie === "regle") list = list.filter((d) => repSolde(d));
