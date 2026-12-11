@@ -303,16 +303,26 @@
 
   /* Ancre la recherche du hero à la barre du haut quand elle descendrait sous elle :
      elle passe en position fixed (un position:fixed n'est PAS coupé par le
-     overflow:hidden du hero, vérifié) sans jamais sortir du DOM. Deux pièges à éviter,
-     tous deux responsables d'un clignotement en boucle juste au seuil de bascule :
-     1) passer en position:fixed sort la barre du flux normal, ce qui raccourcit le
-        hero et fait remonter tout le reste de la page — on compense donc en réservant
-        sa hauteur sur un espaceur dédié ;
+     overflow:hidden du hero, vérifié) et sort dans <body>. La sortie vers <body> est
+     nécessaire, pas juste pour l'overflow:hidden : son parent .rep-hero-content a son
+     propre z-index (il crée un contexte d'empilement), donc tant qu'elle reste dedans,
+     même en position:fixed avec un z-index élevé, elle reste coincée au niveau
+     d'empilement de ce parent — sous la barre du haut (z-index supérieur) au lieu
+     d'être par-dessus. La sortir dans <body> règle ça (elle rejoint le contexte
+     d'empilement racine, où son z-index élevé est enfin comparé à celui de la barre
+     du haut). Trois pièges à éviter, tous responsables d'un clignotement en boucle
+     juste au seuil de bascule :
+     1) passer en position:fixed (et sortir du DOM) sort la barre du flux normal, ce
+        qui raccourcit le hero et fait remonter tout le reste de la page — on compense
+        donc en réservant sa hauteur sur un espaceur dédié, à sa place d'origine ;
      2) si cet espaceur est la sentinelle observée elle-même, lui donner une hauteur au
         moment même où elle (dés)intersecte rouvre aussitôt l'intersection et boucle :
         la sentinelle de l'IntersectionObserver doit donc rester un point fixe, à part,
         jamais modifié, pendant que l'espaceur (un élément différent, placé après elle)
-        absorbe la hauteur réservée sans jamais être observé. */
+        absorbe la hauteur réservée sans jamais être observé ;
+     3) on réserve la hauteur AVANT de sortir la barre du DOM, et on la relâche APRÈS
+        l'avoir remise à sa place, pour qu'il n'y ait jamais un instant où la hauteur
+        change sans que la barre soit déjà (ou encore) là pour la justifier. */
   (function(){
     var wrap = document.getElementById('repSearchWrap');
     var anchor = document.getElementById('repSearchAnchor');
@@ -322,9 +332,11 @@
       if(on === wrap.classList.contains('is-docked')) return;
       if(on){
         spacer.style.height = wrap.getBoundingClientRect().height + 'px';
+        document.body.appendChild(wrap);
         wrap.classList.add('is-docked');
       }else{
         wrap.classList.remove('is-docked');
+        anchor.parentNode.insertBefore(wrap, spacer.nextSibling);
         spacer.style.height = '0';
       }
     }
