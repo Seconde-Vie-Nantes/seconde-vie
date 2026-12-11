@@ -7333,14 +7333,16 @@ function achatLignes() {
 function caDetail(key) {
   const rep = (S.dossiers || []).filter((d) => d.statut === "Remis" && String(d.echeance || "").slice(0, 7) === key).reduce((t, d) => t + (+d.prix || 0), 0);
   const ven = (S.ventes || []).filter((v) => v.archivee && moisOf(v) === key).reduce((t, v) => t + (+v.prix || 0), 0);
-  const dep = (S.depenses || []).filter((x) => String(x.date || "").slice(0, 7) === key).reduce((t, x) => t + (+x.montant || 0), 0);
+  const dep = (S.depenses || []).filter((x) => !x.rembourse && String(x.date || "").slice(0, 7) === key).reduce((t, x) => t + (+x.montant || 0), 0);
   return { rep, ven, dep, net: rep + ven - dep };
 }
-/* Gains = prix total des réparations terminées + ventes. Les dépenses sont soustraites ensuite. */
+/* Gains = prix total des réparations terminées + ventes. Les dépenses sont soustraites ensuite.
+   Une dépense remboursée (rembourse=true) n'est plus comptée : la somme n'a finalement pas été
+   dépensée, seule une trace de la commande est conservée (visible dans l'historique). */
 function caBilan() {
   const rep = (S.dossiers || []).filter((d) => d.statut === "Remis").reduce((t, d) => t + (+d.prix || 0), 0);
   const ven = (S.ventes || []).filter((v) => v.archivee).reduce((t, v) => t + (+v.prix || 0), 0);
-  const dep = (S.depenses || []).reduce((t, x) => t + (+x.montant || 0), 0);
+  const dep = (S.depenses || []).filter((x) => !x.rembourse).reduce((t, x) => t + (+x.montant || 0), 0);
   return { gains: rep + ven, dep, net: rep + ven - dep };
 }
 /* Pièce réelle : somme des prix TTC saisis sur les pièces de la réparation (déjà dans les dépenses) */
@@ -7396,7 +7398,7 @@ function dashData() {
     mois: (S.ventes || []).filter((v) => v.archivee && moisOf(v) === cur),
     archTous: (S.ventes || []).filter((v) => v.archivee).sort((x, y) => String(y.date_effectue || "").localeCompare(String(x.date_effectue || ""))),
     stockBasL: (S.stock || []).filter((s) => (+s.qte || 0) <= 1),
-    depMois: (S.depenses || []).filter((x) => String(x.date || "").slice(0, 7) === cur),
+    depMois: (S.depenses || []).filter((x) => !x.rembourse && String(x.date || "").slice(0, 7) === cur),
     achatQ: achatL.reduce((t, x) => t + (+x.l.quantite || 1), 0),
     appResQ: appResL.reduce((t, x) => t + (+x.res || 0), 0),
     pieceResQ: pieceResL.reduce((t, p) => t + (+p.qte || 0), 0)
@@ -7798,12 +7800,12 @@ function depensesPage() {
     montant_asc: (a, b) => (+a.montant || 0) - (+b.montant || 0)
   };
   const list = all.filter((x) => (!DEP_F.cat || x.categorie === DEP_F.cat) && (!DEP_F.from || String(x.date) >= DEP_F.from) && (!DEP_F.to || String(x.date) <= DEP_F.to)).sort(depTris[DEP_SORT] || depTris.recent);
-  const sumT = (arr) => arr.reduce((t, x) => t + (+x.montant || 0), 0);
+  const sumT = (arr) => arr.filter((x) => !x.rembourse).reduce((t, x) => t + (+x.montant || 0), 0);
   const moisList = all.filter((x) => String(x.date).slice(0, 7) === cur);
   const bloc = (label, ttc) => '<div class="card"><div class="m">' + label + '</div><div class="t" style="font-size:22px">' + eur(ttc) + ' TTC</div><div class="m">' + eur(htOf(ttc)) + " HT</div></div>";
   const rowEdit = (x) => '<div class="card"><label>Date</label><div class="date-wrap"><input id="edDate" type="date" value="' + esc(x.date || todayIso()) + `"><button type="button" class="date-x" title="Effacer" onclick="dateClear('edDate')">×</button></div><div class="two"><div><label>Montant HT (€)</label><input id="edHT" inputmode="decimal" placeholder="0" value="` + htOf(x.montant) + `" oninput="depCalc('ht','ed')"></div><div><label>Montant TTC (€) · TVA 20 %</label><input id="edTTC" inputmode="decimal" placeholder="0" value="` + (+x.montant || 0) + `" oninput="depCalc('ttc','ed')"></div></div><label>Libellé</label><input id="edLib" value="` + esc(x.libelle) + `"><label>Catégorie</label><select id="edCat">` + cats.map((c) => "<option" + (c === x.categorie ? " selected" : "") + ">" + c + "</option>").join("") + '</select><div id="edErr" class="err"></div><div style="display:flex;gap:8px"><button class="btn" onclick="updateDepense(\'' + x.id + "')\">Enregistrer</button><button class=\"btn ghost\" onclick=\"DEP_EDIT=null;render()\">Annuler</button></div></div>";
   const factureBtn = (x) => x.facture_path ? '<button class="btn ghost sq" title="Voir la facture" aria-label="Voir la facture" onclick="openFacture(\'' + esc(facturePublicUrl(x.facture_path)) + '\')">' + ICON_DOC + "</button>" : "";
-  const rowView = (x) => '<div class="card"><div class="row" style="align-items:center"><div><div class="t">' + esc(x.libelle) + '</div><div class="m">' + fr(x.date) + (x.categorie ? " · " + esc(x.categorie) : "") + '</div></div><div style="text-align:right"><div class="t">' + eur(x.montant) + ' TTC</div><div class="m">' + eur(htOf(x.montant)) + ` HT</div></div><div style="display:flex;align-items:center;gap:10px;margin-left:auto">` + factureBtn(x) + `<button class="btn ghost sq" title="Modifier" aria-label="Modifier" onclick="depEditToggle('` + x.id + `')">` + ICON_EDIT + `</button><button class="btn ghost sq" title="Supprimer" aria-label="Supprimer" style="color:var(--bad);border-color:var(--bad)" onclick="deleteDepense('` + x.id + `')">` + ICON_TRASH + `</button></div></div></div>`;
+  const rowView = (x) => '<div class="card"><div class="row" style="align-items:center"><div><div class="t">' + esc(x.libelle) + '</div><div class="m">' + fr(x.date) + (x.categorie ? " · " + esc(x.categorie) : "") + (x.rembourse ? ' · <span class="chip ok">Remboursée</span>' : "") + '</div></div><div style="text-align:right"><div class="t"' + (x.rembourse ? ' style="text-decoration:line-through;opacity:.55"' : "") + '>' + eur(x.montant) + ' TTC</div><div class="m">' + eur(htOf(x.montant)) + ` HT</div></div><div style="display:flex;align-items:center;gap:10px;margin-left:auto">` + (x.rembourse ? `<button class="btn ghost small" title="Annuler le remboursement" onclick="annulerRembourseDepense('` + x.id + `')">Annuler le remboursement</button>` : `<button class="btn ghost small" title="Marquer comme remboursée : la somme ne sera plus comptée comme une dépense" onclick="rembourserDepense('` + x.id + `')">Rembourser</button>`) + factureBtn(x) + `<button class="btn ghost sq" title="Modifier" aria-label="Modifier" onclick="depEditToggle('` + x.id + `')">` + ICON_EDIT + `</button><button class="btn ghost sq" title="Supprimer" aria-label="Supprimer" style="color:var(--bad);border-color:var(--bad)" onclick="deleteDepense('` + x.id + `')">` + ICON_TRASH + `</button></div></div></div>`;
   const rows = list.length ? list.map((x) => DEP_EDIT === x.id ? rowEdit(x) : rowView(x)).join("") : '<p class="m">Aucune dépense enregistrée.</p>';
   const retour = VIEW === "dashpage" ? '<div style="margin:4px 0 10px"><button class="btn small ghost" onclick="go(\'dashboard\')">← Tableau de bord</button></div>' : "";
   const pdfBtn = '<label class="btn ghost small" title="Importer une facture (.pdf)" style="cursor:pointer;position:relative;display:inline-flex;margin-top:10px">' + (DEP_PDF_BUSY ? "Lecture…" : "Importer une facture (.pdf)") + (DEP_PDF_BUSY ? "" : '<input type="file" accept="application/pdf" onchange="depImportPdf(this)" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">') + "</label>";
@@ -7852,6 +7854,28 @@ async function deleteDepense(id) {
   }
   await reload();
 }
+/* Marque une dépense comme remboursée : la commande n'a finalement rien coûté, mais on garde
+   la ligne (libellé, date, facture…) comme trace de ce qui a été commandé. Elle sort donc des
+   totaux/sommes de dépenses (dashboard, bilan, comptabilité) sans disparaître de l'historique. */
+async function rembourserDepense(id) {
+  if (!confirm("Marquer cette dépense comme remboursée ? Elle ne sera plus comptée comme une dépense, mais restera visible dans l'historique.")) return;
+  const { error } = await SB.from("depenses").update({ rembourse: true }).eq("id", id);
+  if (error) {
+    toast(msgErr(error));
+    return;
+  }
+  flash("Dépense marquée comme remboursée");
+  await reload();
+}
+async function annulerRembourseDepense(id) {
+  const { error } = await SB.from("depenses").update({ rembourse: false }).eq("id", id);
+  if (error) {
+    toast(msgErr(error));
+    return;
+  }
+  flash("Remboursement annulé");
+  await reload();
+}
 /* Comptabilité : vue unifiée réparations + ventes + dépenses, avec filtres et calcul URSSAF adaptable */
 var COMPTA_F = { type: "", from: "", to: "" };
 var COMPTA_SORT = "recent";
@@ -7890,7 +7914,7 @@ function comptaPage() {
   const cur = todayIso().slice(0, 7);
   const reps = (S.dossiers || []).filter((d) => d.statut === "Remis" && d.echeance).map((d) => ({ id: d.id, type: "reparation", date: d.echeance, label: d.appareil || "Réparation", client: d.clients ? fullName(d.clients) : "", montant: +d.prix || 0, cat: "" }));
   const ventes = (S.ventes || []).filter((v) => v.archivee).map((v) => ({ id: v.id, type: "vente", date: v.date_effectue || v.date_rdv, label: venteTitre(v), client: v.client_affiche || venteClient(v), montant: +v.prix || 0, cat: "" }));
-  const deps = (S.depenses || []).map((x) => ({ id: x.id, type: "depense", date: x.date, label: x.libelle, client: "", montant: -(+x.montant || 0), cat: x.categorie || "" }));
+  const deps = (S.depenses || []).filter((x) => !x.rembourse).map((x) => ({ id: x.id, type: "depense", date: x.date, label: x.libelle, client: "", montant: -(+x.montant || 0), cat: x.categorie || "" }));
   const all = [...reps, ...ventes, ...deps];
   const list = all.filter((x) => (!COMPTA_F.type || COMPTA_F.type === x.type) && (!COMPTA_F.from || String(x.date) >= COMPTA_F.from) && (!COMPTA_F.to || String(x.date) <= COMPTA_F.to));
   const tris = {
