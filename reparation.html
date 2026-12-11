@@ -22,6 +22,14 @@
   .rep-hero h1{color:#fff;font-family:'Fraunces',serif;font-size:2.1rem;margin:0 0 .3rem;text-shadow:0 2px 16px rgba(0,0,0,.4)}
   .rep-hero p{color:rgba(255,255,255,.88);margin:0 0 1.4rem;font-size:1.02rem;text-shadow:0 1px 8px rgba(0,0,0,.4)}
   .rep-search-wrap{position:relative}
+  /* Quand on descend la page, la recherche ne doit pas disparaître sous la barre du
+     haut (sticky, z-index:100) : au lieu de ça, elle se détache du hero (passe en
+     position fixed, sortie du conteneur du hero) et se « range » par-dessus la barre,
+     bien visible, avec un z-index supérieur. */
+  .rep-search-wrap.is-docked{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 2.4rem));z-index:110;animation:repSearchDockIn .2s ease}
+  .rep-search-wrap.is-docked .rep-search{padding:.65rem 1.1rem .65rem 2.8rem;font-size:.92rem;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+  .rep-search-wrap.is-docked .rep-search-icon{left:1rem}
+  @keyframes repSearchDockIn{from{opacity:0;transform:translateX(-50%) translateY(-10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
   .rep-search{width:100%;background:#fff;border:none;border-radius:999px;padding:1rem 1.4rem 1rem 3.1rem;font-size:1.05rem;font-family:inherit;box-shadow:0 12px 32px rgba(0,0,0,.28);outline:none}
   .rep-search::placeholder{color:#9a9a9a}
   .rep-search-icon{position:absolute;top:50%;left:1.2rem;transform:translateY(-50%);color:#9a9a9a;pointer-events:none}
@@ -154,7 +162,8 @@
   <div class="rep-hero-content">
     <h1>On répare vos appareils</h1>
     <p>Smartphones, consoles et manettes — trouvez votre modèle, une pièce ou une panne.</p>
-    <div class="rep-search-wrap">
+    <span id="repSearchAnchor" aria-hidden="true"></span>
+    <div class="rep-search-wrap" id="repSearchWrap">
       <svg class="rep-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
       <input type="text" class="rep-search" id="repSearch" placeholder="Modèle, pièce ou type de réparation…" oninput="repSearchInput(this.value)" autocomplete="off">
       <div class="rep-results" id="repResults"></div>
@@ -290,6 +299,31 @@
     if(hero && hero.value!==v) hero.value=v;
     renderResults(v);
   };
+
+  /* Ancre la recherche du hero à la barre du haut quand elle descendrait sous elle :
+     on la sort de son conteneur (le hero a overflow:hidden, un élément position:fixed
+     dedans resterait quand même coupé) pour la mettre directement dans <body>, bien
+     visible par-dessus la barre du haut tant qu'on reste plus bas dans la page ; on la
+     replace à sa position d'origine (juste après l'ancre) dès qu'on remonte. */
+  (function(){
+    var wrap = document.getElementById('repSearchWrap');
+    var anchor = document.getElementById('repSearchAnchor');
+    if(!wrap || !anchor || typeof IntersectionObserver === 'undefined') return;
+    function setDocked(on){
+      if(on === wrap.classList.contains('is-docked')) return;
+      if(on){
+        document.body.appendChild(wrap);
+        wrap.classList.add('is-docked');
+      }else{
+        anchor.parentNode.insertBefore(wrap, anchor.nextSibling);
+        wrap.classList.remove('is-docked');
+      }
+    }
+    var io = new IntersectionObserver(function(entries){
+      setDocked(!entries[0].isIntersecting);
+    }, { root: null, rootMargin: '-80px 0px 0px 0px', threshold: 0 });
+    io.observe(anchor);
+  })();
 
   document.addEventListener('click', function(e){
     var inHero = e.target.closest('.rep-search-wrap');
