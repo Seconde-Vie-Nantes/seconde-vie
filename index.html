@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=86">
+<link rel="stylesheet" href="assets/style.css?v=87">
 <script src="assets/liquid-glass.js?v=80" defer></script>
 </head>
 <body>
@@ -83,6 +83,9 @@
       <button class="icon-btn admin-only" onclick="openManage()" aria-label="Gérer les articles" title="Gérer les articles">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
       </button>
+      <button class="icon-btn admin-only" onclick="openSectionsPanel()" aria-label="Disposition de la boutique" title="Disposition de la boutique">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1.3" fill="currentColor"/><circle cx="4" cy="12" r="1.3" fill="currentColor"/><circle cx="4" cy="18" r="1.3" fill="currentColor"/></svg>
+      </button>
       <a class="icon-btn" href="cart.html" aria-label="Panier" title="Panier">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.5 3h2l2.4 12.1a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.6L21 7H6"/></svg>
         <span class="count-badge cart-count">0</span>
@@ -122,11 +125,15 @@
       <div class="hf-panel-desc-wrap"><div class="hf-panel-desc-inner">
         <p class="hf-panel-desc hf-panel-fade" id="hfPanelDesc">Smartphones, consoles, manettes et ordinateurs reconditionnés ou d'occasion — chaque pièce contrôlée et garantie, à prix juste.</p>
         <a class="hf-view-btn" href="#grid">Voir l'article</a>
+        <a class="hf-view-all" href="#boutique-complete">Voir la boutique complète →</a>
       </div></div>
     </div>
   </div>
 </section>
 
+<div id="sectionsBox"></div>
+
+<div id="boutique-complete">
 <nav class="catbar">
   <div class="wrap catbar-in" id="catbarIn"></div>
 </nav>
@@ -149,6 +156,7 @@
   <div class="subbrands" id="subbrands"></div>
   <div class="grid" id="grid"></div>
 </main>
+</div>
 
 <footer class="site-foot">
   <div class="wrap foot-in">
@@ -164,6 +172,39 @@
 </footer>
 
 <button class="fab" onclick="openAdd()" title="Ajouter un article">+</button>
+
+<!-- Disposition de la boutique (réparateurs uniquement) -->
+<div class="overlay" id="sectionsOverlay"><div class="modal modal-lg">
+  <div class="modal-head"><h2>Disposition de la boutique</h2><button class="x" onclick="closeOverlay('sectionsOverlay')">✕</button></div>
+  <div class="modal-body">
+    <p class="hint">Réorganise les rayons de la page d'accueil (carrousel + grille liés à un filtre). Fais glisser <span class="sec-handle-demo">☰</span> pour changer l'ordre. L'Accueil et la Boutique complète restent fixes.</p>
+    <ul class="sec-list">
+      <li class="sec-row sec-fixed"><span class="sec-handle" aria-hidden="true">☰</span><span class="sec-row-title">🏠 Accueil</span><span class="sec-fixed-lbl">fixe</span></li>
+    </ul>
+    <ul class="sec-list" id="secList"></ul>
+    <button class="btn" style="margin:.75rem 0" onclick="openSectionForm(null)">+ Ajouter un rayon</button>
+    <ul class="sec-list">
+      <li class="sec-row sec-fixed"><span class="sec-handle" aria-hidden="true">☰</span><span class="sec-row-title">🛒 Boutique complète</span><span class="sec-fixed-lbl">fixe</span></li>
+    </ul>
+  </div>
+</div></div>
+
+<!-- Formulaire d'un rayon (ajout / modification) -->
+<div class="overlay" id="sectionFormOverlay"><div class="modal">
+  <div class="modal-head"><h2 id="secFormTitle">Nouveau rayon</h2><button class="x" onclick="closeOverlay('sectionFormOverlay')">✕</button></div>
+  <input type="hidden" id="sf_id">
+  <div class="field"><label>Nom du rayon</label><input type="text" id="sf_titre" placeholder="ex. Manettes"></div>
+  <div class="field"><label>Catégorie</label><select id="sf_cat">
+    <option value="">— Toutes catégories —</option>
+    <option>Smartphone</option><option>PC / Mac</option><option>Console</option><option>Manette</option><option>Jeu vidéo</option><option>Enceinte</option><option>Accessoire</option>
+  </select></div>
+  <div class="field"><label>Marque <span class="hint-inline">(facultatif)</span></label><input type="text" id="sf_marque" placeholder="ex. PlayStation, iPhone…"></div>
+  <div class="field"><label>Modèle / mot-clé <span class="hint-inline">(facultatif, filtre sur le titre)</span></label><input type="text" id="sf_modele" placeholder="ex. PS5"></div>
+  <div class="modal-actions">
+    <button class="btn-cancel" onclick="closeOverlay('sectionFormOverlay')">Annuler</button>
+    <button class="btn-primary" onclick="saveSectionForm()">Enregistrer</button>
+  </div>
+</div></div>
 
 <!-- Gestion de tous les articles (en stock ou non) -->
 <div class="overlay" id="manageOverlay"><div class="modal modal-lg">
@@ -258,7 +299,7 @@
 
 <script src="assets/data.js?v=80"></script>
 <script src="assets/shop-state.js?v=80"></script>
-<script src="assets/vente.js?v=94"></script>
+<script src="assets/vente.js?v=95"></script>
 <script>hideSkeleton();</script>
 </body>
 </html>
