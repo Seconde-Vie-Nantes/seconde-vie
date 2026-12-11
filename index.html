@@ -13,10 +13,56 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=85">
+<link rel="stylesheet" href="assets/style.css?v=86">
 <script src="assets/liquid-glass.js?v=80" defer></script>
 </head>
 <body>
+
+<!-- Skeleton screen : structure visible instantanément pendant que les scripts/données/images chargent -->
+<div id="skeleton" aria-hidden="true">
+  <div class="sk-head"><div class="wrap sk-head-in">
+    <span class="sk-logo sk-shimmer"></span>
+    <span class="sk-search sk-shimmer"></span>
+    <span class="sk-icons"><span class="sk-icon sk-shimmer"></span><span class="sk-icon sk-shimmer"></span><span class="sk-icon sk-shimmer"></span></span>
+  </div></div>
+  <div class="sk-hero"><div class="wrap sk-hero-in">
+    <span class="sk-hero-stage sk-shimmer"></span>
+    <div class="sk-hero-side">
+      <span class="sk-bar sk-shimmer"></span>
+      <span class="sk-bar sk-shimmer"></span>
+      <span class="sk-bar sk-shimmer" style="width:92%"></span>
+      <span class="sk-bar sk-shimmer" style="width:60%"></span>
+      <span class="sk-btn sk-shimmer"></span>
+    </div>
+  </div></div>
+  <div class="wrap">
+    <div class="sk-catbar"><span class="sk-pill sk-shimmer"></span><span class="sk-pill sk-shimmer"></span><span class="sk-pill sk-shimmer"></span><span class="sk-pill sk-shimmer"></span><span class="sk-pill sk-shimmer"></span></div>
+    <div class="grid">
+      <div class="sk-card"><span class="sk-media sk-shimmer"></span><div class="sk-body"><span class="sk-title sk-shimmer"></span><span class="sk-price sk-shimmer"></span></div></div>
+      <div class="sk-card"><span class="sk-media sk-shimmer"></span><div class="sk-body"><span class="sk-title sk-shimmer"></span><span class="sk-price sk-shimmer"></span></div></div>
+      <div class="sk-card"><span class="sk-media sk-shimmer"></span><div class="sk-body"><span class="sk-title sk-shimmer"></span><span class="sk-price sk-shimmer"></span></div></div>
+      <div class="sk-card"><span class="sk-media sk-shimmer"></span><div class="sk-body"><span class="sk-title sk-shimmer"></span><span class="sk-price sk-shimmer"></span></div></div>
+      <div class="sk-card"><span class="sk-media sk-shimmer"></span><div class="sk-body"><span class="sk-title sk-shimmer"></span><span class="sk-price sk-shimmer"></span></div></div>
+      <div class="sk-card"><span class="sk-media sk-shimmer"></span><div class="sk-body"><span class="sk-title sk-shimmer"></span><span class="sk-price sk-shimmer"></span></div></div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  function hideSkeleton(){
+    var sk=document.getElementById('skeleton');
+    if(!sk||sk.dataset.hidden)return;
+    sk.dataset.hidden='1';
+    sk.classList.add('sk-out');
+    setTimeout(function(){sk.remove();},400);
+  }
+  window.hideSkeleton=hideSkeleton;
+  /* Filet de sécurité : si un script plante ou met du temps, le squelette
+     disparaît quand même après 4s pour ne jamais bloquer l'affichage. */
+  setTimeout(hideSkeleton,4000);
+  window.addEventListener('error',function(){setTimeout(hideSkeleton,300);});
+})();
+</script>
 
 <header class="site-head">
   <div class="wrap site-head-in">
@@ -213,5 +259,6 @@
 <script src="assets/data.js?v=80"></script>
 <script src="assets/shop-state.js?v=80"></script>
 <script src="assets/vente.js?v=94"></script>
+<script>hideSkeleton();</script>
 </body>
 </html>
