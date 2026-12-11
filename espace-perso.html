@@ -8065,6 +8065,14 @@ function repNumColor(d) {
   if (d.statut === "Terminé") return payInfo(d).reste > 0 ? "var(--bad)" : "var(--ok)";
   return "var(--warn)";
 }
+/* Priorité de tri par couleur : rouge (à régler) d'abord, puis orange (en cours), puis vert (terminé) —
+   et non un tri par statut brut. */
+function repNumPrio(d) {
+  const c = repNumColor(d);
+  if (c === "var(--bad)") return 0;
+  if (c === "var(--warn)") return 1;
+  return 2;
+}
 function reptabList() {
   const f = REPTAB_F;
   const q = nz(REPTAB_Q.trim());
@@ -8074,7 +8082,7 @@ function reptabList() {
   if (f.paie === "regle") list = list.filter((d) => payInfo(d).prix != null && payInfo(d).reste <= 0);
   if (f.from) list = list.filter((d) => d.created_at && String(d.created_at).slice(0, 10) >= f.from);
   if (f.to) list = list.filter((d) => d.created_at && String(d.created_at).slice(0, 10) <= f.to);
-  list.sort((a, b) => (b.numero || 0) - (a.numero || 0));
+  list.sort((a, b) => repNumPrio(a) - repNumPrio(b) || (b.numero || 0) - (a.numero || 0));
   if (q) {
     list = list.filter((d) => {
       const cli = d.clients ? fullName(d.clients) : "";
@@ -8095,7 +8103,7 @@ function reptabFilterBarHtml() {
 }
 function reparationsTableView() {
   const search = '<div class="card" style="padding:12px;margin-bottom:12px"><label>Rechercher (n°, client, appareil, panne, notes…)</label><input value="' + esc(REPTAB_Q) + '" oninput="reptabSearch(this.value)" placeholder="Rechercher…"></div>';
-  return '<h1>Réparations <span class="m" style="font-size:16px" id="reptabCount">· ' + reptabList().length + " / " + S.dossiers.length + ' au total</span></h1><div id="reptabFilters">' + reptabFilterBarHtml() + "</div>" + search + '<div id="reptabBody">' + reptabBodyHtml() + "</div>";
+  return '<h1>Réparations <span class="m" style="font-size:16px" id="reptabCount">· ' + reptabList().length + " / " + S.dossiers.length + ' au total</span></h1>' + search + '<div id="reptabFilters">' + reptabFilterBarHtml() + "</div>" + '<div id="reptabBody">' + reptabBodyHtml() + "</div>";
 }
 function reptabBodyHtml() {
   const list = reptabList();
