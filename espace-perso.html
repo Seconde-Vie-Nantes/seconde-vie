@@ -638,7 +638,6 @@ body:not(.rep-nav).lg .app{margin-left:auto !important;margin-right:auto !import
 .reptab tbody tr:hover{background:#f3f6f4}
 .reptab tbody tr:last-child td{border-bottom:0}
 .reptab td.num{font-variant-numeric:tabular-nums;font-weight:700;color:var(--mut)}
-.reptab td.notes{white-space:normal;max-width:260px;color:var(--mut)}
 /* Agenda — repris du style visuel de Google Agenda (grille, couleurs, typo) */
 .ag-barre{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:14px 0}
 .ag-nav{display:flex;gap:2px;align-items:center}
@@ -8027,14 +8026,55 @@ function repsPage() {
 /* Onglet "Réparations" : tableau complet de TOUTES les réparations, tous statuts confondus
    (y compris Remis), avec le maximum d'infos sur une ligne et le numéro de dossier. */
 var REPTAB_Q = "";
+var REPTAB_F = { statut: "", paie: "", from: "", to: "" };
 function reptabSearch(v) {
   REPTAB_Q = v;
   const el = $("reptabBody");
   if (el) el.innerHTML = reptabBodyHtml();
 }
+function reptabRefresh() {
+  const fb = $("reptabFilters");
+  if (fb) fb.innerHTML = reptabFilterBarHtml();
+  const el = $("reptabBody");
+  if (el) el.innerHTML = reptabBodyHtml();
+}
+function reptabSetFilter(k, v) {
+  REPTAB_F[k] = v;
+  reptabRefresh();
+}
+function reptabClearFilters() {
+  REPTAB_F = { statut: "", paie: "", from: "", to: "" };
+  reptabRefresh();
+}
+/* Pop-up (non déplaçable, via le modal générique #modal) pour voir une note en entier
+   sans que la ligne du tableau ne s'étire — garde toutes les lignes à la même hauteur. */
+function reptabNoteBtn(id, notes, titre) {
+  if (!notes) return "—";
+  return '<button type="button" class="chip" onclick="event.stopPropagation();reptabShowNote(\'' + id + "', '" + (titre === "vente" ? "v" : "d") + '\')">Voir la note</button>';
+}
+function reptabShowNote(id, kind) {
+  const obj = kind === "v" ? (S.ventes || []).find((x) => x.id === id) : S.dossiers.find((x) => x.id === id);
+  if (!obj) return;
+  const label = kind === "v" ? venteNum(obj) : repNum(obj);
+  showModal('<div class="t">Note — ' + esc(label) + '</div><div class="m" style="white-space:pre-wrap;margin-top:10px">' + esc(obj.notes || "") + '</div><div style="margin-top:16px"><button class="btn ghost" onclick="closeModal()">Fermer</button></div>');
+}
+/* Couleur du numéro selon l'état de la réparation :
+   vert = Remis, ou Terminé et payé · orange = Devis/En cours · rouge = Terminé mais pas payé */
+function repNumColor(d) {
+  if (d.statut === "Remis") return "var(--ok)";
+  if (d.statut === "Terminé") return payInfo(d).reste > 0 ? "var(--bad)" : "var(--ok)";
+  return "var(--warn)";
+}
 function reptabList() {
+  const f = REPTAB_F;
   const q = nz(REPTAB_Q.trim());
-  let list = S.dossiers.slice().sort((a, b) => (b.numero || 0) - (a.numero || 0));
+  let list = S.dossiers.slice();
+  if (f.statut) list = list.filter((d) => d.statut === f.statut);
+  if (f.paie === "reste") list = list.filter((d) => payInfo(d).reste > 0);
+  if (f.paie === "regle") list = list.filter((d) => payInfo(d).prix != null && payInfo(d).reste <= 0);
+  if (f.from) list = list.filter((d) => d.created_at && String(d.created_at).slice(0, 10) >= f.from);
+  if (f.to) list = list.filter((d) => d.created_at && String(d.created_at).slice(0, 10) <= f.to);
+  list.sort((a, b) => (b.numero || 0) - (a.numero || 0));
   if (q) {
     list = list.filter((d) => {
       const cli = d.clients ? fullName(d.clients) : "";
@@ -8044,9 +8084,18 @@ function reptabList() {
   }
   return list;
 }
+function reptabFilterBarHtml() {
+  const f = REPTAB_F;
+  const opt = (v, t, cur) => '<option value="' + esc(v) + '"' + (cur === v ? " selected" : "") + ">" + esc(t) + "</option>";
+  const statutSel = `<div><label>Statut</label><select onchange="reptabSetFilter('statut', this.value)">` + opt("", "Tous", f.statut) + opt("Devis en cours", "Devis en cours", f.statut) + opt("En cours", "En cours", f.statut) + opt("Terminé", "Terminé", f.statut) + opt("Remis", "Remis", f.statut) + "</select></div>";
+  const paieSel = `<div><label>Paiement</label><select onchange="reptabSetFilter('paie', this.value)">` + opt("", "Tous", f.paie) + opt("reste", "À régler", f.paie) + opt("regle", "Réglé", f.paie) + "</select></div>";
+  const dates = `<div class="two" style="grid-column:1/-1;margin-top:8px"><div><label>Créé du</label><div class="date-wrap"><input id="reptabFrom" type="date" value="` + esc(f.from) + `" onchange="reptabSetFilter('from', this.value)"><button type="button" class="date-x" title="Effacer" onclick="dateClear('reptabFrom')">×</button></div></div><div><label>Créé au</label><div class="date-wrap"><input id="reptabTo" type="date" value="` + esc(f.to) + `" onchange="reptabSetFilter('to', this.value)"><button type="button" class="date-x" title="Effacer" onclick="dateClear('reptabTo')">×</button></div></div></div>`;
+  const clear = f.statut || f.paie || f.from || f.to ? '<div style="margin-top:8px"><button class="chip" onclick="reptabClearFilters()">Effacer les filtres</button></div>' : "";
+  return '<div class="card" style="padding:12px;margin-bottom:12px"><div class="two">' + statutSel + paieSel + "</div>" + dates + clear + "</div>";
+}
 function reparationsTableView() {
   const search = '<div class="card" style="padding:12px;margin-bottom:12px"><label>Rechercher (n°, client, appareil, panne, notes…)</label><input value="' + esc(REPTAB_Q) + '" oninput="reptabSearch(this.value)" placeholder="Rechercher…"></div>';
-  return '<h1>Réparations <span class="m" style="font-size:16px" id="reptabCount">· ' + reptabList().length + " / " + S.dossiers.length + ' au total</span></h1>' + search + '<div id="reptabBody">' + reptabBodyHtml() + "</div>";
+  return '<h1>Réparations <span class="m" style="font-size:16px" id="reptabCount">· ' + reptabList().length + " / " + S.dossiers.length + ' au total</span></h1><div id="reptabFilters">' + reptabFilterBarHtml() + "</div>" + search + '<div id="reptabBody">' + reptabBodyHtml() + "</div>";
 }
 function reptabBodyHtml() {
   const list = reptabList();
@@ -8061,11 +8110,11 @@ function reptabBodyHtml() {
   };
   const rows = list.map((d) => {
     const p = payInfo(d);
-    return "<tr onclick=\"openD('" + d.id + "')\">" + "<td class=\"num\">" + repNum(d) + "</td>" + "<td>" + (d.created_at ? fr(String(d.created_at).slice(0, 10)) : "—") + "</td>" + "<td>" + esc(lblS(d.statut)) + "</td>" + "<td>" + esc(typeRep(d)) + "</td>" + "<td>" + esc(d.appareil || "—") + "</td>" + "<td>" + esc(d.panne || "—") + "</td>" + "<td>" + esc(d.clients ? fullName(d.clients) : "—") + "</td>" + "<td>" + esc(telOf(d) || "—") + "</td>" + "<td>" + (p.prix == null ? "—" : eur(p.prix)) + "</td>" + "<td>" + eur(p.tot) + "</td>" + "<td>" + (p.reste > 0 ? '<span style="color:var(--warn);font-weight:600">' + eur(p.reste) + "</span>" : p.trop > 0 ? '<span style="color:var(--bad)">+ ' + eur(p.trop) + " trop perçu</span>" : "—") + "</td>" + "<td>" + esc(dateCol(d)) + "</td>" + '<td class="notes">' + esc(d.notes || "") + "</td>" + "</tr>";
+    return "<tr onclick=\"openD('" + d.id + "')\">" + '<td class="num" style="color:' + repNumColor(d) + '">' + repNum(d) + "</td>" + "<td>" + (d.created_at ? fr(String(d.created_at).slice(0, 10)) : "—") + "</td>" + "<td>" + esc(lblS(d.statut)) + "</td>" + "<td>" + esc(typeRep(d)) + "</td>" + "<td>" + esc(d.appareil || "—") + "</td>" + "<td>" + esc(d.panne || "—") + "</td>" + "<td>" + esc(d.clients ? fullName(d.clients) : "—") + "</td>" + "<td>" + esc(telOf(d) || "—") + "</td>" + "<td>" + (p.prix == null ? "—" : eur(p.prix)) + "</td>" + "<td>" + eur(p.tot) + "</td>" + "<td>" + (p.reste > 0 ? '<span style="color:var(--warn);font-weight:600">' + eur(p.reste) + "</span>" : p.trop > 0 ? '<span style="color:var(--bad)">+ ' + eur(p.trop) + " trop perçu</span>" : "—") + "</td>" + "<td>" + esc(dateCol(d)) + "</td>" + "<td>" + reptabNoteBtn(d.id, d.notes, "dossier") + "</td>" + "</tr>";
   }).join("");
   const cnt = $("reptabCount");
   if (cnt) cnt.textContent = "· " + list.length + " / " + S.dossiers.length + " au total";
-  return !list.length ? '<p class="m">Aucune réparation pour cette recherche.</p>' : '<div class="reptab-wrap"><table class="reptab"><thead>' + head + "</thead><tbody>" + rows + "</tbody></table></div>";
+  return !list.length ? '<p class="m">Aucune réparation pour cette recherche ou ces filtres.</p>' : '<div class="reptab-wrap"><table class="reptab"><thead>' + head + "</thead><tbody>" + rows + "</tbody></table></div>";
 }
 /* Onglet "Ventes" : tableau complet de TOUTES les ventes, archivées ou non,
    avec le maximum d'infos sur une ligne et le numéro de vente (format C00001). */
@@ -8101,7 +8150,7 @@ function ventabBodyHtml() {
   const envoiCol = (v) => !v.envoi ? "—" : esc([v.envoi_statut || "Envoi prévu", v.transporteur].filter(Boolean).join(" · "));
   const rows = list.map((v) => {
     const reste = soldeVente(v);
-    return "<tr onclick=\"editVente('" + v.id + "')\">" + "<td class=\"num\">" + venteNum(v) + "</td>" + "<td>" + (v.created_at ? fr(String(v.created_at).slice(0, 10)) : "—") + "</td>" + "<td>" + (v.archivee ? "Finalisée" : "En cours") + "</td>" + "<td>" + esc(venteTitre(v)) + "</td>" + "<td>" + esc(venteClient(v)) + "</td>" + "<td>" + esc(telOf(v) || "—") + "</td>" + "<td>" + esc(v.lieu || "—") + "</td>" + "<td>" + (v.prix == null ? "—" : eur(v.prix)) + "</td>" + "<td>" + eur(payeVente(v)) + "</td>" + "<td>" + (reste > 0 ? '<span style="color:var(--warn);font-weight:600">' + eur(reste) + "</span>" : reste < 0 ? '<span style="color:var(--bad)">+ ' + eur(-reste) + " trop perçu</span>" : "—") + "</td>" + "<td>" + envoiCol(v) + "</td>" + '<td class="notes">' + esc(v.notes || "") + "</td>" + "</tr>";
+    return "<tr onclick=\"editVente('" + v.id + "')\">" + "<td class=\"num\">" + venteNum(v) + "</td>" + "<td>" + (v.created_at ? fr(String(v.created_at).slice(0, 10)) : "—") + "</td>" + "<td>" + (v.archivee ? "Finalisée" : "En cours") + "</td>" + "<td>" + esc(venteTitre(v)) + "</td>" + "<td>" + esc(venteClient(v)) + "</td>" + "<td>" + esc(telOf(v) || "—") + "</td>" + "<td>" + esc(v.lieu || "—") + "</td>" + "<td>" + (v.prix == null ? "—" : eur(v.prix)) + "</td>" + "<td>" + eur(payeVente(v)) + "</td>" + "<td>" + (reste > 0 ? '<span style="color:var(--warn);font-weight:600">' + eur(reste) + "</span>" : reste < 0 ? '<span style="color:var(--bad)">+ ' + eur(-reste) + " trop perçu</span>" : "—") + "</td>" + "<td>" + envoiCol(v) + "</td>" + "<td>" + reptabNoteBtn(v.id, v.notes, "vente") + "</td>" + "</tr>";
   }).join("");
   const cnt = $("ventabCount");
   if (cnt) cnt.textContent = "· " + list.length + " / " + (S.ventes || []).length + " au total";
