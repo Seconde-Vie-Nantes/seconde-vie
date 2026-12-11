@@ -638,6 +638,11 @@ body:not(.rep-nav).lg .app{margin-left:auto !important;margin-right:auto !import
 .reptab tbody tr:hover{background:#f3f6f4}
 .reptab tbody tr:last-child td{border-bottom:0}
 .reptab td.num{font-variant-numeric:tabular-nums;font-weight:700;color:var(--mut)}
+.reptab th.reptab-th-sort{cursor:pointer;user-select:none}
+.reptab th.reptab-th-sort:hover{color:var(--ink)}
+.reptab-sort-arrow{display:inline-block;margin-left:3px;opacity:.35;font-size:10px}
+.reptab th.reptab-th-sort.is-sort{color:var(--leaf)}
+.reptab th.reptab-th-sort.is-sort .reptab-sort-arrow{opacity:1}
 /* Agenda — repris du style visuel de Google Agenda (grille, couleurs, typo) */
 .ag-barre{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:14px 0}
 .ag-nav{display:flex;gap:2px;align-items:center}
@@ -8051,6 +8056,37 @@ function repsPage() {
    (y compris Remis), avec le maximum d'infos sur une ligne et le numéro de dossier. */
 var REPTAB_Q = "";
 var REPTAB_F = { couleur: "", statut: "", paie: "", from: "", to: "" };
+/* Tri par colonne (façon Google Sheets) : clic sur une en-tête = tri croissant, re-clic =
+   décroissant, re-clic = retour au tri par défaut (couleur). { key: null } = tri par défaut. */
+var REPTAB_SORT = { key: null, dir: 1 };
+function reptabTelOf(d) {
+  const c = S.clients && S.clients.find((x) => x.id === d.client_id);
+  return c && c.tel || "";
+}
+var REPTAB_COLS = [
+  { key: "numero", label: "N°", get: (d) => +d.numero || 0 },
+  { key: "cree", label: "Créé le", get: (d) => d.created_at || "" },
+  { key: "statut", label: "Statut", get: (d) => lblS(d.statut) },
+  { key: "type", label: "Type", get: (d) => typeRep(d) },
+  { key: "appareil", label: "Appareil", get: (d) => d.appareil || "" },
+  { key: "panne", label: "Panne", get: (d) => d.panne || "" },
+  { key: "client", label: "Client", get: (d) => d.clients ? fullName(d.clients) : "" },
+  { key: "tel", label: "Téléphone", get: (d) => reptabTelOf(d) },
+  { key: "prix", label: "Prix", get: (d) => payInfo(d).prix },
+  { key: "paye", label: "Payé", get: (d) => payInfo(d).tot },
+  { key: "reste", label: "Reste", get: (d) => payInfo(d).reste },
+  { key: "echeance", label: "Échéance / Remis", get: (d) => d.echeance || "" },
+  { key: "pieces", label: "Pièces", get: (d) => pcs(d.id).length },
+  { key: "notes", label: "Notes", get: (d) => d.notes || "" }
+];
+function reptabSortBy(key) {
+  if (REPTAB_SORT.key === key) {
+    REPTAB_SORT = REPTAB_SORT.dir === 1 ? { key, dir: -1 } : { key: null, dir: 1 };
+  } else {
+    REPTAB_SORT = { key, dir: 1 };
+  }
+  reptabRefresh();
+}
 function reptabSearch(v) {
   REPTAB_Q = v;
   const el = $("reptabBody");
@@ -8068,6 +8104,7 @@ function reptabSetFilter(k, v) {
 }
 function reptabClearFilters() {
   REPTAB_F = { couleur: "", statut: "", paie: "", from: "", to: "" };
+  REPTAB_SORT = { key: null, dir: 1 };
   reptabRefresh();
 }
 /* Pop-up (non déplaçable, via le modal générique #modal) pour voir une note en entier
@@ -8125,7 +8162,21 @@ function reptabList() {
   if (f.paie === "regle") list = list.filter((d) => payInfo(d).prix != null && payInfo(d).reste <= 0);
   if (f.from) list = list.filter((d) => d.created_at && String(d.created_at).slice(0, 10) >= f.from);
   if (f.to) list = list.filter((d) => d.created_at && String(d.created_at).slice(0, 10) <= f.to);
-  list.sort((a, b) => repNumPrio(a) - repNumPrio(b) || (b.numero || 0) - (a.numero || 0));
+  const sortCol = REPTAB_SORT.key && REPTAB_COLS.find((c) => c.key === REPTAB_SORT.key);
+  if (sortCol) {
+    list.sort((a, b) => {
+      let va = sortCol.get(a), vb = sortCol.get(b);
+      if (typeof va === "string") va = va.toLowerCase();
+      if (typeof vb === "string") vb = vb.toLowerCase();
+      if (va == null) va = "";
+      if (vb == null) vb = "";
+      if (va < vb) return -REPTAB_SORT.dir;
+      if (va > vb) return REPTAB_SORT.dir;
+      return (b.numero || 0) - (a.numero || 0);
+    });
+  } else {
+    list.sort((a, b) => repNumPrio(a) - repNumPrio(b) || (b.numero || 0) - (a.numero || 0));
+  }
   if (q) {
     list = list.filter((d) => {
       const cli = d.clients ? fullName(d.clients) : "";
@@ -8143,7 +8194,7 @@ function reptabFilterBarHtml() {
   const statutSel = `<div><label>Statut</label><select onchange="reptabSetFilter('statut', this.value)">` + opt("", "Tous", f.statut) + opt("Devis en cours", "Devis en cours", f.statut) + opt("En cours", "En cours", f.statut) + opt("Terminé", "Terminé", f.statut) + opt("Remis", "Remis", f.statut) + "</select></div>";
   const paieSel = `<div><label>Paiement</label><select onchange="reptabSetFilter('paie', this.value)">` + opt("", "Tous", f.paie) + opt("reste", "À régler", f.paie) + opt("regle", "Réglé", f.paie) + "</select></div>";
   const dates = `<div class="two" style="grid-column:1/-1;margin-top:8px"><div><label>Créé du</label><div class="date-wrap"><input id="reptabFrom" type="date" value="` + esc(f.from) + `" onchange="reptabSetFilter('from', this.value)"><button type="button" class="date-x" title="Effacer" onclick="dateClear('reptabFrom')">×</button></div></div><div><label>Créé au</label><div class="date-wrap"><input id="reptabTo" type="date" value="` + esc(f.to) + `" onchange="reptabSetFilter('to', this.value)"><button type="button" class="date-x" title="Effacer" onclick="dateClear('reptabTo')">×</button></div></div></div>`;
-  const clear = f.couleur || f.statut || f.paie || f.from || f.to ? '<div style="margin-top:8px"><button class="chip" onclick="reptabClearFilters()">Effacer les filtres</button></div>' : "";
+  const clear = f.couleur || f.statut || f.paie || f.from || f.to || REPTAB_SORT.key ? '<div style="margin-top:8px"><button class="chip" onclick="reptabClearFilters()">Effacer les filtres' + (REPTAB_SORT.key ? " et le tri" : "") + '</button></div>' : "";
   return '<div class="card" style="padding:12px;margin-bottom:12px"><div class="three" style="margin-bottom:0">' + couleurSel + statutSel + paieSel + "</div>" + dates + clear + "</div>";
 }
 function reparationsTableView() {
@@ -8152,11 +8203,13 @@ function reparationsTableView() {
 }
 function reptabBodyHtml() {
   const list = reptabList();
-  const telOf = (d) => {
-    const c = S.clients && S.clients.find((x) => x.id === d.client_id);
-    return c && c.tel || "";
+  const telOf = reptabTelOf;
+  const sortTh = (col) => {
+    const active = REPTAB_SORT.key === col.key;
+    const arrow = active ? (REPTAB_SORT.dir === 1 ? "▲" : "▼") : "⇅";
+    return '<th class="reptab-th-sort' + (active ? " is-sort" : "") + '" onclick="reptabSortBy(\'' + col.key + '\')" title="Trier">' + esc(col.label) + ' <span class="reptab-sort-arrow">' + arrow + "</span></th>";
   };
-  const head = "<tr><th>N°</th><th>Créé le</th><th>Statut</th><th>Type</th><th>Appareil</th><th>Panne</th><th>Client</th><th>Téléphone</th><th>Prix</th><th>Payé</th><th>Reste</th><th>Échéance / Remis</th><th>Pièces</th><th>Notes</th></tr>";
+  const head = "<tr>" + REPTAB_COLS.map(sortTh).join("") + "</tr>";
   const dateCol = (d) => {
     if (d.statut === "Remis") return d.echeance ? "Remis le " + fr(d.echeance) : "Remis";
     return d.echeance ? fr(d.echeance) : "—";
