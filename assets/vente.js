@@ -149,13 +149,6 @@ function renderCatbar(){
     btn.setAttribute('data-f',key);btn.textContent=label;
     btn.onclick=function(){setFilter(key,btn);};
     wrap.appendChild(btn);
-    if(admin&&masquable){
-      var eye=document.createElement('button');eye.className='cat-eye';eye.type='button';
-      eye.innerHTML=isCatHidden(key)?'🚫':'👁';
-      eye.title=isCatHidden(key)?'Masqué aux clients — cliquer pour afficher':'Visible — cliquer pour masquer';
-      eye.onclick=function(e){e.stopPropagation();toggleCatHidden(key);};
-      wrap.appendChild(eye);
-    }
     box.appendChild(wrap);
   });
 }
@@ -208,14 +201,6 @@ function render(){
     h+='<div class="card-body"><h3 class="card-title">'+escapeHtml(a.title)+'</h3>';
     h+='<div class="card-foot"><div>'+(mp!==null?'<span class="price-label">À partir de</span><span class="price">'+mp+' €</span>':'<span class="price" style="font-size:1rem;color:var(--faint)">Indisponible</span>')+'</div>';
     h+='<div class="tags"><span class="tag">'+a.cat+'</span>'+(brand?'<span class="tag tag-brand '+bClass(brand)+'">'+brand+'</span>':'')+(a._fromDb?'<span class="tag tag-db" title="Importé depuis la base des appareils">Base appareils</span>':'')+'</div></div></div>';
-    if(!a._fromDb){
-      h+='<div class="card-admin">';
-      h+='<button class="iconbtn" title="'+(a.sold?'Remettre en stock':'Marquer rupture')+'" onclick="event.preventDefault();event.stopPropagation();toggleSold(\''+a.id+'\')">'+(a.sold?'📦':'🚫')+'</button>';
-      h+='<button class="iconbtn" title="'+(a.draft?'Marquer complète':'Marquer incomplète')+'" onclick="event.preventDefault();event.stopPropagation();toggleDraft(\''+a.id+'\')">'+(a.draft?'📤':'📝')+'</button>';
-      h+='<button class="iconbtn" title="Modifier" onclick="event.preventDefault();event.stopPropagation();openEdit(\''+a.id+'\')">✏️</button>';
-      h+='<button class="iconbtn" title="Supprimer" onclick="event.preventDefault();event.stopPropagation();delArt(\''+a.id+'\')">🗑</button>';
-      h+='</div>';
-    }
     h+='</a>';
   }
   grid.innerHTML=h;
