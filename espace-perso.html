@@ -15377,10 +15377,15 @@ async function deleteD() {
   if (!d) return;
   if (!confirm("Supprimer définitivement cette réparation et ses pièces ? Action irréversible.")) return;
   for (const p of pcs(d.id)) {
-    if (p.statut === "Réservée" && p.sku) {
+    if ((p.statut === "Réservée" || p.statut === "Utilisée") && p.sku) {
       const st = S.stock.find((x) => x.sku === p.sku);
       if (st) {
-        const { error: e0 } = await SB.from("stock").update({ qte: st.qte + p.qte, res: st.res - p.qte }).eq("sku", st.sku);
+        // dans les deux cas la quantité physique retourne au stock disponible ; le
+        // compteur « réservé » n'est à redescendre que si la pièce l'occupait encore
+        // (une pièce « Utilisée » l'a déjà quitté au moment où la réparation s'est terminée).
+        const patch = { qte: st.qte + p.qte };
+        if (p.statut === "Réservée") patch.res = st.res - p.qte;
+        const { error: e0 } = await SB.from("stock").update(patch).eq("sku", st.sku);
         if (e0) {
           toast(msgErr(e0));
           return;
@@ -15994,6 +15999,12 @@ function detailView() {
   <h2>Pièces</h2>
   ${pcs(d.id).map((p) => {
     var _a2, _b;
+    if (p.statut === "Utilisée") {
+      return `<div class="card"><div class="t">${esc(p.nom)}</div>
+      <div class="m">Qté ${p.qte} ${p.sku ? "· <span class='code'>" + esc(p.sku) + "</span>" : "· sans SKU"}</div>
+      <span class="chip ok" style="margin-top:6px">Utilisée</span>
+      <p class="m" style="margin-top:6px">Rouvre la réparation (statut « Terminé » ou « Remis ») pour pouvoir la modifier ou la retirer.</p></div>`;
+    }
     return `<div class="card"><div class="t">${esc(p.nom)}</div>
     <div class="m">Qté ${p.qte} ${p.sku ? "· <span class='code'>" + esc(p.sku) + "</span>" : "· sans SKU"}</div>
     <select onchange="setPst('${p.id}',this.value)" style="margin-top:6px">${pstOpts(p)}</select>
@@ -16180,7 +16191,7 @@ async function setStatut(st) {
   if (st === d.statut) return;
   if (st !== "Devis en cours") {
     if (d.statut === "Devis en cours" && !devisOk(d)) return fail("Renseigne la date de dépôt, le prix et la durée avant de quitter le devis.");
-    if (pcs(d.id).some((p) => p.statut !== "Réservée")) return fail("Impossible : toutes les pièces doivent être réservées.");
+    if (d.statut === "Devis en cours" && pcs(d.id).some((p) => p.statut !== "Réservée")) return fail("Impossible : toutes les pièces doivent être réservées.");
   }
   if (st === "Remis") {
     if (!d.echeance) return fail("Renseigne la date « Remis le » avant de passer en Remis.");
@@ -16192,12 +16203,29 @@ async function setStatut(st) {
   if (error) return fail(msgErr(error));
   const wasFinal = ["Terminé", "Remis"].includes(d.statut), isFinal = ["Terminé", "Remis"].includes(st);
   if (wasFinal !== isFinal) {
+    // La réparation se termine : chaque pièce réservée est désormais utilisée (elle
+    // sort du compteur « réservé » du stock, et son statut propre passe à « Utilisée »
+    // pour qu'on garde la trace qu'elle a bien été consommée). Si on rouvre une
+    // réparation déjà terminée, on fait l'inverse : la pièce redevient réservée.
     for (const p of pcs(d.id)) {
-      if (p.statut !== "Réservée" || !p.sku) continue;
-      const s2 = S.stock.find((x) => x.sku === p.sku);
-      if (!s2) continue;
-      const r = await SB.from("stock").update({ res: Math.max(0, s2.res + (isFinal ? -p.qte : p.qte)) }).eq("sku", s2.sku);
-      if (r.error) toast(msgErr(r.error));
+      if (!p.sku) continue;
+      if (isFinal && p.statut === "Réservée") {
+        const s2 = S.stock.find((x) => x.sku === p.sku);
+        if (s2) {
+          const r = await SB.from("stock").update({ res: Math.max(0, s2.res - p.qte) }).eq("sku", s2.sku);
+          if (r.error) toast(msgErr(r.error));
+        }
+        const r2 = await SB.from("pieces_dossier").update({ statut: "Utilisée" }).eq("id", p.id);
+        if (r2.error) toast(msgErr(r2.error));
+      } else if (!isFinal && p.statut === "Utilisée") {
+        const s2 = S.stock.find((x) => x.sku === p.sku);
+        if (s2) {
+          const r = await SB.from("stock").update({ res: s2.res + p.qte }).eq("sku", s2.sku);
+          if (r.error) toast(msgErr(r.error));
+        }
+        const r2 = await SB.from("pieces_dossier").update({ statut: "Réservée" }).eq("id", p.id);
+        if (r2.error) toast(msgErr(r2.error));
+      }
     }
   }
   flash("Enregistré ✓");
