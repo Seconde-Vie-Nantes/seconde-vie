@@ -8028,9 +8028,10 @@ function repsPage() {
 var REPTAB_Q = "";
 function reptabSearch(v) {
   REPTAB_Q = v;
-  render();
+  const el = $("reptabBody");
+  if (el) el.innerHTML = reptabBodyHtml();
 }
-function reparationsTableView() {
+function reptabList() {
   const q = nz(REPTAB_Q.trim());
   let list = S.dossiers.slice().sort((a, b) => (b.numero || 0) - (a.numero || 0));
   if (q) {
@@ -8040,6 +8041,14 @@ function reparationsTableView() {
       return hay.includes(q);
     });
   }
+  return list;
+}
+function reparationsTableView() {
+  const search = '<div class="card" style="padding:12px;margin-bottom:12px"><label>Rechercher (n°, client, appareil, panne, notes…)</label><input value="' + esc(REPTAB_Q) + '" oninput="reptabSearch(this.value)" placeholder="Rechercher…"></div>';
+  return '<h1>Réparations <span class="m" style="font-size:16px" id="reptabCount">· ' + reptabList().length + " / " + S.dossiers.length + ' au total</span></h1>' + search + '<div id="reptabBody">' + reptabBodyHtml() + "</div>";
+}
+function reptabBodyHtml() {
+  const list = reptabList();
   const telOf = (d) => {
     const c = S.clients && S.clients.find((x) => x.id === d.client_id);
     return c && c.tel || "";
@@ -8053,9 +8062,9 @@ function reparationsTableView() {
     const p = payInfo(d);
     return "<tr onclick=\"openD('" + d.id + "')\">" + "<td class=\"num\">" + repNum(d) + "</td>" + "<td>" + (d.created_at ? fr(String(d.created_at).slice(0, 10)) : "—") + "</td>" + "<td>" + esc(lblS(d.statut)) + "</td>" + "<td>" + esc(typeRep(d)) + "</td>" + "<td>" + esc(d.appareil || "—") + "</td>" + "<td>" + esc(d.panne || "—") + "</td>" + "<td>" + esc(d.clients ? fullName(d.clients) : "—") + "</td>" + "<td>" + esc(telOf(d) || "—") + "</td>" + "<td>" + (p.prix == null ? "—" : eur(p.prix)) + "</td>" + "<td>" + eur(p.tot) + "</td>" + "<td>" + (p.reste > 0 ? '<span style="color:var(--warn);font-weight:600">' + eur(p.reste) + "</span>" : p.trop > 0 ? '<span style="color:var(--bad)">+ ' + eur(p.trop) + " trop perçu</span>" : "—") + "</td>" + "<td>" + esc(dateCol(d)) + "</td>" + '<td class="notes">' + esc(d.notes || "") + "</td>" + "</tr>";
   }).join("");
-  const table = !list.length ? '<p class="m">Aucune réparation pour cette recherche.</p>' : '<div class="reptab-wrap"><table class="reptab"><thead>' + head + "</thead><tbody>" + rows + "</tbody></table></div>";
-  const search = '<div class="card" style="padding:12px;margin-bottom:12px"><label>Rechercher (n°, client, appareil, panne, notes…)</label><input value="' + esc(REPTAB_Q) + '" oninput="reptabSearch(this.value)" placeholder="Rechercher…"></div>';
-  return '<h1>Réparations <span class="m" style="font-size:16px">· ' + list.length + " / " + S.dossiers.length + " au total</span></h1>" + search + table;
+  const cnt = $("reptabCount");
+  if (cnt) cnt.textContent = "· " + list.length + " / " + S.dossiers.length + " au total";
+  return !list.length ? '<p class="m">Aucune réparation pour cette recherche.</p>' : '<div class="reptab-wrap"><table class="reptab"><thead>' + head + "</thead><tbody>" + rows + "</tbody></table></div>";
 }
 function dashPageView() {
   if (DASH_PAGE === "act") return repsPage();
