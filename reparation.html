@@ -163,6 +163,7 @@
     <h1>On répare vos appareils</h1>
     <p>Smartphones, consoles et manettes — trouvez votre modèle, une pièce ou une panne.</p>
     <span id="repSearchAnchor" aria-hidden="true"></span>
+    <span id="repSearchSpacer" aria-hidden="true" style="display:block;height:0"></span>
     <div class="rep-search-wrap" id="repSearchWrap">
       <svg class="rep-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
       <input type="text" class="rep-search" id="repSearch" placeholder="Modèle, pièce ou type de réparation…" oninput="repSearchInput(this.value)" autocomplete="off">
@@ -301,22 +302,30 @@
   };
 
   /* Ancre la recherche du hero à la barre du haut quand elle descendrait sous elle :
-     on la sort de son conteneur (le hero a overflow:hidden, un élément position:fixed
-     dedans resterait quand même coupé) pour la mettre directement dans <body>, bien
-     visible par-dessus la barre du haut tant qu'on reste plus bas dans la page ; on la
-     replace à sa position d'origine (juste après l'ancre) dès qu'on remonte. */
+     elle passe en position fixed (un position:fixed n'est PAS coupé par le
+     overflow:hidden du hero, vérifié) sans jamais sortir du DOM. Deux pièges à éviter,
+     tous deux responsables d'un clignotement en boucle juste au seuil de bascule :
+     1) passer en position:fixed sort la barre du flux normal, ce qui raccourcit le
+        hero et fait remonter tout le reste de la page — on compense donc en réservant
+        sa hauteur sur un espaceur dédié ;
+     2) si cet espaceur est la sentinelle observée elle-même, lui donner une hauteur au
+        moment même où elle (dés)intersecte rouvre aussitôt l'intersection et boucle :
+        la sentinelle de l'IntersectionObserver doit donc rester un point fixe, à part,
+        jamais modifié, pendant que l'espaceur (un élément différent, placé après elle)
+        absorbe la hauteur réservée sans jamais être observé. */
   (function(){
     var wrap = document.getElementById('repSearchWrap');
     var anchor = document.getElementById('repSearchAnchor');
-    if(!wrap || !anchor || typeof IntersectionObserver === 'undefined') return;
+    var spacer = document.getElementById('repSearchSpacer');
+    if(!wrap || !anchor || !spacer || typeof IntersectionObserver === 'undefined') return;
     function setDocked(on){
       if(on === wrap.classList.contains('is-docked')) return;
       if(on){
-        document.body.appendChild(wrap);
+        spacer.style.height = wrap.getBoundingClientRect().height + 'px';
         wrap.classList.add('is-docked');
       }else{
-        anchor.parentNode.insertBefore(wrap, anchor.nextSibling);
         wrap.classList.remove('is-docked');
+        spacer.style.height = '0';
       }
     }
     var io = new IntersectionObserver(function(entries){
