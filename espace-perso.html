@@ -8175,7 +8175,7 @@ function reptabList() {
       return (b.numero || 0) - (a.numero || 0);
     });
   } else {
-    list.sort((a, b) => repNumPrio(a) - repNumPrio(b) || (b.numero || 0) - (a.numero || 0));
+    list.sort((a, b) => (b.numero || 0) - (a.numero || 0));
   }
   if (q) {
     list = list.filter((d) => {
@@ -8225,6 +8225,39 @@ function reptabBodyHtml() {
 /* Onglet "Ventes" : tableau complet de TOUTES les ventes, archivées ou non,
    avec le maximum d'infos sur une ligne et le numéro de vente (format C00001). */
 var VENTAB_Q = "";
+/* Tri par colonne (façon Google Sheets), même logique que pour l'onglet Réparations.
+   Par défaut (aucune colonne choisie) : numéro de vente décroissant (plus récentes en premier). */
+var VENTAB_SORT = { key: null, dir: 1 };
+function ventabTelOf(v) {
+  const c = v.client_id && S.clients && S.clients.find((x) => x.id === v.client_id);
+  return c && c.tel || "";
+}
+function ventabPayeOf(v) {
+  return (+v.acompte_especes || 0) + (+v.acompte_virement || 0) + (+v.paye_especes || 0) + (+v.paye_virement || 0);
+}
+var VENTAB_COLS = [
+  { key: "numero", label: "N°", get: (v) => +v.numero || 0 },
+  { key: "cree", label: "Créé le", get: (v) => v.created_at || "" },
+  { key: "statut", label: "Statut", get: (v) => v.archivee ? "Finalisée" : "En cours" },
+  { key: "article", label: "Article(s)", get: (v) => venteTitre(v) },
+  { key: "client", label: "Client", get: (v) => venteClient(v) },
+  { key: "tel", label: "Téléphone", get: (v) => ventabTelOf(v) },
+  { key: "lieu", label: "Lieu", get: (v) => v.lieu || "" },
+  { key: "prix", label: "Prix", get: (v) => v.prix },
+  { key: "paye", label: "Payé", get: (v) => ventabPayeOf(v) },
+  { key: "reste", label: "Reste", get: (v) => soldeVente(v) },
+  { key: "envoi", label: "Envoi", get: (v) => v.envoi ? [v.envoi_statut || "Envoi prévu", v.transporteur].filter(Boolean).join(" · ") : "" },
+  { key: "notes", label: "Notes", get: (v) => v.notes || "" }
+];
+function ventabSortBy(key) {
+  if (VENTAB_SORT.key === key) {
+    VENTAB_SORT = VENTAB_SORT.dir === 1 ? { key, dir: -1 } : { key: null, dir: 1 };
+  } else {
+    VENTAB_SORT = { key, dir: 1 };
+  }
+  const el = $("ventabBody");
+  if (el) el.innerHTML = ventabBodyHtml();
+}
 function ventabSearch(v) {
   VENTAB_Q = v;
   const el = $("ventabBody");
@@ -8232,7 +8265,22 @@ function ventabSearch(v) {
 }
 function ventabList() {
   const q = nz(VENTAB_Q.trim());
-  let list = (S.ventes || []).slice().sort((a, b) => (b.numero || 0) - (a.numero || 0));
+  let list = (S.ventes || []).slice();
+  const sortCol = VENTAB_SORT.key && VENTAB_COLS.find((c) => c.key === VENTAB_SORT.key);
+  if (sortCol) {
+    list.sort((a, b) => {
+      let va = sortCol.get(a), vb = sortCol.get(b);
+      if (typeof va === "string") va = va.toLowerCase();
+      if (typeof vb === "string") vb = vb.toLowerCase();
+      if (va == null) va = "";
+      if (vb == null) vb = "";
+      if (va < vb) return -VENTAB_SORT.dir;
+      if (va > vb) return VENTAB_SORT.dir;
+      return (b.numero || 0) - (a.numero || 0);
+    });
+  } else {
+    list.sort((a, b) => (b.numero || 0) - (a.numero || 0));
+  }
   if (q) {
     list = list.filter((v) => {
       const hay = [venteNum(v), venteTitre(v), venteClient(v), v.lieu, v.notes, v.envoi_statut].filter(Boolean).map(nz).join(" · ");
@@ -8247,12 +8295,14 @@ function ventesTableView() {
 }
 function ventabBodyHtml() {
   const list = ventabList();
-  const telOf = (v) => {
-    const c = v.client_id && S.clients && S.clients.find((x) => x.id === v.client_id);
-    return c && c.tel || "";
+  const telOf = ventabTelOf;
+  const sortTh = (col) => {
+    const active = VENTAB_SORT.key === col.key;
+    const arrow = active ? (VENTAB_SORT.dir === 1 ? "▲" : "▼") : "⇅";
+    return '<th class="reptab-th-sort' + (active ? " is-sort" : "") + '" onclick="ventabSortBy(\'' + col.key + '\')" title="Trier">' + esc(col.label) + ' <span class="reptab-sort-arrow">' + arrow + "</span></th>";
   };
-  const head = "<tr><th>N°</th><th>Créé le</th><th>Statut</th><th>Article(s)</th><th>Client</th><th>Téléphone</th><th>Lieu</th><th>Prix</th><th>Payé</th><th>Reste</th><th>Envoi</th><th>Notes</th></tr>";
-  const payeVente = (v) => (+v.acompte_especes || 0) + (+v.acompte_virement || 0) + (+v.paye_especes || 0) + (+v.paye_virement || 0);
+  const head = "<tr>" + VENTAB_COLS.map(sortTh).join("") + "</tr>";
+  const payeVente = ventabPayeOf;
   const envoiCol = (v) => !v.envoi ? "—" : esc([v.envoi_statut || "Envoi prévu", v.transporteur].filter(Boolean).join(" · "));
   const rows = list.map((v) => {
     const reste = soldeVente(v);
