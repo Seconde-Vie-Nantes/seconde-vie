@@ -12043,6 +12043,7 @@ function abRefreshFor(pre) {
   const g = AB_GROUPES.find((x) => x.indexOf(pre) >= 0);
   if (g) abFormRefresh(g[0], g[1], g[2], g[3]);
   if (pre === "dvT") devTypeHook();
+  if (pre === "dvMa") devCodeFields(null);
 }
 var AB_FV = { abFT: { raw: "", exact: true }, abFM: { raw: "", exact: true }, abFI: { raw: "", exact: true } };
 var AB_FILTRE = ["abFT", "abFM", "abFI"];
@@ -14185,18 +14186,26 @@ function devCodeFields(d) {
   if (!box) return;
   const t = abSelVal("dvT");
   const tel = t === "Téléphone";
+  const isApple = /^apple$/i.test(abSelVal("dvMa").trim());
+  /* Préserve ce que l’utilisateur a déjà saisi si ce champ se redessine suite à un changement de type/marque */
+  const prevPin = $("dvDC") ? $("dvDC").value : (d && d.pin) || "";
+  const prevPinSim = $("dvPS") ? $("dvPS").value : (d && d.pin_sim) || "";
+  const prevSchema = $("dvSchGrid") ? SCH_SEQ.join("-") : (d && d.schema_code) || "";
   const note = '<label>Note</label><textarea id="dvNote" placeholder="Remarques sur l’appareil" style="flex:1;min-height:40px">' + esc(d && d.notes || "") + "</textarea>";
   if (!tel && t !== "PC portable") {
     box.innerHTML = '<div style="margin-top:4px">' + note + "</div>";
     return;
   }
-  const dc = '<div style="flex:1;min-width:150px"><label>Code de déverrouillage</label><input id="dvDC" value="' + esc(d && d.pin || "") + '" placeholder="Code ou mot de passe de l’écran"></div>';
+  const dc = '<div style="flex:1;min-width:150px"><label>Code de déverrouillage</label><input id="dvDC" value="' + esc(prevPin) + '" placeholder="Code ou mot de passe de l’écran"></div>';
   if (!tel) {
     box.innerHTML = '<div class="row" style="gap:10px;flex-wrap:wrap;align-items:stretch;margin-top:4px">' + dc + '<div style="flex:1;min-width:150px;display:flex;flex-direction:column">' + note + "</div></div>";
     return;
   }
-  box.innerHTML = '<div class="row" style="gap:10px;flex-wrap:wrap;align-items:stretch;margin-top:4px">' + '<div style="flex:1;min-width:150px;display:flex;flex-direction:column"><label>Code PIN SIM</label><input id="dvPS" inputmode="numeric" value="' + esc(d && d.pin_sim || "") + '" placeholder="Code PIN de la carte SIM">' + note + '</div>' + dc + '<div style="flex:1;min-width:150px"><label>Schéma de déverrouillage</label><div id="dvSchGrid" class="sch-grid">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => '<div class="sch-dot" data-n="' + n + '" onclick="schDotClick(' + n + ')"></div>').join("") + '</div><button type="button" class="chip" style="margin-top:4px" onclick="schClear()">Effacer le schéma</button></div>' + '</div>';
-  schInit(d && d.schema_code || "");
+  /* Les appareils Apple (iPhone/iPad) se déverrouillent par code, jamais par schéma */
+  const schemaBloc = isApple ? "" : '<div style="flex:1;min-width:150px"><label>Schéma de déverrouillage</label><div id="dvSchGrid" class="sch-grid">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => '<div class="sch-dot" data-n="' + n + '" onclick="schDotClick(' + n + ')"></div>').join("") + '</div><button type="button" class="chip" style="margin-top:4px" onclick="schClear()">Effacer le schéma</button></div>';
+  box.innerHTML = '<div class="row" style="gap:10px;flex-wrap:wrap;align-items:stretch;margin-top:4px">' + '<div style="flex:1;min-width:150px;display:flex;flex-direction:column"><label>Code PIN SIM</label><input id="dvPS" inputmode="numeric" value="' + esc(prevPinSim) + '" placeholder="Code PIN de la carte SIM">' + note + '</div>' + dc + schemaBloc + '</div>';
+  if (isApple) SCH_SEQ = [];
+  else schInit(prevSchema);
 }
 var SCH_SEQ = [];
 function schInit(existing) {
