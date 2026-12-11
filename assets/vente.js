@@ -180,26 +180,11 @@ function articlesForSection(sec){
   });
 }
 function sectionCarouselHtml(sec,list){
-  var items=list.slice(0,10);
-  if(!items.length)return '';
-  var h='<div class="sec-carousel-wrap"><div class="sec-carousel" id="secCar-'+sec.id+'">';
-  items.forEach(function(a){
-    var img=firstImg(a),mp=minPrice(a);
-    h+='<a class="sec-car-item" href="article.html?id='+encodeURIComponent(a.id)+'">'+
-      '<div class="sec-car-img">'+(img?'<img src="'+img+'" alt="'+escapeHtml(a.title)+'">':'<span class="ph">'+(EMOJI[a.cat]||'📦')+'</span>')+'</div>'+
-      '<div class="sec-car-t">'+escapeHtml(a.title)+'</div>'+
-      (mp!==null?'<div class="sec-car-p">'+mp+' €</div>':'')+
-      '</a>';
-  });
-  h+='</div>'+
-    '<button type="button" class="sec-car-nav prev" aria-label="Précédent" onclick="secCarScroll(\''+sec.id+'\',-1)">‹</button>'+
-    '<button type="button" class="sec-car-nav next" aria-label="Suivant" onclick="secCarScroll(\''+sec.id+'\',1)">›</button>'+
+  if(!list.length)return '';
+  return '<div class="sec-cf-wrap">'+
+    '<div class="sec-cf-stage" id="secCfStage-'+sec.id+'"><div class="sec-cf-track" id="secCfTrack-'+sec.id+'"></div></div>'+
+    '<div class="sec-cf-dots" id="secCfDots-'+sec.id+'"></div>'+
     '</div>';
-  return h;
-}
-function secCarScroll(id,dir){
-  var el=document.getElementById('secCar-'+id);if(!el)return;
-  el.scrollBy({left:dir*260,behavior:'smooth'});
 }
 function sectionHtml(sec){
   var list=articlesForSection(sec);
@@ -210,13 +195,137 @@ function sectionHtml(sec){
   h+=sectionCarouselHtml(sec,list);
   h+='<div class="sec-head"><h3>'+escapeHtml(sec.titre)+'</h3></div>';
   h+='<div class="grid sec-grid">'+shown.map(articleCardHtml).join('')+'</div>';
-  if(list.length>shown.length||true)h+='<button type="button" class="sec-more" onclick="goToSection(\''+sec.id+'\')">Voir plus →</button>';
+  h+='<button type="button" class="sec-more" onclick="goToSection(\''+sec.id+'\')">Voir plus →</button>';
   h+='</section>';
   return h;
 }
 function renderSections(){
   var box=document.getElementById('sectionsBox');if(!box)return;
+  // on stoppe les boucles d'animation des carrousels existants avant de les détruire
+  // (sinon chaque re-rendu (vente marquée, admin, etc.) empile des requestAnimationFrame
+  // orphelins qui continuent de tourner pour rien sur des éléments détachés du DOM).
+  var oldStages=box.querySelectorAll('.sec-cf-stage');
+  for(var i=0;i<oldStages.length;i++)if(oldStages[i]._rafId)cancelAnimationFrame(oldStages[i]._rafId);
   box.innerHTML=BOUTIQUE_SECTIONS.map(sectionHtml).join('');
+  BOUTIQUE_SECTIONS.forEach(function(sec){
+    var list=articlesForSection(sec).slice(0,10);
+    var items=list.map(function(a){
+      return {img:firstImg(a),title:a.title,price:minPrice(a),href:'article.html?id='+encodeURIComponent(a.id)};
+    });
+    initMiniCoverflow(sec.id,items);
+  });
+}
+/* ─── Mini-carrousel "coverflow" des rayons ───
+   Reprend EXACTEMENT le fonctionnement du gros carrousel du hero (même
+   transformation 3D en fonction d'un offset continu, même ressort amorti qui
+   amène toujours la carte visée pile en face sans jamais s'arrêter net, même
+   glisser à la souris/au doigt borné à une carte de part et d'autre, mêmes
+   points de navigation), seulement à une échelle réduite et sans le panneau
+   de description ni le zoom plein écran (pas de place pour ça dans un petit
+   rayon) : cliquer sur la carte déjà centrée ouvre directement sa fiche
+   article, comme n'importe quel lien du site. */
+function initMiniCoverflow(id,items){
+  var stage=document.getElementById('secCfStage-'+id),track=document.getElementById('secCfTrack-'+id),dotsBox=document.getElementById('secCfDots-'+id);
+  if(!stage||!track||!dotsBox||!items.length)return;
+  var n=items.length,slideEls=[];
+  var position=0,target=null,springV=0;
+  var dragging=false,lastX=0,dragBase=0,totalMoved=0;
+
+  function shortestOffset(i,pos){var o=i-pos;o=((o%n)+n)%n;if(o>n/2)o-=n;return o;}
+  function jumpTo(i){var diff=i-position;diff=((diff%n)+n)%n;if(diff>n/2)diff-=n;springV=0;target=position+diff;}
+
+  var EDGE=Math.max(n/2,0.5);
+  var isWide=window.innerWidth>860;
+  window.addEventListener('resize',function(){isWide=window.innerWidth>860;});
+
+  function render(){
+    var activeIdx=((Math.round(position)%n)+n)%n;
+    var txMult=isWide?150:100,scaleBase=isWide?1.05:1.16,scaleFall=isWide?0.5:0.78;
+    for(var i=0;i<slideEls.length;i++){
+      var el=slideEls[i],offset=shortestOffset(i,position),abs=Math.abs(offset);
+      var t=n>1?Math.min(abs/EDGE,1):0;
+      var tx=offset*txMult,tz=-abs*80,rotY=-offset*20,scale=scaleBase-t*scaleFall;
+      el.style.transform='translate(-50%,-50%) translateX('+tx+'px) translateZ('+tz+'px) rotateY('+rotY+'deg) scale('+scale+')';
+      el.style.opacity=t<0.07?'1':String(Math.max(0,Math.pow(1-t,0.6)));
+      el.style.zIndex=String(Math.round(100-abs*10));
+      el.style.pointerEvents=t<0.97?'auto':'none';
+      if(t>0.85){if(el.style.filter)el.style.filter='';}
+      else{
+        var shadowOpac=Math.max(0,0.3*(1-t)),shadowBlur=16-Math.min(abs,3)*2,shadowY=10+abs*1.5;
+        el.style.filter='drop-shadow(0 '+shadowY+'px '+shadowBlur+'px rgba(30,46,20,'+shadowOpac+'))';
+      }
+    }
+    var dots=dotsBox.querySelectorAll('.sec-cf-dot');
+    for(var d=0;d<dots.length;d++)dots[d].classList.toggle('on',d===activeIdx);
+  }
+
+  var SPRING_K=0.00016,SPRING_D=0.0105;
+  function tick(ts){
+    if(tick._last==null)tick._last=ts;
+    var dt=Math.min(32,ts-tick._last);tick._last=ts;
+    if(!dragging&&target!=null){
+      var diff=position-target;
+      springV+=(-SPRING_K*diff-SPRING_D*springV)*dt;
+      position+=springV*dt;
+      if(Math.abs(diff)<0.0012&&Math.abs(springV)<0.00035){position=target;target=null;springV=0;}
+    }
+    render();
+    stage._rafId=requestAnimationFrame(tick);
+  }
+
+  items.forEach(function(item,i){
+    var el=document.createElement('div');el.className='sec-cf-slide';
+    var img=document.createElement('img');img.src=item.img||'';img.alt=item.title;img.loading='lazy';
+    if(!item.img)img.style.display='none';
+    el.appendChild(img);
+    var cap=document.createElement('div');cap.className='sec-cf-cap';
+    cap.innerHTML='<div class="sec-cf-t">'+escapeHtml(item.title)+'</div>'+(item.price!=null?'<div class="sec-cf-p">'+item.price+' €</div>':'');
+    el.appendChild(cap);
+    track.appendChild(el);
+    slideEls.push(el);
+    var dot=document.createElement('button');dot.type='button';dot.className='sec-cf-dot'+(i===0?' on':'');
+    dot.addEventListener('click',function(){jumpTo(i);});
+    dotsBox.appendChild(dot);
+  });
+  if(n<=1)dotsBox.style.display='none';
+  render();
+  requestAnimationFrame(tick);
+
+  stage.addEventListener('pointerdown',function(e){
+    dragging=true;target=null;springV=0;lastX=e.clientX;totalMoved=0;dragBase=position;
+    stage.classList.add('dragging');stage.setPointerCapture(e.pointerId);
+  });
+  var DRAG_DIV=420;
+  stage.addEventListener('pointermove',function(e){
+    if(!dragging)return;
+    var dx=e.clientX-lastX;totalMoved+=Math.abs(dx);
+    var raw=position-dx/DRAG_DIV;
+    position=Math.max(dragBase-1,Math.min(dragBase+1,raw));
+    lastX=e.clientX;
+  });
+  function endDrag(wasTap,tapX,tapY){
+    if(!dragging)return;
+    dragging=false;stage.classList.remove('dragging');
+    if(totalMoved<10){
+      springV=0;target=Math.round(position);
+      if(wasTap){
+        var el=document.elementFromPoint(tapX,tapY);
+        var slideEl=el&&el.closest?el.closest('.sec-cf-slide'):null;
+        var idx=slideEl?slideEls.indexOf(slideEl):-1;
+        if(idx>-1){
+          var activeIdx=((Math.round(position)%n)+n)%n;
+          if(idx===activeIdx){if(items[idx].href)location.href=items[idx].href;}
+          else jumpTo(idx);
+        }
+      }
+    }else{
+      var moveDiff=position-dragBase;
+      var dir=moveDiff>0.0008?1:(moveDiff<-0.0008?-1:0);
+      springV=0;target=dragBase+dir;
+    }
+  }
+  stage.addEventListener('pointerup',function(e){endDrag(true,e.clientX,e.clientY);});
+  stage.addEventListener('pointercancel',function(){endDrag(false);});
 }
 function goToSection(id){
   var sec=null;for(var i=0;i<BOUTIQUE_SECTIONS.length;i++)if(BOUTIQUE_SECTIONS[i].id===id){sec=BOUTIQUE_SECTIONS[i];break;}
