@@ -486,13 +486,13 @@ body .app:has(.lg-login),body.lg .app:has(.lg-login){max-width:none;margin:0;pad
 .lg-back{display:inline-block;font-size:14px;font-weight:600;color:#1F2A24;text-decoration:none;border:1px solid #DCD7CB;border-radius:999px;padding:9px 16px;background:#fff;white-space:nowrap}
 .lg-photo{display:block;position:relative;overflow:hidden;background:linear-gradient(180deg,#EEF3EC,#E3ECE4);min-height:calc(100vh - 84px)}
 .lg-photo > img{position:absolute;top:0;right:0;width:100%;min-width:640px;height:auto;display:block;max-width:none}
-/* Desktop (≥900px) : bandeau d'avis défilant en bas à gauche, superposé à la photo */
+/* Desktop (≥900px) : bandeau d'avis en bas à gauche, superposé à la photo (fixe, parcourable à la main) */
 .lg-avis{position:absolute;left:0;right:0;bottom:0;z-index:2;background:linear-gradient(0deg,rgba(20,30,24,.80),rgba(20,30,24,.55) 70%,transparent);padding:20px 26px 22px;color:#fff;font-family:Inter,system-ui,sans-serif}
 .lg-avis-stats{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;margin-bottom:12px;text-shadow:0 1px 3px rgba(0,0,0,.4)}
 .lg-avis-stats .lg-stars{color:#F5B301;letter-spacing:1px;font-size:16px}
-.lg-avis-track{overflow:hidden;white-space:nowrap;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
-.lg-avis-row{display:inline-flex;gap:16px;animation:lgAvisScroll 40s linear infinite}
-@keyframes lgAvisScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.lg-avis-track{overflow-x:auto;overflow-y:hidden;white-space:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.lg-avis-track::-webkit-scrollbar{display:none}
+.lg-avis-row{display:inline-flex;gap:16px}
 .lg-avis-card{display:inline-flex;flex-direction:column;gap:4px;background:rgba(255,255,255,.12);backdrop-filter:blur(2px);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:12px 16px;min-width:240px;max-width:300px;white-space:normal;vertical-align:top}
 .lg-avis-card .lg-stars{color:#F5B301;font-size:14px;letter-spacing:1px}
 .lg-avis-card .lg-who{font-size:13px;font-weight:600;opacity:.9;margin-top:2px}
@@ -6721,7 +6721,7 @@ function lgAvisHtml() {
   const card = (a) => `<div class="lg-avis-card">${lgStars(a.note)}<div class="lg-who">${esc([a.prenom, a.initiale].filter(Boolean).join(" "))}${a.appareil ? " · " + esc(public_mail_modele(a.appareil)) : ""}</div>${a.commentaire ? '<div class="lg-txt">' + esc(a.commentaire) + "</div>" : ""}</div>`;
   const cards = AVIS_PUB.map(card).join("");
   const stats = AVIS_STATS && AVIS_STATS.n ? `<div class="lg-avis-stats">${lgStars(AVIS_STATS.moyenne)}<span>${AVIS_STATS.moyenne}/5 · ${AVIS_STATS.n} avis client${AVIS_STATS.n > 1 ? "s" : ""}</span></div>` : "";
-  return `<div class="lg-avis">${stats}<div class="lg-avis-track"><div class="lg-avis-row">${cards}${cards}</div></div></div>`;
+  return `<div class="lg-avis">${stats}<div class="lg-avis-track"><div class="lg-avis-row">${cards}</div></div></div>`;
 }
 /* Diaporama mobile (photo non visible sur petit écran) : une carte à la fois, défilement automatique */
 function lgAvisSlideInner(i) {
