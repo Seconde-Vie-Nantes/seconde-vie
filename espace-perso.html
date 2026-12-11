@@ -6484,7 +6484,7 @@ function pstOpts(p) {
 }
 const PUCES = [["Puce Switch V1", "Switch V1"], ["Puce Switch V2", "Switch V2"], ["Puce Switch Lite", "Switch Lite"], ["Puce Switch OLED", "Switch OLED"]];
 const GMAPS_KEY = "";
-const REP_NAV = [["accueil", "Accueil"], ["dashboard", "Tableau de bord"], ["clients", "Clients"], ["partenaires", "Partenaires"], ["depenses", "Dépenses"], ["dossiers", "Réparations et ventes"], ["reparationsTable", "Réparations"], ["appareils", "Appareils"], ["stock", "Stock"], ["catalogue", "Nos prestations"], ["ventes", "Ventes"], ["compta", "Comptabilité"], ["agenda", "Agenda"], ["qualirepar", "Qualirépar"], ["testmail", "Test mail"], ["new", "Nouvelle prestation"], ["newvente", "Nouvelle vente"], ["avisClients", "Avis clients"]];
+const REP_NAV = [["accueil", "Accueil"], ["dashboard", "Tableau de bord"], ["clients", "Clients"], ["partenaires", "Partenaires"], ["depenses", "Dépenses"], ["dossiers", "Réparations et ventes"], ["reparationsTable", "Réparations"], ["ventesTable", "Ventes"], ["appareils", "Appareils"], ["stock", "Stock"], ["catalogue", "Nos prestations"], ["ventes", "Bilan des ventes"], ["compta", "Comptabilité"], ["agenda", "Agenda"], ["qualirepar", "Qualirépar"], ["testmail", "Test mail"], ["new", "Nouvelle prestation"], ["newvente", "Nouvelle vente"], ["avisClients", "Avis clients"]];
 const REP_NAV_AVIS = ["avis", "Suggestions & Bugs"];
 const REP_NAV_DBADMIN = ["dbadmin", "Bases de données"];
 const REP_NAV_ALL = REP_NAV.concat([REP_NAV_AVIS, REP_NAV_DBADMIN]);
@@ -6537,7 +6537,8 @@ const telLink = (t) => {
 };
 const fullName = (c) => [c && c.prenom, c && c.nom].filter(Boolean).join(" ") || "Sans nom";
 const nz = (s) => String(s != null ? s : "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const repNum = (d) => d && d.numero != null ? String(d.numero).padStart(5, "0") : "\u2014";
+const repNum = (d) => d && d.numero != null ? "R" + String(d.numero).padStart(5, "0") : "\u2014";
+const venteNum = (v) => v && v.numero != null ? "C" + String(v.numero).padStart(5, "0") : "\u2014";
 const fr = (d) => d ? (/* @__PURE__ */ new Date(d + "T00:00")).toLocaleDateString("fr-FR") : "–";
 function left(d) {
   if (!d) return null;
@@ -8066,6 +8067,46 @@ function reptabBodyHtml() {
   if (cnt) cnt.textContent = "· " + list.length + " / " + S.dossiers.length + " au total";
   return !list.length ? '<p class="m">Aucune réparation pour cette recherche.</p>' : '<div class="reptab-wrap"><table class="reptab"><thead>' + head + "</thead><tbody>" + rows + "</tbody></table></div>";
 }
+/* Onglet "Ventes" : tableau complet de TOUTES les ventes, archivées ou non,
+   avec le maximum d'infos sur une ligne et le numéro de vente (format C00001). */
+var VENTAB_Q = "";
+function ventabSearch(v) {
+  VENTAB_Q = v;
+  const el = $("ventabBody");
+  if (el) el.innerHTML = ventabBodyHtml();
+}
+function ventabList() {
+  const q = nz(VENTAB_Q.trim());
+  let list = (S.ventes || []).slice().sort((a, b) => (b.numero || 0) - (a.numero || 0));
+  if (q) {
+    list = list.filter((v) => {
+      const hay = [venteNum(v), venteTitre(v), venteClient(v), v.lieu, v.notes, v.envoi_statut].filter(Boolean).map(nz).join(" · ");
+      return hay.includes(q);
+    });
+  }
+  return list;
+}
+function ventesTableView() {
+  const search = '<div class="card" style="padding:12px;margin-bottom:12px"><label>Rechercher (n°, client, article, lieu, notes…)</label><input value="' + esc(VENTAB_Q) + '" oninput="ventabSearch(this.value)" placeholder="Rechercher…"></div>';
+  return '<h1>Ventes <span class="m" style="font-size:16px" id="ventabCount">· ' + ventabList().length + " / " + (S.ventes || []).length + ' au total</span></h1>' + search + '<div id="ventabBody">' + ventabBodyHtml() + "</div>";
+}
+function ventabBodyHtml() {
+  const list = ventabList();
+  const telOf = (v) => {
+    const c = v.client_id && S.clients && S.clients.find((x) => x.id === v.client_id);
+    return c && c.tel || "";
+  };
+  const head = "<tr><th>N°</th><th>Créé le</th><th>Statut</th><th>Article(s)</th><th>Client</th><th>Téléphone</th><th>Lieu</th><th>Prix</th><th>Payé</th><th>Reste</th><th>Envoi</th><th>Notes</th></tr>";
+  const payeVente = (v) => (+v.acompte_especes || 0) + (+v.acompte_virement || 0) + (+v.paye_especes || 0) + (+v.paye_virement || 0);
+  const envoiCol = (v) => !v.envoi ? "—" : esc([v.envoi_statut || "Envoi prévu", v.transporteur].filter(Boolean).join(" · "));
+  const rows = list.map((v) => {
+    const reste = soldeVente(v);
+    return "<tr onclick=\"editVente('" + v.id + "')\">" + "<td class=\"num\">" + venteNum(v) + "</td>" + "<td>" + (v.created_at ? fr(String(v.created_at).slice(0, 10)) : "—") + "</td>" + "<td>" + (v.archivee ? "Finalisée" : "En cours") + "</td>" + "<td>" + esc(venteTitre(v)) + "</td>" + "<td>" + esc(venteClient(v)) + "</td>" + "<td>" + esc(telOf(v) || "—") + "</td>" + "<td>" + esc(v.lieu || "—") + "</td>" + "<td>" + (v.prix == null ? "—" : eur(v.prix)) + "</td>" + "<td>" + eur(payeVente(v)) + "</td>" + "<td>" + (reste > 0 ? '<span style="color:var(--warn);font-weight:600">' + eur(reste) + "</span>" : reste < 0 ? '<span style="color:var(--bad)">+ ' + eur(-reste) + " trop perçu</span>" : "—") + "</td>" + "<td>" + envoiCol(v) + "</td>" + '<td class="notes">' + esc(v.notes || "") + "</td>" + "</tr>";
+  }).join("");
+  const cnt = $("ventabCount");
+  if (cnt) cnt.textContent = "· " + list.length + " / " + (S.ventes || []).length + " au total";
+  return !list.length ? '<p class="m">Aucune vente pour cette recherche.</p>' : '<div class="reptab-wrap"><table class="reptab"><thead>' + head + "</thead><tbody>" + rows + "</tbody></table></div>";
+}
 function dashPageView() {
   if (DASH_PAGE === "act") return repsPage();
   if (DASH_PAGE === "vente") return ventesPageDash();
@@ -9431,6 +9472,7 @@ const REP = {
     return `<h1>Réparations et ventes</h1>` + piecesHtml + achatHtml + appResHtml() + tabs + body;
   },
   reparationsTable: () => reparationsTableView(),
+  ventesTable: () => ventesTableView(),
   newvente() {
     return `<h1>Nouvelle vente</h1>` + ventesFormHtml(null);
   },
