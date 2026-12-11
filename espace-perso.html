@@ -8026,7 +8026,7 @@ function repsPage() {
 /* Onglet "Réparations" : tableau complet de TOUTES les réparations, tous statuts confondus
    (y compris Remis), avec le maximum d'infos sur une ligne et le numéro de dossier. */
 var REPTAB_Q = "";
-var REPTAB_F = { statut: "", paie: "", from: "", to: "" };
+var REPTAB_F = { couleur: "", statut: "", paie: "", from: "", to: "" };
 function reptabSearch(v) {
   REPTAB_Q = v;
   const el = $("reptabBody");
@@ -8043,7 +8043,7 @@ function reptabSetFilter(k, v) {
   reptabRefresh();
 }
 function reptabClearFilters() {
-  REPTAB_F = { statut: "", paie: "", from: "", to: "" };
+  REPTAB_F = { couleur: "", statut: "", paie: "", from: "", to: "" };
   reptabRefresh();
 }
 /* Pop-up (non déplaçable, via le modal générique #modal) pour voir une note en entier
@@ -8065,18 +8065,23 @@ function repNumColor(d) {
   if (d.statut === "Terminé") return payInfo(d).reste > 0 ? "var(--bad)" : "var(--ok)";
   return "var(--warn)";
 }
-/* Priorité de tri par couleur : rouge (à régler) d'abord, puis orange (en cours), puis vert (terminé) —
-   et non un tri par statut brut. */
-function repNumPrio(d) {
+/* Clé courte de la couleur (pour filtrer) et priorité de tri par couleur :
+   rouge (à régler) d'abord, puis orange (en cours), puis vert (terminé) — et non un tri par statut brut. */
+function repNumColorKey(d) {
   const c = repNumColor(d);
-  if (c === "var(--bad)") return 0;
-  if (c === "var(--warn)") return 1;
-  return 2;
+  if (c === "var(--bad)") return "bad";
+  if (c === "var(--warn)") return "warn";
+  return "ok";
+}
+function repNumPrio(d) {
+  const k = repNumColorKey(d);
+  return k === "bad" ? 0 : k === "warn" ? 1 : 2;
 }
 function reptabList() {
   const f = REPTAB_F;
   const q = nz(REPTAB_Q.trim());
   let list = S.dossiers.slice();
+  if (f.couleur) list = list.filter((d) => repNumColorKey(d) === f.couleur);
   if (f.statut) list = list.filter((d) => d.statut === f.statut);
   if (f.paie === "reste") list = list.filter((d) => payInfo(d).reste > 0);
   if (f.paie === "regle") list = list.filter((d) => payInfo(d).prix != null && payInfo(d).reste <= 0);
@@ -8095,11 +8100,12 @@ function reptabList() {
 function reptabFilterBarHtml() {
   const f = REPTAB_F;
   const opt = (v, t, cur) => '<option value="' + esc(v) + '"' + (cur === v ? " selected" : "") + ">" + esc(t) + "</option>";
+  const couleurSel = `<div><label>Couleur</label><select onchange="reptabSetFilter('couleur', this.value)">` + opt("", "Toutes", f.couleur) + opt("bad", "🔴 À régler", f.couleur) + opt("warn", "🟠 En cours", f.couleur) + opt("ok", "🟢 Remis / réglé", f.couleur) + "</select></div>";
   const statutSel = `<div><label>Statut</label><select onchange="reptabSetFilter('statut', this.value)">` + opt("", "Tous", f.statut) + opt("Devis en cours", "Devis en cours", f.statut) + opt("En cours", "En cours", f.statut) + opt("Terminé", "Terminé", f.statut) + opt("Remis", "Remis", f.statut) + "</select></div>";
   const paieSel = `<div><label>Paiement</label><select onchange="reptabSetFilter('paie', this.value)">` + opt("", "Tous", f.paie) + opt("reste", "À régler", f.paie) + opt("regle", "Réglé", f.paie) + "</select></div>";
   const dates = `<div class="two" style="grid-column:1/-1;margin-top:8px"><div><label>Créé du</label><div class="date-wrap"><input id="reptabFrom" type="date" value="` + esc(f.from) + `" onchange="reptabSetFilter('from', this.value)"><button type="button" class="date-x" title="Effacer" onclick="dateClear('reptabFrom')">×</button></div></div><div><label>Créé au</label><div class="date-wrap"><input id="reptabTo" type="date" value="` + esc(f.to) + `" onchange="reptabSetFilter('to', this.value)"><button type="button" class="date-x" title="Effacer" onclick="dateClear('reptabTo')">×</button></div></div></div>`;
-  const clear = f.statut || f.paie || f.from || f.to ? '<div style="margin-top:8px"><button class="chip" onclick="reptabClearFilters()">Effacer les filtres</button></div>' : "";
-  return '<div class="card" style="padding:12px;margin-bottom:12px"><div class="two">' + statutSel + paieSel + "</div>" + dates + clear + "</div>";
+  const clear = f.couleur || f.statut || f.paie || f.from || f.to ? '<div style="margin-top:8px"><button class="chip" onclick="reptabClearFilters()">Effacer les filtres</button></div>' : "";
+  return '<div class="card" style="padding:12px;margin-bottom:12px"><div class="three" style="margin-bottom:0">' + couleurSel + statutSel + paieSel + "</div>" + dates + clear + "</div>";
 }
 function reparationsTableView() {
   const search = '<div class="card" style="padding:12px;margin-bottom:12px"><label>Rechercher (n°, client, appareil, panne, notes…)</label><input value="' + esc(REPTAB_Q) + '" oninput="reptabSearch(this.value)" placeholder="Rechercher…"></div>';
