@@ -43,6 +43,18 @@ input,select,textarea{width:100%;font:inherit;color:var(--ink);-webkit-text-fill
 .email-sugg{position:fixed;z-index:50;background:var(--surf);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);overflow:auto;max-height:220px}
 .email-sugg-opt{padding:9px 12px;cursor:pointer;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .email-sugg-opt:hover,.email-sugg-opt:active{background:var(--bg)}
+.gs-wrap{position:relative;margin:0 0 16px;max-width:560px}
+.gs-input-box{position:relative}
+.gs-input-box input{margin:0;padding:12px 14px 12px 40px;height:46px;box-sizing:border-box;border-radius:12px;font-size:15px}
+.gs-input-ic{position:absolute;left:13px;top:50%;transform:translateY(-50%);pointer-events:none;color:#8a8f87;display:flex}
+.gs-input-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;padding:6px;cursor:pointer;color:#8a8f87;display:flex}
+.gs-panel{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--surf);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.2);max-height:60vh;overflow:auto;z-index:45}
+.gs-group-title{padding:10px 14px 4px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;color:#8a8f87}
+.gs-item{padding:9px 14px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.gs-item:hover,.gs-item:active{background:var(--bg)}
+.gs-item .t{font-size:14px}
+.gs-item .m{font-size:12px}
+.gs-empty{padding:14px}
 .qr-overlay{position:fixed;inset:0;z-index:90;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
 .qr-box{position:relative;width:min(85vw,360px);aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:#111}
 .qr-box video{width:100%;height:100%;object-fit:cover}
@@ -7455,6 +7467,79 @@ async function copierRecapNonArchive() {
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(enregistrer, repli);
   else repli();
 }
+/* Barre de recherche globale (réparations, ventes, clients, pièces/stock) affichée en haut des pages d'accueil */
+var GS_Q = "";
+function gsResults(q) {
+  const n = nz(q).trim();
+  if (!n) return null;
+  const cap = 6;
+  const dossiers = (S.dossiers || []).filter((d) => nz([repNum(d), d.appareil, d.panne, d.clients ? fullName(d.clients) : "", d.clients ? d.clients.tel : ""].filter(Boolean).join(" ")).indexOf(n) > -1).sort((a, b) => (+b.numero || 0) - (+a.numero || 0)).slice(0, cap);
+  const ventes = (S.ventes || []).filter((v) => nz([venteNum(v), venteTitre(v), venteClient(v)].filter(Boolean).join(" ")).indexOf(n) > -1).sort((a, b) => (+b.numero || 0) - (+a.numero || 0)).slice(0, cap);
+  const clients = (S.clients || []).filter((c) => !c.deleted_at && nz([fullName(c), c.tel, c.mail].filter(Boolean).join(" ")).indexOf(n) > -1).slice(0, cap);
+  const stock = (S.stock || []).filter((s) => nz([s.sku, s.nom, s.type, s.modele].filter(Boolean).join(" ")).indexOf(n) > -1).slice(0, cap);
+  return { dossiers, ventes, clients, stock };
+}
+function gsResultsHtml(q) {
+  const r = gsResults(q);
+  if (!r) return "";
+  const total = r.dossiers.length + r.ventes.length + r.clients.length + r.stock.length;
+  if (!total) return '<div class="gs-panel"><div class="gs-empty m">Aucun résultat pour « ' + esc(q.trim()) + ' ».</div></div>';
+  const item = (t, sub, onclick) => '<div class="gs-item" onclick="' + onclick + '"><div class="t">' + t + "</div>" + (sub ? '<div class="m">' + sub + "</div>" : "") + "</div>";
+  const group = (titre, html) => html ? '<div class="gs-group"><div class="gs-group-title">' + titre + "</div>" + html + "</div>" : "";
+  const dHtml = r.dossiers.map((d) => item(esc(repNum(d) + " · " + (d.appareil || "Réparation")), esc([d.clients ? fullName(d.clients) : "", d.panne].filter(Boolean).join(" · ")), "gsOpenDossier('" + d.id + "')")).join("");
+  const vHtml = r.ventes.map((v) => item(esc(venteNum(v) + " · " + venteTitre(v)), esc(venteClient(v)), "gsOpenVente('" + v.id + "')")).join("");
+  const cHtml = r.clients.map((c) => item(esc(fullName(c)), esc([c.tel, c.mail].filter(Boolean).join(" · ")), "gsOpenClient('" + c.id + "')")).join("");
+  const sHtml = r.stock.map((s) => item(esc(s.nom + (s.modele ? " · " + s.modele : "")), esc("SKU " + s.sku + " · " + (+s.qte || 0) + " en stock"), "gsOpenStock('" + s.sku + "')")).join("");
+  return '<div class="gs-panel">' + group("Réparations", dHtml) + group("Ventes", vHtml) + group("Clients", cHtml) + group("Pièces / Stock", sHtml) + "</div>";
+}
+function gsBarHtml() {
+  return '<div class="gs-wrap"><div class="gs-input-box"><span class="gs-input-ic">' + ICON_SEARCH + '</span><input id="gsInput" value="' + esc(GS_Q) + '" placeholder="Rechercher une réparation, une vente, un client, une pièce…" oninput="gsInput(this.value)" onfocus="gsInput(this.value)">' + (GS_Q ? '<button class="gs-input-clear" title="Effacer" aria-label="Effacer" onclick="gsClose()">' + ICON_X + "</button>" : "") + '</div><div id="gsResults">' + (GS_Q ? gsResultsHtml(GS_Q) : "") + "</div></div>";
+}
+function gsInput(val) {
+  GS_Q = val;
+  const panel = $("gsResults");
+  if (panel) panel.innerHTML = val.trim() ? gsResultsHtml(val) : "";
+  const clearBtn = document.querySelector(".gs-input-clear");
+  const box = document.querySelector(".gs-input-box");
+  if (box && !clearBtn && val) box.insertAdjacentHTML("beforeend", '<button class="gs-input-clear" title="Effacer" aria-label="Effacer" onclick="gsClose()">' + ICON_X + "</button>");
+  if (box && clearBtn && !val) clearBtn.remove();
+}
+function gsClose() {
+  GS_Q = "";
+  const input = $("gsInput");
+  if (input) input.value = "";
+  const panel = $("gsResults");
+  if (panel) panel.innerHTML = "";
+  const clearBtn = document.querySelector(".gs-input-clear");
+  if (clearBtn) clearBtn.remove();
+}
+function gsOpenDossier(id) {
+  gsClose();
+  openD(id);
+}
+function gsOpenVente(id) {
+  gsClose();
+  const v = (S.ventes || []).find((x) => x.id === id);
+  if (!v) return;
+  if (v.archivee) dashGo("ventes", { mois: String(v.date_effectue || v.date_rdv || "").slice(0, 7) || "ALL", focus: "vb-" + v.id });
+  else dashGo("dossiers", { tab: "ventes", focus: "vc-" + v.id });
+}
+function gsOpenClient(id) {
+  gsClose();
+  CLI_OPEN = id;
+  FOCUS_ID = "cli-" + id;
+  go("clients");
+  setTimeout(() => {
+    FOCUS_ID = null;
+  }, 1500);
+}
+function gsOpenStock(sku) {
+  gsClose();
+  dashGo("stock", { focus: "s-" + sku });
+}
+document.addEventListener("click", (e) => {
+  if (GS_Q && !e.target.closest(".gs-wrap")) gsClose();
+});
 function dashboardView() {
   DASH_ACT = [];
   const { today, cur, act, aDeposer, enRetard, pret, aCmd, ouv, mois, archTous, stockBasL, depMois, achatL, achatQ, appResL, appResQ, pieceResL, pieceResQ, aAttente, vAttente, aAttenteTotal, termineImpaye, termineImpayeTotal } = dashData();
@@ -7534,7 +7619,7 @@ function dashboardView() {
   const next = act.filter((d) => d.echeance && d.statut !== "Terminé").sort((x, y) => x.echeance < y.echeance ? -1 : x.echeance > y.echeance ? 1 : 0).slice(0, 6);
   const rows = next.map((d) => `<div class="card" style="cursor:pointer" onclick="openD('` + d.id + `')"><div class="row" style="align-items:center"><div><div class="t">` + esc(d.appareil || "Réparation") + '</div><div class="m">' + esc(d.clients ? fullName(d.clients) : "") + '</div></div><span class="chip' + (d.echeance < today ? " late" : "") + '">' + fr(d.echeance) + "</span></div></div>").join("");
   const section = (titre, cartes) => "<h2>" + titre + '</h2><div class="dash-grid">' + cartes + "</div>";
-  return '<div class="dash-page"><h1>Tableau de bord</h1>' + topRow + section("Réparations", grp(["Réparations en cours", "À déposer", "En retard", "Prêts à récupérer", "Terminées non payées", "Paiements en attente"])) + section("Ventes", grp(["Ventes en cours", "Ventes du mois", "C.A. global", "Dépenses", "Bénéfice", "Appareils à commander", "Appareils réservés"])) + section("Stock", grp(["Pièces à commander", "Pièces réservées", "Stock bas"])) + "<h2>Statistiques</h2>" + charts + "<h2>Prochaines remises</h2>" + rows + "</div>";
+  return '<div class="dash-page">' + gsBarHtml() + '<h1>Tableau de bord</h1>' + topRow + section("Réparations", grp(["Réparations en cours", "À déposer", "En retard", "Prêts à récupérer", "Terminées non payées", "Paiements en attente"])) + section("Ventes", grp(["Ventes en cours", "Ventes du mois", "C.A. global", "Dépenses", "Bénéfice", "Appareils à commander", "Appareils réservés"])) + section("Stock", grp(["Pièces à commander", "Pièces réservées", "Stock bas"])) + "<h2>Statistiques</h2>" + charts + "<h2>Prochaines remises</h2>" + rows + "</div>";
 }
 var DASH_PAGE = null;
 function dashPage(key) {
@@ -9649,7 +9734,7 @@ const REP = {
     ];
     const statH = stats.map(([k, l, v, alert]) => `<button class="card acc-stat" onclick="dashPage('` + k + `')"><div class="acc-l">` + l + '</div><div class="acc-v' + (alert ? " alert" : "") + '">' + v + "</div></button>").join("");
     const navH = REP_NAV_ALL.filter(([v]) => v !== "accueil").map(([v, l]) => `<button class="card acc-nav" onclick="go('` + v + `')">` + esc(l) + " →</button>").join("");
-    return '<h1>Accueil</h1><h2>Les plus importants</h2><div class="acc-grid">' + statH + '</div><h2>Accès rapide</h2><div class="acc-grid">' + navH + "</div>";
+    return gsBarHtml() + '<h1>Accueil</h1><h2>Les plus importants</h2><div class="acc-grid">' + statH + '</div><h2>Accès rapide</h2><div class="acc-grid">' + navH + "</div>";
   },
   dashboard: () => dashboardView(),
   depenses: () => depensesPage(),
@@ -12983,7 +13068,7 @@ function cliHtml(q) {
     const open = CLI_OPEN === c.id;
     const alerte = cliAlerte(c);
     const row = `<div class="cli-row" style="cursor:pointer" onclick="toggleCli('` + c.id + `')"><div><b>` + esc(fullName(c)) + "</b>" + (c.deleted_at ? ' <span class="chip late">Supprimé</span>' : "") + '</div><div class="cli-c" data-l="Numéro">' + telLink(c.tel) + '</div><div class="cli-c" data-l="Mail">' + esc(c.mail || "") + '</div><div class="cli-c" data-l="Adresse">' + esc([c.adr, c.ville].filter(Boolean).join(", ")) + '</div><div class="cli-c" data-l="CP">' + esc(c.cp || "") + '</div><div class="cli-c" data-l="Créé le">' + (c.created_at ? fr(String(c.created_at).slice(0, 10)) : "–") + '</div><button class="cli-caret" aria-label="' + (open ? "Replier" : "Dérouler") + '" title="' + (open ? "Replier" : "Dérouler") + '">' + (open ? UP : DOWN) + "</button></div>" + (alerte ? '<span class="cli-alert" title="Un appareil de ce client n’est plus dans la base Appareils">!</span>' : "") + (c.auth_user_id ? "" : '<span class="cli-alert-compte" title="Compte non créé"></span>');
-    if (!open) return '<div class="card cli-card" data-cid="' + c.id + '">' + row + "</div>";
+    if (!open) return '<div class="card cli-card" data-cid="' + c.id + '" id="cli-' + c.id + '">' + row + "</div>";
     const compteInfo = c.auth_user_id ? '<span class="chip ok">Compte créé</span> ' + (c.infos_verifiees_at ? '<span class="chip ok">Infos vérifiées</span>' : '<span class="chip warn">Infos à vérifier</span>') : S.inv.find((i) => i.client_id === c.id && !i.used_at) ? 'Code d’invitation : <span class="code">' + esc(S.inv.find((i) => i.client_id === c.id && !i.used_at).code) + "</span>" : `<button class="chip" onclick="newCode('` + c.id + `')">Générer un code</button>`;
     const acc = aPayerHtml(c) + " " + bonAchatHtml(c);
     const actions = c.deleted_at ? `<button class="btn" onclick="restoreCli('` + c.id + `')">Restaurer</button><button class="btn ghost" style="color:var(--bad);border-color:var(--bad)" onclick="purgeCli('` + c.id + `')">Supprimer définitivement</button>` : `<button class="btn" onclick="editCli('` + c.id + `')">Modifier</button><button class="btn ghost" onclick="softDelCli('` + c.id + `')">Supprimer</button>`;
@@ -12992,7 +13077,7 @@ function cliHtml(q) {
     const barre = '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid var(--line)"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' + acc + "</div>" + icones + "</div>";
     const devs = S.devices.filter((d) => d.client_id === c.id);
     const inner = barre + (dp ? devPage(dp) : (c.notes ? '<div class="m" style="margin-top:6px">' + esc(c.notes) + "</div>" : "") + '<div id="cEd"></div><h2 style="font-size:15px;margin:12px 0 4px">Appareils</h2>' + devs.map((d) => devCompact(d)).join("") + `<div style="display:flex;align-items:center;gap:10px;margin-top:10px"><button class="btn ghost sq" title="Ajouter un appareil" aria-label="Ajouter un appareil" onclick="showDevForm(null,'` + c.id + `')"><span class="ic"></span></button><span class="m">Ajouter un appareil</span></div><div id="devForm"></div><div class="err" id="cliErr"></div>` + cliAchatsHtml(c) + cliPretsHtml(c) + cliQualiHtml(c));
-    return '<div class="card cli-card" data-cid="' + c.id + '">' + row + '<div class="cli-body-wrap' + (CLI_NOANIM ? " cli-still" : "") + '" data-cli-body="' + c.id + '"><div class="cli-body"><div class="cli-in">' + inner + "</div></div></div></div>";
+    return '<div class="card cli-card" data-cid="' + c.id + '" id="cli-' + c.id + '">' + row + '<div class="cli-body-wrap' + (CLI_NOANIM ? " cli-still" : "") + '" data-cli-body="' + c.id + '"><div class="cli-body"><div class="cli-in">' + inner + "</div></div></div></div>";
   }).join("");
   if (!rows) return '<p class="m">' + (CLI_TRASH ? "La corbeille est vide." : "Aucun client.") + "</p>";
   return (list.length ? '<div class="cli-head"><div>Prénom Nom</div><div>Numéro</div><div>Mail</div><div>Adresse</div><div>CP</div><div>Créé le</div><div></div></div>' : "") + rows;
