@@ -9849,6 +9849,7 @@ const REP = {
       <label>Type</label><select id="nT"><option>Réparation</option><option>Mod</option><option>SAV</option></select>
       <label>Appareil du client</label><select id="nD" onchange="nDPick()"><option value="">- choisis d’abord un client -</option></select>
       <label>Panne / prestation *</label><select id="nR" onchange="nRPick()"><option value="">- choisis d’abord un appareil -</option></select>
+      <div id="nRQbox"></div>
       <input id="nW" placeholder="Nom de la prestation" style="display:none;margin-top:6px">
       <div class="two"><div><label>Prix (€)</label><input id="nP" inputmode="decimal" placeholder="à définir" oninput="nFinal()"></div><div><label>Durée de réparation</label><input id="nDu" placeholder="Ex. 1h"></div></div>
       ${repLBouton("n")}
@@ -14710,16 +14711,51 @@ function devPage(d) {
 var DEV_REP_OPEN = null;
 /* Plusieurs réparations dans une même prestation (ex. écran + batterie), chacune avec son prix */
 var REP_L = { d: [], n: [] };
+/* Qualité de pièce choisie pour la réparation en cours de saisie (écran d'origine / compatible, etc.) */
+var REP_QUAL = { d: null, n: null };
 function repLChamps(k) {
-  return k === "d" ? { r: "drR", w: "drW", p: "drP", du: "drDu", rm: "drRm", ru: "drRu", box: "drL" } : { r: "nR", w: "nW", p: "nP", du: "nDu", rm: "nRm", ru: "nRu", box: "nL" };
+  return k === "d" ? { r: "drR", w: "drW", p: "drP", du: "drDu", rm: "drRm", ru: "drRu", box: "drL", qbox: "drRQbox" } : { r: "nR", w: "nW", p: "nP", du: "nDu", rm: "nRm", ru: "nRu", box: "nL", qbox: "nRQbox" };
+}
+/* Construit (et affiche) le menu « Choisir la pièce » quand la réparation du catalogue a plusieurs qualités (écran d'origine, compatible, etc.) */
+function repQualRefresh(k, r) {
+  const F = repLChamps(k), box = $(F.qbox);
+  if (!box) return;
+  const sorted = r ? catQualSorted(r) : [];
+  if (!r || sorted.length < 2) {
+    box.innerHTML = "";
+    REP_QUAL[k] = sorted.length === 1 ? { sku: sorted[0].sku, qte: 1, label: sorted[0].label } : null;
+    if (REP_QUAL[k] && $(F.p) && !$(F.p).value.trim()) $(F.p).value = String(+sorted[0].prix);
+    return;
+  }
+  const opt = (q) => '<option value="' + esc(q.id) + '">' + esc(q.label) + " — " + eur(q.prix) + (q.duree ? " · " + esc(q.duree) : "") + "</option>";
+  box.innerHTML = '<label>Choisir la pièce (' + sorted.length + " possibilités)</label><select id=\"" + F.qbox + "Sel\" onchange=\"repQualPick('" + k + '\')">' + sorted.map(opt).join("") + "</select>";
+  repQualPick(k, sorted[0].id);
+}
+function repQualPick(k, forceId) {
+  const F = repLChamps(k), sel = $(F.qbox + "Sel"), rv = $(F.r) ? $(F.r).value : "";
+  const r = S.catalogue.find((x) => String(x.id) === rv);
+  const qid = forceId || (sel ? sel.value : "");
+  const q = r && r.qualites ? r.qualites.find((x) => x.id === qid) : null;
+  if (sel && forceId) sel.value = forceId;
+  if (!q) {
+    REP_QUAL[k] = null;
+    return;
+  }
+  REP_QUAL[k] = { sku: q.sku, qte: 1, label: q.label };
+  if ($(F.p)) $(F.p).value = String(+q.prix);
+  if ($(F.du) && q.duree) $(F.du).value = q.duree;
+  if (k === "d") devRepLive();
+  else nFinal();
 }
 function repLCourante(k) {
   const F = repLChamps(k), rv = $(F.r) ? $(F.r).value : "";
-  const nom = rv === "autre" ? $(F.w).value.trim() : rv ? String((S.catalogue.find((x) => String(x.id) === rv) || {}).reparation || "") : "";
+  const cat = rv && rv !== "autre" ? S.catalogue.find((x) => String(x.id) === rv) : null;
+  const q = REP_QUAL[k];
+  const nom = rv === "autre" ? $(F.w).value.trim() : cat ? cat.reparation + (q && q.label ? " (" + q.label + ")" : "") : "";
   const px = $(F.p) ? String($(F.p).value).trim().replace(",", ".") : "";
   const rmTxt = $(F.rm) ? String($(F.rm).value).trim().replace(",", ".") : "", rm = rmTxt === "" ? 0 : parseFloat(rmTxt), pct = $(F.ru) ? $(F.ru).value === "pct" : false;
   const prix = px === "" ? null : parseFloat(px);
-  return { nom, prix, pxTxt: px, rmTxt, rm, pct, fin: prix == null || isNaN(prix) ? null : nRemise(prix, rm > 0 ? rm : 0, pct) };
+  return { nom, prix, pxTxt: px, rmTxt, rm, pct, fin: prix == null || isNaN(prix) ? null : nRemise(prix, rm > 0 ? rm : 0, pct), sku: cat && q ? q.sku : null, qte: cat && q ? q.qte || 1 : 1 };
 }
 function repRemiseOk(c) {
   return c.rmTxt === "" || (!isNaN(c.rm) && c.rm >= 0 && !(c.pct && c.rm > 100));
@@ -14741,11 +14777,13 @@ function repLAdd(k) {
     toast("Remise invalide.");
     return;
   }
-  REP_L[k].push({ nom: c.nom, prix: c.prix, rm: c.rm > 0 ? c.rm : 0, pct: c.pct, fin: c.fin });
+  REP_L[k].push({ nom: c.nom, prix: c.prix, rm: c.rm > 0 ? c.rm : 0, pct: c.pct, fin: c.fin, sku: c.sku, qte: c.qte });
   $(F.r).value = "";
   $(F.w).value = "";
   $(F.w).style.display = "none";
   $(F.p).value = "";
+  if ($(F.qbox)) $(F.qbox).innerHTML = "";
+  REP_QUAL[k] = null;
   if ($(F.rm)) $(F.rm).value = "";
   repLDraw(k);
 }
@@ -14756,7 +14794,7 @@ function repLDel(k, i) {
 /* Toutes les réparations : celles ajoutées + celle en cours de saisie */
 function repLTout(k) {
   const c = repLCourante(k), L = REP_L[k].slice();
-  if (c.nom) L.push({ nom: c.nom, prix: isNaN(c.prix) ? null : c.prix, rm: c.rm > 0 && repRemiseOk(c) ? c.rm : 0, pct: c.pct, fin: isNaN(c.prix) || !repRemiseOk(c) ? (isNaN(c.prix) ? null : c.prix) : c.fin });
+  if (c.nom) L.push({ nom: c.nom, prix: isNaN(c.prix) ? null : c.prix, rm: c.rm > 0 && repRemiseOk(c) ? c.rm : 0, pct: c.pct, fin: isNaN(c.prix) || !repRemiseOk(c) ? (isNaN(c.prix) ? null : c.prix) : c.fin, sku: c.sku, qte: c.qte });
   const avecPrix = L.filter((x) => x.prix != null);
   const r2 = (n) => Math.round(n * 100) / 100;
   const base = avecPrix.length ? r2(avecPrix.reduce((a, x) => a + x.prix, 0)) : NaN, total = avecPrix.length ? r2(avecPrix.reduce((a, x) => a + x.fin, 0)) : NaN;
@@ -14798,6 +14836,7 @@ function devRepToggle(id) {
   DEV_REP_OPEN = DEV_REP_OPEN === id ? null : id;
   PIECES_PREV.d = [];
   REP_L.d = [];
+  REP_QUAL.d = null;
   CLI_NOANIM = true;
   render();
 }
@@ -14875,30 +14914,40 @@ async function piecesPrevLier(dossierId, k) {
   }
   PIECES_PREV[k] = [];
 }
-/* Pièce par défaut liée à une réparation du catalogue (Réparations & Mods) : ajoutée automatiquement à la création de la prestation. */
+/* Réserve une pièce précise (sku) pour un dossier, qu'elle vienne d'une qualité choisie ou du catalogue. */
+async function lierPieceParSku(dossierId, sku, qte) {
+  const s = S.stock.find((x) => x.sku === sku);
+  if (!s) return;
+  const q = qte || 1;
+  if (s.qte >= q) {
+    const up = await SB.from("stock").update({ qte: s.qte - q, res: s.res + q }).eq("sku", s.sku);
+    if (up.error) {
+      toast(msgErr(up.error));
+      return;
+    }
+    s.qte -= q;
+    s.res += q;
+    const { error } = await SB.from("pieces_dossier").insert(Object.assign({ dossier_id: dossierId, nom: s.nom, qte: q, statut: "Réservée", sku: s.sku }, stkCoutPiece(s.sku)));
+    if (error) toast(msgErr(error));
+  } else {
+    const { error } = await SB.from("pieces_dossier").insert(Object.assign({ dossier_id: dossierId, nom: s.nom, qte: q, statut: "À commander", sku: s.sku }, stkCoutPiece(s.sku)));
+    if (error) toast(msgErr(error));
+  }
+}
+/* Pièce liée à une réparation du catalogue (Réparations & Mods) : ajoutée automatiquement à la création de la prestation.
+   Si la ligne porte déjà un sku précis (qualité choisie dans le formulaire, ex. écran d'origine vs compatible), on l'utilise
+   directement ; sinon on retombe sur la pièce par défaut du catalogue (piece_sku / pieces_auto). */
 async function autoLierPiecesCatalogue(dossierId, dev, lignes) {
   if (!dev || !lignes || !lignes.length) return;
   for (const l of lignes) {
+    if (l.sku) {
+      await lierPieceParSku(dossierId, l.sku, l.qte || 1);
+      continue;
+    }
     const r = (S.catalogue || []).find((c) => c.reparation === l.nom && nz(c.modele) === nz(dev.modele) && (c.appareil === "Mods" ? c.cible === dev.type : c.appareil === dev.type));
     if (!r) continue;
     for (const pa of catPiecesAuto(r)) {
-      const s = S.stock.find((x) => x.sku === pa.sku);
-      if (!s) continue;
-      const qte = pa.qte || 1;
-      if (s.qte >= qte) {
-        const up = await SB.from("stock").update({ qte: s.qte - qte, res: s.res + qte }).eq("sku", s.sku);
-        if (up.error) {
-          toast(msgErr(up.error));
-          continue;
-        }
-        s.qte -= qte;
-        s.res += qte;
-        const { error } = await SB.from("pieces_dossier").insert(Object.assign({ dossier_id: dossierId, nom: s.nom, qte, statut: "Réservée", sku: s.sku }, stkCoutPiece(s.sku)));
-        if (error) toast(msgErr(error));
-      } else {
-        const { error } = await SB.from("pieces_dossier").insert(Object.assign({ dossier_id: dossierId, nom: s.nom, qte, statut: "À commander", sku: s.sku }, stkCoutPiece(s.sku)));
-        if (error) toast(msgErr(error));
-      }
+      await lierPieceParSku(dossierId, pa.sku, pa.qte || 1);
     }
   }
 }
@@ -14910,7 +14959,7 @@ function devRepsBloc(d) {
 }
 function devRepForm(d) {
   const k = d.id, L = (t) => '<div class="dr-l">' + t + "</div>";
-  return '<div class="dr-form"><div class="dr-head"><div class="dr-thumb">' + (modelePhoto(d) ? '<img src="' + modelePhoto(d) + '" alt="">' : ICON_IMG) + '</div><div style="min-width:0"><div class="dr-k">Nouvelle prestation</div><div class="t" style="overflow-wrap:anywhere">' + esc(devNom(d)) + (d.couleur ? " · " + esc(d.couleur) : "") + '</div></div></div><div class="dr-grid"><div class="dr-full">' + L("Réparation") + `<select id="drR" onchange="devRepPick('` + k + `')"><option value="">- choisir dans le catalogue -</option>` + nRepOpts(d) + '<option value="autre">Autre (saisie libre)…</option></select><input id="drW" placeholder="Nom de la réparation" style="display:none;margin-top:6px" oninput="devRepLive()"></div><div>' + L("Prix (€)") + '<input id="drP" inputmode="decimal" placeholder="0" oninput="devRepLive()"></div><div>' + L("Remise") + '<div style="display:flex;gap:6px"><input id="drRm" inputmode="decimal" placeholder="0" oninput="devRepLive()" style="flex:1;min-width:0"><select id="drRu" onchange="devRepLive()" style="width:auto"><option value="eur">€</option><option value="pct">%</option></select></div></div><div class="dr-full">' + repLBouton("d") + '</div><div>' + L("Durée") + '<input id="drDu" placeholder="ex. 2 h" oninput="devRepLive()"></div><div>' + L("Prêt pour le") + '<div class="date-wrap"><input id="drE" type="date" onchange="devRepLive()"><button type="button" class="date-x" title="Effacer" onclick="dateClear(&apos;drE&apos;)">×</button></div></div><div class="dr-full">' + L("Notes") + '<textarea id="drNo" rows="2" placeholder="Facultatif"></textarea></div></div>' + piecesChoixHtml("d") + '<div id="drPrev" class="dr-prev">' + devRepPreviewHtml({ name: "", base: NaN, fin: NaN, rm: 0, pct: false, duree: "", echeance: "" }) + `</div><div id="drErr" class="err"></div><button class="btn" style="width:100%" onclick="devRepCreate('` + k + `')">Créer la réparation</button></div>`;
+  return '<div class="dr-form"><div class="dr-head"><div class="dr-thumb">' + (modelePhoto(d) ? '<img src="' + modelePhoto(d) + '" alt="">' : ICON_IMG) + '</div><div style="min-width:0"><div class="dr-k">Nouvelle prestation</div><div class="t" style="overflow-wrap:anywhere">' + esc(devNom(d)) + (d.couleur ? " · " + esc(d.couleur) : "") + '</div></div></div><div class="dr-grid"><div class="dr-full">' + L("Réparation") + `<select id="drR" onchange="devRepPick('` + k + `')"><option value="">- choisir dans le catalogue -</option>` + nRepOpts(d) + '<option value="autre">Autre (saisie libre)…</option></select><div id="drRQbox"></div><input id="drW" placeholder="Nom de la réparation" style="display:none;margin-top:6px" oninput="devRepLive()"></div><div>' + L("Prix (€)") + '<input id="drP" inputmode="decimal" placeholder="0" oninput="devRepLive()"></div><div>' + L("Remise") + '<div style="display:flex;gap:6px"><input id="drRm" inputmode="decimal" placeholder="0" oninput="devRepLive()" style="flex:1;min-width:0"><select id="drRu" onchange="devRepLive()" style="width:auto"><option value="eur">€</option><option value="pct">%</option></select></div></div><div class="dr-full">' + repLBouton("d") + '</div><div>' + L("Durée") + '<input id="drDu" placeholder="ex. 2 h" oninput="devRepLive()"></div><div>' + L("Prêt pour le") + '<div class="date-wrap"><input id="drE" type="date" onchange="devRepLive()"><button type="button" class="date-x" title="Effacer" onclick="dateClear(&apos;drE&apos;)">×</button></div></div><div class="dr-full">' + L("Notes") + '<textarea id="drNo" rows="2" placeholder="Facultatif"></textarea></div></div>' + piecesChoixHtml("d") + '<div id="drPrev" class="dr-prev">' + devRepPreviewHtml({ name: "", base: NaN, fin: NaN, rm: 0, pct: false, duree: "", echeance: "" }) + `</div><div id="drErr" class="err"></div><button class="btn" style="width:100%" onclick="devRepCreate('` + k + `')">Créer la réparation</button></div>`;
 }
 function devRepPick(k) {
   const v = $("drR").value, w = $("drW");
@@ -14919,12 +14968,14 @@ function devRepPick(k) {
     w.value = "";
     $("drP").value = "";
     $("drDu").value = "";
+    repQualRefresh("d", null);
   } else {
     const r = S.catalogue.find((x) => String(x.id) === v);
     w.style.display = "none";
     w.value = r ? r.reparation : "";
     $("drP").value = r && r.prix != null && !isNaN(+r.prix) ? String(+r.prix) : "";
     if (!(REP_L.d.length && $("drDu").value.trim())) $("drDu").value = r && r.duree ? r.duree : "";
+    repQualRefresh("d", r);
   }
   devRepLive();
 }
@@ -15497,6 +15548,8 @@ function nDPick() {
   $("nP").value = "";
   $("nDu").value = "";
   $("nRm").value = "";
+  if ($("nRQbox")) $("nRQbox").innerHTML = "";
+  REP_QUAL.n = null;
   nFinal();
 }
 function nRPick() {
@@ -15506,12 +15559,14 @@ function nRPick() {
     w.value = "";
     $("nP").value = "";
     $("nDu").value = "";
+    repQualRefresh("n", null);
   } else {
     const r = S.catalogue.find((x) => String(x.id) === v);
     w.style.display = "none";
     w.value = r ? r.reparation : "";
     $("nP").value = r && r.prix != null && !isNaN(+r.prix) ? String(+r.prix) : "";
     if (!(REP_L.n.length && $("nDu").value.trim())) $("nDu").value = r && r.duree ? r.duree : "";
+    repQualRefresh("n", r);
   }
   nFinal();
 }
