@@ -6568,7 +6568,7 @@ function jours(n) {
 function pcs(id) {
   return S.pieces.filter((p) => p.dossier_id === id);
 }
-let S = { dossiers: [], pieces: [], clients: [], stock: [], inv: [], devices: [], catalogue: [], sav: [], feedback: [], avisClients: [], liensUtiles: [], frpEntries: [], ventes: [], stockApp: [], depenses: [], appBase: [], partnerStock: [], partnerDepenses: [] };
+let S = { dossiers: [], pieces: [], clients: [], stock: [], inv: [], devices: [], catalogue: [], sav: [], feedback: [], avisClients: [], liensUtiles: [], frpEntries: [], ventes: [], stockApp: [], depenses: [], appBase: [], partnerStock: [], partnerDepenses: [], dettes: [] };
 let ME = null, ROLE = null, VIEW = "dossiers", DOSSIER = null, CM = AUTH_LINK_ERROR_MSG ? "forgot" : "login", RECOVERY = RECOVERY_LINK;
 function toast(msg) {
   const t = document.createElement("div");
@@ -7238,6 +7238,7 @@ async function go(v) {
   }
   if (v === "liens" && ROLE === "rep") await liensCharger();
   if (v === "frp" && ROLE === "rep") await frpCharger();
+  if (v === "dettes" && ROLE === "rep") await dettesCharger();
   render();
 }
 function saveNav() {
@@ -8456,7 +8457,7 @@ function toggleOutils(ev) {
   }
   /* On ne touche qu'à la barre : la page principale n'est pas redessinée */
   nav.querySelectorAll(".nav-outils-item").forEach(function (e) { e.remove(); });
-  var on = VIEW === "frp" || VIEW === "liens" || VIEW === "testeurManette" || VIEW === "tva";
+  var on = VIEW === "frp" || VIEW === "liens" || VIEW === "testeurManette" || VIEW === "tva" || VIEW === "dettes";
   btn.className = "nav-outils";
   btn.textContent = "Outils " + (OUTILS_OPEN ? "\u25b4" : "\u25be");
   if (OUTILS_OPEN) {
@@ -8467,12 +8468,12 @@ function toggleOutils(ev) {
   }
 }
 function navOutils() {
-  const on = VIEW === "frp" || VIEW === "liens" || VIEW === "testeurManette" || VIEW === "tva";
+  const on = VIEW === "frp" || VIEW === "liens" || VIEW === "testeurManette" || VIEW === "tva" || VIEW === "dettes";
   return '<button class="nav-outils" onclick="toggleOutils(event)">Outils ' + (OUTILS_OPEN ? "\u25b4" : "\u25be") + "</button>";
 }
 function outilsInlineHtml() {
   if (!OUTILS_OPEN) return "";
-  return '<button class="nav-outils-item' + (VIEW === "frp" ? " on" : "") + '" onclick="go(\'frp\')">FRP Bypass</button>' + '<button class="nav-outils-item' + (VIEW === "liens" ? " on" : "") + '" onclick="go(\'liens\')">Liens externes</button>' + '<button class="nav-outils-item' + (VIEW === "testeurManette" ? " on" : "") + '" onclick="go(\'testeurManette\')">Testeur de manette</button>' + '<button class="nav-outils-item' + (VIEW === "tva" ? " on" : "") + '" onclick="go(\'tva\')">Conversion de TVA</button>' + '<button class="nav-outils-item" onclick="toggleOutils();openCalc()">Calculatrice</button>';
+  return '<button class="nav-outils-item' + (VIEW === "frp" ? " on" : "") + '" onclick="go(\'frp\')">FRP Bypass</button>' + '<button class="nav-outils-item' + (VIEW === "liens" ? " on" : "") + '" onclick="go(\'liens\')">Liens externes</button>' + '<button class="nav-outils-item' + (VIEW === "testeurManette" ? " on" : "") + '" onclick="go(\'testeurManette\')">Testeur de manette</button>' + '<button class="nav-outils-item' + (VIEW === "tva" ? " on" : "") + '" onclick="go(\'tva\')">Conversion de TVA</button>' + '<button class="nav-outils-item' + (VIEW === "dettes" ? " on" : "") + '" onclick="go(\'dettes\')">Dettes</button>' + '<button class="nav-outils-item" onclick="toggleOutils();openCalc()">Calculatrice</button>';
 }
 /* Calculatrice : popup déplaçable (même mécanisme de drag que le panneau Suggestions) */
 var CALC_OPEN = false;
@@ -8718,6 +8719,121 @@ function tvaHtml() {
     '<label>Prix HT (hors taxe)</label><input id="tvaHt" type="number" step="0.01" inputmode="decimal" placeholder="0.00" oninput="tvaRecalc(\'ht\')">' +
     '<label>Prix TTC (toutes taxes comprises)</label><input id="tvaTtc" type="number" step="0.01" inputmode="decimal" placeholder="0.00" oninput="tvaRecalc(\'ttc\')">' +
     "</div>";
+}
+/* Dettes : ce que je dois à des gens, et ce que des gens me doivent. */
+var DETTE_OPEN = { je_dois: false, on_me_doit: false };
+var DETTE_EDIT = null;
+function detteToggleOpen(sens) {
+  DETTE_OPEN[sens] = !DETTE_OPEN[sens];
+  render();
+}
+function detteEditToggle(id) {
+  DETTE_EDIT = DETTE_EDIT === id ? null : id;
+  render();
+}
+async function dettesCharger() {
+  const r = await SB.from("dettes").select("*").order("created_at", { ascending: false });
+  if (r.error) {
+    toast("Dettes : " + msgErr(r.error));
+    return;
+  }
+  S.dettes = r.data || [];
+}
+function detteMontantValide(txt) {
+  const n = parseFloat(String(txt).replace(",", "."));
+  return isNaN(n) || n < 0 ? null : Math.round(n * 100) / 100;
+}
+async function detteAjouter(sens) {
+  const err = $("dtErr-" + sens);
+  err.textContent = "";
+  const nom = $("dtNom-" + sens).value.trim();
+  const montant = detteMontantValide($("dtMontant-" + sens).value);
+  const note = $("dtNote-" + sens).value.trim();
+  if (!nom) {
+    err.textContent = "Écris un nom.";
+    return;
+  }
+  if (montant == null) {
+    err.textContent = "Montant invalide.";
+    return;
+  }
+  const { error } = await SB.from("dettes").insert({ sens, nom, montant, note: note || null });
+  if (error) {
+    err.textContent = msgErr(error);
+    return;
+  }
+  DETTE_OPEN[sens] = false;
+  flash("Dette ajoutée");
+  await dettesCharger();
+  render();
+}
+async function detteEnregistrer(id) {
+  const err = $("dteErr-" + id);
+  err.textContent = "";
+  const nom = $("dteNom-" + id).value.trim();
+  const montant = detteMontantValide($("dteMontant-" + id).value);
+  const note = $("dteNote-" + id).value.trim();
+  if (!nom) {
+    err.textContent = "Écris un nom.";
+    return;
+  }
+  if (montant == null) {
+    err.textContent = "Montant invalide.";
+    return;
+  }
+  const { error } = await SB.from("dettes").update({ nom, montant, note: note || null }).eq("id", id);
+  if (error) {
+    err.textContent = msgErr(error);
+    return;
+  }
+  DETTE_EDIT = null;
+  flash("Dette modifiée");
+  await dettesCharger();
+  render();
+}
+async function detteTogglePayee(id, val) {
+  const { error } = await SB.from("dettes").update({ payee: val }).eq("id", id);
+  if (error) {
+    toast(msgErr(error));
+    return;
+  }
+  const x = (S.dettes || []).find((d) => d.id === id);
+  if (x) x.payee = val;
+  render();
+}
+async function deleteDette(id) {
+  if (!confirm("Supprimer cette dette ?")) return;
+  const { error } = await SB.from("dettes").delete().eq("id", id);
+  if (error) {
+    toast(msgErr(error));
+    return;
+  }
+  flash("Dette supprimée");
+  await dettesCharger();
+  render();
+}
+function detteEntete(sens, label) {
+  const open = DETTE_OPEN[sens];
+  return '<h2 style="margin:0;' + (open ? "margin-bottom:10px;" : "") + '"><button type="button" class="dep-tog" aria-expanded="' + (open ? "true" : "false") + '" onclick="detteToggleOpen(\'' + sens + '\')" style="background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px">' + esc(label) + ' <span aria-hidden="true" style="color:var(--mut)">' + (open ? "▴" : "▾") + "</span></button></h2>";
+}
+function detteRowEdit(x) {
+  return '<div class="card"><label>Nom</label><input id="dteNom-' + x.id + '" value="' + esc(x.nom) + '"><label>Montant (€)</label><input id="dteMontant-' + x.id + '" inputmode="decimal" placeholder="0" value="' + (+x.montant || 0) + '"><label>Note (facultative)</label><input id="dteNote-' + x.id + '" placeholder="Précision sur cette dette" value="' + esc(x.note || "") + '"><div id="dteErr-' + x.id + '" class="err"></div><div style="display:flex;gap:8px"><button class="btn" onclick="detteEnregistrer(\'' + x.id + '\')">Enregistrer</button><button class="btn ghost" onclick="DETTE_EDIT=null;render()">Annuler</button></div></div>';
+}
+function detteRowView(x) {
+  return '<div class="card"><div class="row" style="align-items:center;gap:10px"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox"' + (x.payee ? " checked" : "") + ' onchange="detteTogglePayee(\'' + x.id + "',this.checked)\" title=\"Payé ?\" aria-label=\"Payé ?\"><div><div class=\"t\"" + (x.payee ? ' style="text-decoration:line-through;opacity:.55"' : "") + ">" + esc(x.nom) + "</div>" + (x.note ? '<div class="m">' + esc(x.note) + "</div>" : "") + (x.payee ? ' <span class="chip ok" style="margin-left:0">Payé</span>' : "") + "</div></label><div class=\"t\" style=\"margin-left:auto" + (x.payee ? ';text-decoration:line-through;opacity:.55' : "") + '">' + eur(x.montant) + '</div><div style="display:flex;align-items:center;gap:6px"><button class="btn ghost sq" title="Modifier" aria-label="Modifier" onclick="detteEditToggle(\'' + x.id + '\')">' + ICON_EDIT + '</button><button class="btn ghost sq" title="Supprimer" aria-label="Supprimer" style="color:var(--bad);border-color:var(--bad)" onclick="deleteDette(\'' + x.id + '\')">' + ICON_TRASH + "</button></div></div></div>";
+}
+function detteSectionHtml(sens, label) {
+  const liste = (S.dettes || []).filter((x) => x.sens === sens).sort((a, b) => Number(!!a.payee) - Number(!!b.payee) || String(b.created_at || "").localeCompare(String(a.created_at || "")));
+  const open = DETTE_OPEN[sens];
+  const form = open ? '<label>Nom</label><input id="dtNom-' + sens + '" placeholder="Ex. ' + (sens === "je_dois" ? "Marc" : "Léa") + '"><label>Montant (€)</label><input id="dtMontant-' + sens + '" inputmode="decimal" placeholder="0"><label>Note (facultative)</label><input id="dtNote-' + sens + '" placeholder="Précision sur cette dette"><div id="dtErr-' + sens + '" class="err"></div><button class="btn" onclick="detteAjouter(\'' + sens + '\')">Ajouter</button>' : "";
+  const rows = liste.length ? liste.map((x) => DETTE_EDIT === x.id ? detteRowEdit(x) : detteRowView(x)).join("") : '<p class="m">Rien ici pour le moment.</p>';
+  const total = liste.filter((x) => !x.payee).reduce((t, x) => t + (+x.montant || 0), 0);
+  return '<div class="card">' + detteEntete(sens, label) + form + '</div><div class="m" style="margin:10px 0 6px">Reste à payer : <b>' + eur(total) + "</b></div>" + rows;
+}
+function dettesHtml() {
+  const dues = (S.dettes || []).filter((x) => x.sens === "on_me_doit" && !x.payee).reduce((t, x) => t + (+x.montant || 0), 0);
+  const due = (S.dettes || []).filter((x) => x.sens === "je_dois" && !x.payee).reduce((t, x) => t + (+x.montant || 0), 0);
+  return '<h1>Dettes</h1><div class="two" style="margin-bottom:14px"><div class="card"><div class="m">On me doit (non payé)</div><div class="t" style="font-size:22px">' + eur(dues) + '</div></div><div class="card"><div class="m">Je dois (non payé)</div><div class="t" style="font-size:22px">' + eur(due) + "</div></div></div>" + '<h2 style="margin-top:0">On me doit de l’argent</h2>' + detteSectionHtml("on_me_doit", "Nouvelle personne qui me doit de l’argent") + '<h2 style="margin-top:18px">Je dois de l’argent</h2>' + detteSectionHtml("je_dois", "Nouvelle personne à qui je dois de l’argent");
 }
 var LIENS_SHOW = {};
 var LIENS_EDIT = null;
@@ -9749,6 +9865,7 @@ const REP = {
   liens: () => liensHtml(),
   testeurManette: () => testeurManetteHtml(),
   tva: () => tvaHtml(),
+  dettes: () => dettesHtml(),
   dashpage: () => dashPageView(),
   dossiers() {
     const aCommander = S.pieces.filter((p) => p.statut === "À commander"), enRoute = S.pieces.filter((p) => p.statut === "Commandé");
