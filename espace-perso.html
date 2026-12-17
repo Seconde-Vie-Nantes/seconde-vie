@@ -7100,10 +7100,12 @@ function renderMobileNavOverlay() {
     document.body.appendChild(ov);
   }
   const REP_NAV_GROUPE_BAS = ["agenda", "qualirepar", "new", "newvente", "avisClients"];
+  const REP_NAV_OUTILS = [["frp", "FRP Bypass"], ["liens", "Liens externes"], ["testeurManette", "Testeur de manette"], ["tva", "Conversion de TVA"], ["dettes", "Dettes"]];
   const item = ([v, l]) => '<button class="' + (VIEW === v ? "on" : "") + '" onclick="mobGo(\'' + v + "')\">" + esc(l) + "</button>";
   const haut = REP_NAV.filter(([v]) => !REP_NAV_GROUPE_BAS.includes(v)).map(item).join("");
   const bas = REP_NAV.filter(([v]) => REP_NAV_GROUPE_BAS.includes(v)).map(item).join("");
-  ov.innerHTML = '<div class="mob-nav-head"><span>Menu</span><button class="btn ghost sq" title="Fermer" aria-label="Fermer" onclick="toggleMobileNav()">✕</button></div><div class="mob-nav-list">' + haut + "<hr>" + bas + "<hr>" + item(REP_NAV_AVIS) + '<a href="index.html" target="_blank" rel="noopener" style="display:block;padding:14px 10px;font-weight:600;color:var(--ink);text-decoration:none;border-radius:10px">Boutique ↗</a><button class="mob-logout" onclick="logout()">Déconnexion</button></div>';
+  const outils = REP_NAV_OUTILS.map(item).join("") + '<button onclick="toggleMobileNav();openCalc()">Calculatrice</button>';
+  ov.innerHTML = '<div class="mob-nav-head"><span>Menu</span><button class="btn ghost sq" title="Fermer" aria-label="Fermer" onclick="toggleMobileNav()">✕</button></div><div class="mob-nav-list">' + haut + "<hr>" + bas + "<hr>" + outils + "<hr>" + item(REP_NAV_AVIS) + item(REP_NAV_DBADMIN) + '<a href="index.html" target="_blank" rel="noopener" style="display:block;padding:14px 10px;font-weight:600;color:var(--ink);text-decoration:none;border-radius:10px">Boutique ↗</a><button class="mob-logout" onclick="logout()">Déconnexion</button></div>';
 }
 function render() {
   const app = $("app"), nav = $("nav");
