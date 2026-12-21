@@ -7100,7 +7100,7 @@ function renderMobileNavOverlay() {
     document.body.appendChild(ov);
   }
   const REP_NAV_GROUPE_BAS = ["agenda", "qualirepar", "new", "newvente", "avisClients"];
-  const REP_NAV_OUTILS = [["frp", "FRP Bypass"], ["liens", "Liens externes"], ["testeurManette", "Testeur de manette"], ["tva", "Conversion de TVA"], ["dettes", "Dettes"]];
+  const REP_NAV_OUTILS = [["frp", "FRP Bypass"], ["liens", "Liens externes"], ["testeurManette", "Testeur de manette"], ["tva", "Conversion de TVA"], ["dettes", "Dettes"], ["qrcode", "QR code"]];
   const item = ([v, l]) => '<button class="' + (VIEW === v ? "on" : "") + '" onclick="mobGo(\'' + v + "')\">" + esc(l) + "</button>";
   const haut = REP_NAV.filter(([v]) => !REP_NAV_GROUPE_BAS.includes(v)).map(item).join("");
   const bas = REP_NAV.filter(([v]) => REP_NAV_GROUPE_BAS.includes(v)).map(item).join("");
@@ -7160,6 +7160,7 @@ function render() {
       attachPlaces();
     }
     if (DOSSIER) paintDetail();
+    if (VIEW === "qrcode" && !DOSSIER) qrcodeDraw();
     if (VIEW === "dashboard" && !DOSSIER) {
       fitDashVals();
       setTimeout(() => {
@@ -8460,7 +8461,7 @@ function toggleOutils(ev) {
   }
   /* On ne touche qu'à la barre : la page principale n'est pas redessinée */
   nav.querySelectorAll(".nav-outils-item").forEach(function (e) { e.remove(); });
-  var on = VIEW === "frp" || VIEW === "liens" || VIEW === "testeurManette" || VIEW === "tva" || VIEW === "dettes";
+  var on = VIEW === "frp" || VIEW === "liens" || VIEW === "testeurManette" || VIEW === "tva" || VIEW === "dettes" || VIEW === "qrcode";
   btn.className = "nav-outils";
   btn.textContent = "Outils " + (OUTILS_OPEN ? "\u25b4" : "\u25be");
   if (OUTILS_OPEN) {
@@ -8471,12 +8472,12 @@ function toggleOutils(ev) {
   }
 }
 function navOutils() {
-  const on = VIEW === "frp" || VIEW === "liens" || VIEW === "testeurManette" || VIEW === "tva" || VIEW === "dettes";
+  const on = VIEW === "frp" || VIEW === "liens" || VIEW === "testeurManette" || VIEW === "tva" || VIEW === "dettes" || VIEW === "qrcode";
   return '<button class="nav-outils" onclick="toggleOutils(event)">Outils ' + (OUTILS_OPEN ? "\u25b4" : "\u25be") + "</button>";
 }
 function outilsInlineHtml() {
   if (!OUTILS_OPEN) return "";
-  return '<button class="nav-outils-item' + (VIEW === "frp" ? " on" : "") + '" onclick="go(\'frp\')">FRP Bypass</button>' + '<button class="nav-outils-item' + (VIEW === "liens" ? " on" : "") + '" onclick="go(\'liens\')">Liens externes</button>' + '<button class="nav-outils-item' + (VIEW === "testeurManette" ? " on" : "") + '" onclick="go(\'testeurManette\')">Testeur de manette</button>' + '<button class="nav-outils-item' + (VIEW === "tva" ? " on" : "") + '" onclick="go(\'tva\')">Conversion de TVA</button>' + '<button class="nav-outils-item' + (VIEW === "dettes" ? " on" : "") + '" onclick="go(\'dettes\')">Dettes</button>' + '<button class="nav-outils-item" onclick="toggleOutils();openCalc()">Calculatrice</button>';
+  return '<button class="nav-outils-item' + (VIEW === "frp" ? " on" : "") + '" onclick="go(\'frp\')">FRP Bypass</button>' + '<button class="nav-outils-item' + (VIEW === "liens" ? " on" : "") + '" onclick="go(\'liens\')">Liens externes</button>' + '<button class="nav-outils-item' + (VIEW === "testeurManette" ? " on" : "") + '" onclick="go(\'testeurManette\')">Testeur de manette</button>' + '<button class="nav-outils-item' + (VIEW === "tva" ? " on" : "") + '" onclick="go(\'tva\')">Conversion de TVA</button>' + '<button class="nav-outils-item' + (VIEW === "dettes" ? " on" : "") + '" onclick="go(\'dettes\')">Dettes</button>' + '<button class="nav-outils-item' + (VIEW === "qrcode" ? " on" : "") + '" onclick="go(\'qrcode\')">QR code</button>' + '<button class="nav-outils-item" onclick="toggleOutils();openCalc()">Calculatrice</button>';
 }
 /* Calculatrice : popup déplaçable (même mécanisme de drag que le panneau Suggestions) */
 var CALC_OPEN = false;
@@ -8975,6 +8976,56 @@ function objectifsHtml() {
   const form = OBJ_OPEN ? '<div class="card"><label>Type d’objectif</label><select id="objType" onchange="objTypeChange()">' + Object.entries(OBJ_TYPES).map(([k, v]) => '<option value="' + k + '">' + esc(v.label) + "</option>").join("") + '</select><div id="objAppareilWrap" style="display:none"><label>Appareil visé</label><input id="objAppareil" placeholder="Ex. iPhone 13"></div><label>Objectif</label><input id="objCible" inputmode="decimal" placeholder="Ex. 30"><div id="objErr" class="err"></div><button class="btn" onclick="objAjouter()">Ajouter</button></div>' : "";
   const rows = liste.length ? liste.map((o) => OBJ_EDIT === o.id ? objRowEdit(o) : objRowView(o)).join("") : '<p class="m">Aucun objectif pour ce mois.</p>';
   return "<h1>Objectifs</h1>" + nav + '<button class="btn ghost small" onclick="objToggleOpen()">' + (OBJ_OPEN ? "Fermer" : "+ Ajouter un objectif") + "</button>" + form + '<div style="margin-top:12px">' + rows + "</div>";
+}
+/* QR code à montrer/imprimer pour les clients : pointe vers leur espace personnel (espace-perso.html) */
+const QRCODE_LIEN = "https://seconde-vie-reparation.fr/espace-perso.html";
+var QRCODE_LIB_READY = false;
+var QRCODE_INSTANCE = null;
+function qrcodeLoadLib() {
+  if (QRCODE_LIB_READY) return Promise.resolve();
+  return new Promise((resolve) => {
+    const s = document.createElement("script");
+    s.src = "qr-code-styling.min.js";
+    s.onload = () => {
+      QRCODE_LIB_READY = true;
+      resolve();
+    };
+    s.onerror = () => {
+      toast("Impossible de charger le générateur de QR code");
+      resolve();
+    };
+    document.head.appendChild(s);
+  });
+}
+async function qrcodeDraw() {
+  await qrcodeLoadLib();
+  const box = $("qrcodeBox");
+  if (!box || VIEW !== "qrcode") return;
+  if (!QRCODE_LIB_READY || typeof QRCodeStyling === "undefined") {
+    box.innerHTML = '<p class="m">QR code indisponible (hors-ligne).</p>';
+    return;
+  }
+  box.innerHTML = "";
+  QRCODE_INSTANCE = new QRCodeStyling({
+    width: 260,
+    height: 260,
+    type: "svg",
+    data: QRCODE_LIEN,
+    margin: 8,
+    qrOptions: { errorCorrectionLevel: "M" },
+    dotsOptions: { type: "rounded", color: "#1f4d3f" },
+    cornersSquareOptions: { type: "extra-rounded", color: "#1f4d3f" },
+    cornersDotOptions: { type: "dot", color: "#1f4d3f" },
+    backgroundOptions: { color: "#ffffff" }
+  });
+  QRCODE_INSTANCE.append(box);
+}
+function qrcodeTelecharger() {
+  if (QRCODE_INSTANCE) QRCODE_INSTANCE.download({ name: "qr-espace-client", extension: "png" });
+  else toast("Le QR code n’est pas encore prêt");
+}
+function qrcodeHtml() {
+  return "<h1>QR code</h1><p class=\"m\">Scann\u00e9, ce QR code emm\u00e8ne directement tes clients sur leur espace personnel (suivi de r\u00e9paration, factures, avis). Montre-le en boutique ou imprime-le sur un flyer.</p>" + '<div class="card" style="text-align:center;padding:24px"><div id="qrcodeBox" style="display:flex;justify-content:center;align-items:center;min-height:260px;margin:0 auto 14px"><p class="m">Chargement…</p></div><div class="m" style="word-break:break-all">' + esc(QRCODE_LIEN) + '</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px"><button class="btn ghost small" onclick="liensCopier(\'' + QRCODE_LIEN + '\')">Copier le lien</button><button class="btn small" onclick="qrcodeTelecharger()">T\u00e9l\u00e9charger l\u2019image</button></div></div>';
 }
 var LIENS_SHOW = {};
 var LIENS_EDIT = null;
@@ -10008,6 +10059,7 @@ const REP = {
   testeurManette: () => testeurManetteHtml(),
   tva: () => tvaHtml(),
   dettes: () => dettesHtml(),
+  qrcode: () => qrcodeHtml(),
   dashpage: () => dashPageView(),
   dossiers() {
     const aCommander = S.pieces.filter((p) => p.statut === "À commander"), enRoute = S.pieces.filter((p) => p.statut === "Commandé");
