@@ -6500,7 +6500,7 @@ function pstOpts(p) {
 }
 const PUCES = [["Puce Switch V1", "Switch V1"], ["Puce Switch V2", "Switch V2"], ["Puce Switch Lite", "Switch Lite"], ["Puce Switch OLED", "Switch OLED"]];
 const GMAPS_KEY = "";
-const REP_NAV = [["accueil", "Accueil"], ["dashboard", "Tableau de bord"], ["clients", "Clients"], ["partenaires", "Partenaires"], ["depenses", "Dépenses"], ["dossiers", "Réparations et ventes"], ["reparationsTable", "Réparations"], ["ventesTable", "Ventes"], ["appareils", "Appareils"], ["stock", "Stock"], ["catalogue", "Nos prestations"], ["ventes", "Bilan des ventes"], ["compta", "Comptabilité"], ["agenda", "Agenda"], ["qualirepar", "Qualirépar"], ["testmail", "Test mail"], ["new", "Nouvelle prestation"], ["newvente", "Nouvelle vente"], ["avisClients", "Avis clients"]];
+const REP_NAV = [["accueil", "Accueil"], ["dashboard", "Tableau de bord"], ["clients", "Clients"], ["partenaires", "Partenaires"], ["depenses", "Dépenses"], ["dossiers", "Réparations et ventes"], ["reparationsTable", "Réparations"], ["ventesTable", "Ventes"], ["appareils", "Appareils"], ["stock", "Stock"], ["catalogue", "Nos prestations"], ["ventes", "Bilan des ventes"], ["compta", "Comptabilité"], ["objectifs", "Objectifs"], ["agenda", "Agenda"], ["qualirepar", "Qualirépar"], ["testmail", "Test mail"], ["new", "Nouvelle prestation"], ["newvente", "Nouvelle vente"], ["avisClients", "Avis clients"]];
 const REP_NAV_AVIS = ["avis", "Suggestions & Bugs"];
 const REP_NAV_DBADMIN = ["dbadmin", "Bases de données"];
 const REP_NAV_ALL = REP_NAV.concat([REP_NAV_AVIS, REP_NAV_DBADMIN]);
@@ -6568,7 +6568,7 @@ function jours(n) {
 function pcs(id) {
   return S.pieces.filter((p) => p.dossier_id === id);
 }
-let S = { dossiers: [], pieces: [], clients: [], stock: [], inv: [], devices: [], catalogue: [], sav: [], feedback: [], avisClients: [], liensUtiles: [], frpEntries: [], ventes: [], stockApp: [], depenses: [], appBase: [], partnerStock: [], partnerDepenses: [], dettes: [] };
+let S = { dossiers: [], pieces: [], clients: [], stock: [], inv: [], devices: [], catalogue: [], sav: [], feedback: [], avisClients: [], liensUtiles: [], frpEntries: [], ventes: [], stockApp: [], depenses: [], appBase: [], partnerStock: [], partnerDepenses: [], dettes: [], objectifs: [] };
 let ME = null, ROLE = null, VIEW = "dossiers", DOSSIER = null, CM = AUTH_LINK_ERROR_MSG ? "forgot" : "login", RECOVERY = RECOVERY_LINK;
 function toast(msg) {
   const t = document.createElement("div");
@@ -7241,6 +7241,7 @@ async function go(v) {
   if (v === "liens" && ROLE === "rep") await liensCharger();
   if (v === "frp" && ROLE === "rep") await frpCharger();
   if (v === "dettes" && ROLE === "rep") await dettesCharger();
+  if (v === "objectifs" && ROLE === "rep") await objectifsCharger();
   render();
 }
 function saveNav() {
@@ -8741,7 +8742,7 @@ async function dettesCharger() {
   }
   S.dettes = r.data || [];
 }
-function detteMontantValide(txt) {
+function montantValide(txt) {
   const n = parseFloat(String(txt).replace(",", "."));
   return isNaN(n) || n < 0 ? null : Math.round(n * 100) / 100;
 }
@@ -8749,7 +8750,7 @@ async function detteAjouter(sens) {
   const err = $("dtErr-" + sens);
   err.textContent = "";
   const nom = $("dtNom-" + sens).value.trim();
-  const montant = detteMontantValide($("dtMontant-" + sens).value);
+  const montant = montantValide($("dtMontant-" + sens).value);
   const note = $("dtNote-" + sens).value.trim();
   if (!nom) {
     err.textContent = "Écris un nom.";
@@ -8773,7 +8774,7 @@ async function detteEnregistrer(id) {
   const err = $("dteErr-" + id);
   err.textContent = "";
   const nom = $("dteNom-" + id).value.trim();
-  const montant = detteMontantValide($("dteMontant-" + id).value);
+  const montant = montantValide($("dteMontant-" + id).value);
   const note = $("dteNote-" + id).value.trim();
   if (!nom) {
     err.textContent = "Écris un nom.";
@@ -8836,6 +8837,144 @@ function dettesHtml() {
   const dues = (S.dettes || []).filter((x) => x.sens === "on_me_doit" && !x.payee).reduce((t, x) => t + (+x.montant || 0), 0);
   const due = (S.dettes || []).filter((x) => x.sens === "je_dois" && !x.payee).reduce((t, x) => t + (+x.montant || 0), 0);
   return '<h1>Dettes</h1><div class="two" style="margin-bottom:14px"><div class="card"><div class="m">On me doit (non payé)</div><div class="t" style="font-size:22px">' + eur(dues) + '</div></div><div class="card"><div class="m">Je dois (non payé)</div><div class="t" style="font-size:22px">' + eur(due) + "</div></div></div>" + '<h2 style="margin-top:0">On me doit de l’argent</h2>' + detteSectionHtml("on_me_doit", "Nouvelle personne qui me doit de l’argent") + '<h2 style="margin-top:18px">Je dois de l’argent</h2>' + detteSectionHtml("je_dois", "Nouvelle personne à qui je dois de l’argent");
+}
+/* Objectifs mensuels : réparations client, ventes d'appareils, CA, bénéf, un appareil en particulier à réparer. */
+var OBJ_MOIS = null;
+var OBJ_OPEN = false;
+var OBJ_EDIT = null;
+const OBJ_TYPES = {
+  reparations_client: { label: "Nombre de réparations client", unite: "" },
+  ventes_appareils: { label: "Nombre d’appareils vendus", unite: "" },
+  ca_mensuel: { label: "Chiffre d’affaires mensuel", unite: "€" },
+  benefice: { label: "Bénéfice mensuel", unite: "€" },
+  appareil_precis: { label: "Un appareil en particulier à réparer", unite: "" }
+};
+function objMoisCourant() {
+  return OBJ_MOIS || todayIso().slice(0, 7);
+}
+function objMoisDecale(k, delta) {
+  const [y, m] = k.split("-").map(Number);
+  const dt = new Date(y, m - 1 + delta, 1);
+  return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0");
+}
+function objNavMois(delta) {
+  OBJ_MOIS = objMoisDecale(objMoisCourant(), delta);
+  render();
+}
+function objToggleOpen() {
+  OBJ_OPEN = !OBJ_OPEN;
+  render();
+}
+function objEditToggle(id) {
+  OBJ_EDIT = OBJ_EDIT === id ? null : id;
+  render();
+}
+function objTypeChange() {
+  const t = $("objType").value;
+  $("objAppareilWrap").style.display = t === "appareil_precis" ? "" : "none";
+}
+async function objectifsCharger() {
+  const r = await SB.from("objectifs").select("*").order("created_at", { ascending: true });
+  if (r.error) {
+    toast("Objectifs : " + msgErr(r.error));
+    return;
+  }
+  S.objectifs = r.data || [];
+}
+async function objAjouter() {
+  const err = $("objErr");
+  err.textContent = "";
+  const type = $("objType").value;
+  const cible = montantValide($("objCible").value);
+  const appareil = type === "appareil_precis" ? $("objAppareil").value.trim() : null;
+  if (cible == null || cible <= 0) {
+    err.textContent = "Objectif invalide.";
+    return;
+  }
+  if (type === "appareil_precis" && !appareil) {
+    err.textContent = "Précise l’appareil visé.";
+    return;
+  }
+  const { error } = await SB.from("objectifs").insert({ mois: objMoisCourant(), type, cible, appareil });
+  if (error) {
+    err.textContent = msgErr(error);
+    return;
+  }
+  OBJ_OPEN = false;
+  flash("Objectif ajouté");
+  await objectifsCharger();
+  render();
+}
+async function objEnregistrer(id) {
+  const err = $("objeErr-" + id);
+  err.textContent = "";
+  const o = (S.objectifs || []).find((x) => x.id === id);
+  const cible = montantValide($("objeCible-" + id).value);
+  const appareil = o && o.type === "appareil_precis" ? $("objeAppareil-" + id).value.trim() : o ? o.appareil : null;
+  if (cible == null || cible <= 0) {
+    err.textContent = "Objectif invalide.";
+    return;
+  }
+  if (o && o.type === "appareil_precis" && !appareil) {
+    err.textContent = "Précise l’appareil visé.";
+    return;
+  }
+  const { error } = await SB.from("objectifs").update({ cible, appareil }).eq("id", id);
+  if (error) {
+    err.textContent = msgErr(error);
+    return;
+  }
+  OBJ_EDIT = null;
+  flash("Objectif modifié");
+  await objectifsCharger();
+  render();
+}
+async function deleteObjectif(id) {
+  if (!confirm("Supprimer cet objectif ?")) return;
+  const { error } = await SB.from("objectifs").delete().eq("id", id);
+  if (error) {
+    toast(msgErr(error));
+    return;
+  }
+  flash("Objectif supprimé");
+  await objectifsCharger();
+  render();
+}
+/* Valeur réelle déjà atteinte ce mois-ci pour un objectif donné. */
+function objValeur(o) {
+  const mois = o.mois;
+  if (o.type === "reparations_client") return S.dossiers.filter((d) => d.statut === "Remis" && String(d.echeance || "").slice(0, 7) === mois).length;
+  if (o.type === "ventes_appareils") return (S.ventes || []).filter((v) => v.archivee && moisOf(v) === mois).length;
+  if (o.type === "ca_mensuel") { const cd = caDetail(mois); return cd.rep + cd.ven; }
+  if (o.type === "benefice") return caDetail(mois).net;
+  if (o.type === "appareil_precis") return S.dossiers.filter((d) => d.statut === "Remis" && String(d.echeance || "").slice(0, 7) === mois && nz(d.appareil) === nz(o.appareil)).length;
+  return 0;
+}
+function objLigneLabel(o) {
+  const base = OBJ_TYPES[o.type] ? OBJ_TYPES[o.type].label : o.type;
+  return o.type === "appareil_precis" && o.appareil ? "Réparer « " + o.appareil + " »" : base;
+}
+function objFormat(o, n) {
+  return OBJ_TYPES[o.type] && OBJ_TYPES[o.type].unite === "€" ? eur(n) : String(Math.round(n));
+}
+function objRowEdit(o) {
+  const appareilField = o.type === "appareil_precis" ? '<label>Appareil visé</label><input id="objeAppareil-' + o.id + '" value="' + esc(o.appareil || "") + '">' : "";
+  return '<div class="card"><div class="t">' + esc(objLigneLabel(o)) + "</div><label>Objectif (" + (OBJ_TYPES[o.type].unite || "nombre") + ")</label><input id=\"objeCible-" + o.id + '" inputmode="decimal" value="' + (+o.cible || 0) + '">' + appareilField + '<div id="objeErr-' + o.id + '" class="err"></div><div style="display:flex;gap:8px"><button class="btn" onclick="objEnregistrer(\'' + o.id + '\')">Enregistrer</button><button class="btn ghost" onclick="OBJ_EDIT=null;render()">Annuler</button></div></div>';
+}
+function objRowView(o) {
+  const val = objValeur(o);
+  const cible = +o.cible || 0;
+  const pct = cible > 0 ? Math.min(100, Math.round(val / cible * 100)) : 0;
+  const atteint = cible > 0 && val >= cible;
+  return '<div class="card"><div class="row" style="align-items:center"><div style="min-width:0;flex:1"><div class="t">' + esc(objLigneLabel(o)) + (atteint ? ' <span class="chip ok">Atteint ✓</span>' : "") + '</div><div class="m">' + objFormat(o, val) + " / " + objFormat(o, cible) + "</div></div><div style=\"display:flex;align-items:center;gap:6px\"><button class=\"btn ghost sq\" title=\"Modifier\" aria-label=\"Modifier\" onclick=\"objEditToggle('" + o.id + "')\">" + ICON_EDIT + '</button><button class="btn ghost sq" title="Supprimer" aria-label="Supprimer" style="color:var(--bad);border-color:var(--bad)" onclick="deleteObjectif(\'' + o.id + '\')">' + ICON_TRASH + '</button></div></div><div style="margin-top:8px;height:10px;border-radius:6px;background:var(--line);overflow:hidden"><div style="height:100%;width:' + pct + "%;background:" + (atteint ? "var(--ok)" : "var(--brand)") + ';border-radius:6px"></div></div></div>';
+}
+function objectifsHtml() {
+  const mois = objMoisCourant();
+  const liste = (S.objectifs || []).filter((o) => o.mois === mois);
+  const nav = '<div class="row" style="align-items:center;gap:10px;margin-bottom:10px"><button class="btn ghost sq" title="Mois précédent" aria-label="Mois précédent" onclick="objNavMois(-1)">‹</button><div class="t" style="text-transform:capitalize">' + esc(moisLabel(mois)) + '</div><button class="btn ghost sq" title="Mois suivant" aria-label="Mois suivant" onclick="objNavMois(1)">›</button></div>';
+  const form = OBJ_OPEN ? '<div class="card"><label>Type d’objectif</label><select id="objType" onchange="objTypeChange()">' + Object.entries(OBJ_TYPES).map(([k, v]) => '<option value="' + k + '">' + esc(v.label) + "</option>").join("") + '</select><div id="objAppareilWrap" style="display:none"><label>Appareil visé</label><input id="objAppareil" placeholder="Ex. iPhone 13"></div><label>Objectif</label><input id="objCible" inputmode="decimal" placeholder="Ex. 30"><div id="objErr" class="err"></div><button class="btn" onclick="objAjouter()">Ajouter</button></div>' : "";
+  const rows = liste.length ? liste.map((o) => OBJ_EDIT === o.id ? objRowEdit(o) : objRowView(o)).join("") : '<p class="m">Aucun objectif pour ce mois.</p>';
+  return "<h1>Objectifs</h1>" + nav + '<button class="btn ghost small" onclick="objToggleOpen()">' + (OBJ_OPEN ? "Fermer" : "+ Ajouter un objectif") + "</button>" + form + '<div style="margin-top:12px">' + rows + "</div>";
 }
 var LIENS_SHOW = {};
 var LIENS_EDIT = null;
@@ -9861,6 +10000,7 @@ const REP = {
   dashboard: () => dashboardView(),
   depenses: () => depensesPage(),
   compta: () => comptaPage(),
+  objectifs: () => objectifsHtml(),
   testmail: () => testMailPage(),
   agenda: () => agVue(),
   frp: () => frpHtml(),
