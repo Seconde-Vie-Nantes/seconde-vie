@@ -25,13 +25,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-app
 h1{font-size:22px;margin:0 0 4px}
 .sub{color:var(--mut);font-size:14px;margin:0 0 14px}
 label{display:block;font-weight:600;margin:16px 0 8px}
-input[type=text],input[type=email],input[type=password],input[type=tel],input[type=search],select,textarea{
-  width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;padding:13px 14px;font:inherit;color:var(--ink)
+input:not([type]),input[type=text],input[type=email],input[type=password],input[type=tel],input[type=search],select,textarea{
+  width:100%;height:50px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:0 14px;font:inherit;color:var(--ink);
+  -webkit-appearance:none;appearance:none;line-height:48px
 }
-textarea{resize:vertical;min-height:80px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.two>div{min-width:0}
-.two input{min-width:0}
+/* Neutralise le fond jaune et le redimensionnement que Safari/Chrome appliquent aux champs auto-remplis,
+   pour que toutes les cases gardent exactement la même hauteur */
+input:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #fff inset;-webkit-text-fill-color:var(--ink);transition:background-color 9999s}
+textarea{height:auto;line-height:1.5;resize:vertical;min-height:80px;padding:13px 14px}
 .btn{display:block;width:100%;border:0;border-radius:12px;background:var(--brand);color:#fff;font-size:16px;font-weight:600;padding:15px;margin-top:18px;cursor:pointer;text-align:center;text-decoration:none}
 .btn[disabled]{opacity:.5;cursor:default}
 .btn.ghost{background:transparent;color:var(--brand);border:1px solid var(--brand)}
@@ -197,10 +198,12 @@ function loginFieldsHtml() {
     '<label>Mot de passe *</label><input id="cP" type="password" autocomplete="current-password">';
 }
 function signupFieldsHtml() {
-  return '<div class="two"><div><label>Prénom *</label><input id="nP"></div><div><label>Nom *</label><input id="nN"></div></div>' +
+  return '<label>Prénom *</label><input id="nP">' +
+    '<label>Nom *</label><input id="nN">' +
     '<label>Téléphone *</label><input id="nT" type="tel" inputmode="tel">' +
     '<label>Adresse *</label><input id="nA">' +
-    '<div class="two"><div><label>Code postal *</label><input id="nCp" inputmode="numeric" maxlength="5"></div><div><label>Ville *</label><input id="nV"></div></div>' +
+    '<label>Code postal *</label><input id="nCp" inputmode="numeric" maxlength="5">' +
+    '<label>Ville *</label><input id="nV">' +
     '<label>Email *</label><input id="cE" type="email" autocomplete="username">' +
     '<label>Mot de passe *</label><input id="cP" type="password" autocomplete="new-password">';
 }
