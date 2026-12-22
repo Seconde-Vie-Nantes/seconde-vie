@@ -202,9 +202,9 @@
       <a href="mailto:seconde.vie.nantes.44@gmail.com">Nous écrire</a>
       <a href="index.html">Accueil</a>
     </div>
-    <a class="foot-qr" href="espace-perso.html" aria-label="Mon espace client" style="text-decoration:none">
+    <a class="foot-qr" href="diagnostic.html" aria-label="Demande de réparation" style="text-decoration:none">
       <span class="foot-qr-box" id="footQrBox"></span>
-      <span class="foot-qr-txt"><b>Suis ta réparation</b>Scanne ce code pour accéder à ton espace client</span>
+      <span class="foot-qr-txt"><b>Demande une réparation</b>Scanne ce code pour décrire ta panne en 2 minutes</span>
     </a>
   </div>
   <div class="foot-copy">© Seconde Vie — Nantes. Matériel reconditionné &amp; d'occasion.</div>
@@ -598,7 +598,7 @@ document.addEventListener("DOMContentLoaded", function () {
   if (!box || typeof QRCodeStyling === "undefined") return;
   new QRCodeStyling({
     width: 92, height: 92, type: "svg",
-    data: "https://seconde-vie-reparation.fr/espace-perso.html",
+    data: "https://seconde-vie-reparation.fr/diagnostic.html",
     margin: 4,
     qrOptions: { errorCorrectionLevel: "M" },
     dotsOptions: { type: "rounded", color: "#3f6618" },

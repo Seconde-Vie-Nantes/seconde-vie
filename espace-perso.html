@@ -6500,7 +6500,7 @@ function pstOpts(p) {
 }
 const PUCES = [["Puce Switch V1", "Switch V1"], ["Puce Switch V2", "Switch V2"], ["Puce Switch Lite", "Switch Lite"], ["Puce Switch OLED", "Switch OLED"]];
 const GMAPS_KEY = "";
-const REP_NAV = [["accueil", "Accueil"], ["dashboard", "Tableau de bord"], ["clients", "Clients"], ["partenaires", "Partenaires"], ["depenses", "Dépenses"], ["dossiers", "Réparations et ventes"], ["reparationsTable", "Réparations"], ["ventesTable", "Ventes"], ["appareils", "Appareils"], ["stock", "Stock"], ["catalogue", "Nos prestations"], ["ventes", "Bilan des ventes"], ["compta", "Comptabilité"], ["objectifs", "Objectifs"], ["agenda", "Agenda"], ["qualirepar", "Qualirépar"], ["testmail", "Test mail"], ["new", "Nouvelle prestation"], ["newvente", "Nouvelle vente"], ["avisClients", "Avis clients"]];
+const REP_NAV = [["accueil", "Accueil"], ["dashboard", "Tableau de bord"], ["clients", "Clients"], ["partenaires", "Partenaires"], ["depenses", "Dépenses"], ["dossiers", "Réparations et ventes"], ["reparationsTable", "Réparations"], ["ventesTable", "Ventes"], ["appareils", "Appareils"], ["stock", "Stock"], ["catalogue", "Nos prestations"], ["ventes", "Bilan des ventes"], ["compta", "Comptabilité"], ["objectifs", "Objectifs"], ["demandes", "Formulaires"], ["agenda", "Agenda"], ["qualirepar", "Qualirépar"], ["testmail", "Test mail"], ["new", "Nouvelle prestation"], ["newvente", "Nouvelle vente"], ["avisClients", "Avis clients"]];
 const REP_NAV_AVIS = ["avis", "Suggestions & Bugs"];
 const REP_NAV_DBADMIN = ["dbadmin", "Bases de données"];
 const REP_NAV_ALL = REP_NAV.concat([REP_NAV_AVIS, REP_NAV_DBADMIN]);
@@ -6568,7 +6568,7 @@ function jours(n) {
 function pcs(id) {
   return S.pieces.filter((p) => p.dossier_id === id);
 }
-let S = { dossiers: [], pieces: [], clients: [], stock: [], inv: [], devices: [], catalogue: [], sav: [], feedback: [], avisClients: [], liensUtiles: [], frpEntries: [], ventes: [], stockApp: [], depenses: [], appBase: [], partnerStock: [], partnerDepenses: [], dettes: [], objectifs: [] };
+let S = { dossiers: [], pieces: [], clients: [], stock: [], inv: [], devices: [], catalogue: [], sav: [], feedback: [], avisClients: [], liensUtiles: [], frpEntries: [], ventes: [], stockApp: [], depenses: [], appBase: [], partnerStock: [], partnerDepenses: [], dettes: [], objectifs: [], demandes: [] };
 let ME = null, ROLE = null, VIEW = "dossiers", DOSSIER = null, CM = AUTH_LINK_ERROR_MSG ? "forgot" : "login", RECOVERY = RECOVERY_LINK;
 function toast(msg) {
   const t = document.createElement("div");
@@ -6652,6 +6652,7 @@ async function loadAll() {
     tasks.idees = SB.from("idees").select("*").order("created_at", { ascending: false });
     tasks.feedback = SB.from("feedback").select("*").order("created_at", { ascending: false });
     tasks.mails = SB.from("mails_log").select("dossier_id,type,envoye_at");
+    tasks.demandes = SB.from("demandes_diag").select("*, clients(prenom,nom,tel,mail)").order("created_at", { ascending: false });
   }
   const pPhotos = reloadPhotos();
   const pLiens = repOnly ? liensCharger().catch(() => {}) : null;
@@ -6712,6 +6713,8 @@ async function loadAll() {
     if (out.feedback.error) toast("Suggestions : " + msgErr(out.feedback.error));
     else S.feedback = out.feedback.data || [];
     S.mails = out.mails.error ? [] : out.mails.data || [];
+    if (out.demandes.error) toast("Formulaires : " + msgErr(out.demandes.error));
+    else S.demandes = out.demandes.data || [];
   }
   await pPhotos;
   if (repOnly) {
@@ -7427,7 +7430,8 @@ function dashData() {
     depMois: (S.depenses || []).filter((x) => !x.rembourse && String(x.date || "").slice(0, 7) === cur),
     achatQ: achatL.reduce((t, x) => t + (+x.l.quantite || 1), 0),
     appResQ: appResL.reduce((t, x) => t + (+x.res || 0), 0),
-    pieceResQ: pieceResL.reduce((t, p) => t + (+p.qte || 0), 0)
+    pieceResQ: pieceResL.reduce((t, p) => t + (+p.qte || 0), 0),
+    demandesNouvelles: (S.demandes || []).filter((d) => d.statut === "nouveau")
   };
 }
 function showCopyBox(txt, onOk) {
@@ -8977,8 +8981,8 @@ function objectifsHtml() {
   const rows = liste.length ? liste.map((o) => OBJ_EDIT === o.id ? objRowEdit(o) : objRowView(o)).join("") : '<p class="m">Aucun objectif pour ce mois.</p>';
   return "<h1>Objectifs</h1>" + nav + '<button class="btn ghost small" onclick="objToggleOpen()">' + (OBJ_OPEN ? "Fermer" : "+ Ajouter un objectif") + "</button>" + form + '<div style="margin-top:12px">' + rows + "</div>";
 }
-/* QR code à montrer/imprimer pour les clients : pointe vers leur espace personnel (espace-perso.html) */
-const QRCODE_LIEN = "https://seconde-vie-reparation.fr/espace-perso.html";
+/* QR code à montrer/imprimer pour les clients : pointe vers le formulaire de demande de réparation (diagnostic.html) */
+const QRCODE_LIEN = "https://seconde-vie-reparation.fr/diagnostic.html";
 var QRCODE_LIB_READY = false;
 var QRCODE_INSTANCE = null;
 function qrcodeLoadLib() {
@@ -9021,12 +9025,67 @@ async function qrcodeDraw() {
   QRCODE_INSTANCE.append(box);
 }
 function qrcodeTelecharger() {
-  if (QRCODE_INSTANCE) QRCODE_INSTANCE.download({ name: "qr-espace-client", extension: "png" });
+  if (QRCODE_INSTANCE) QRCODE_INSTANCE.download({ name: "qr-demande-reparation", extension: "png" });
   else toast("Le QR code n’est pas encore prêt");
 }
 function qrcodeHtml() {
-  return "<h1>QR code</h1><p class=\"m\">Scann\u00e9, ce QR code emm\u00e8ne directement tes clients sur leur espace personnel (suivi de r\u00e9paration, factures, avis). Montre-le en boutique ou imprime-le sur un flyer.</p>" + '<div class="card" style="text-align:center;padding:24px"><div id="qrcodeBox" style="display:flex;justify-content:center;align-items:center;min-height:260px;margin:0 auto 14px"><p class="m">Chargement…</p></div><div class="m" style="word-break:break-all">' + esc(QRCODE_LIEN) + '</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px"><button class="btn ghost small" onclick="liensCopier(\'' + QRCODE_LIEN + '\')">Copier le lien</button><button class="btn small" onclick="qrcodeTelecharger()">T\u00e9l\u00e9charger l\u2019image</button></div></div>';
+  return "<h1>QR code</h1><p class=\"m\">Scann\u00e9, ce QR code ouvre le formulaire de demande de r\u00e9paration : le client cr\u00e9e son compte, d\u00e9crit sa panne et choisit comment \u00eatre recontact\u00e9. Montre-le en boutique ou imprime-le sur un flyer.</p>" + '<div class="card" style="text-align:center;padding:24px"><div id="qrcodeBox" style="display:flex;justify-content:center;align-items:center;min-height:260px;margin:0 auto 14px"><p class="m">Chargement…</p></div><div class="m" style="word-break:break-all">' + esc(QRCODE_LIEN) + '</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px"><button class="btn ghost small" onclick="liensCopier(\'' + QRCODE_LIEN + '\')">Copier le lien</button><button class="btn small" onclick="qrcodeTelecharger()">T\u00e9l\u00e9charger l\u2019image</button></div></div>';
 }
+
+/* Formulaires : demandes de réparation envoyées par les clients depuis diagnostic.html */
+const DEM_CAT_LABELS = { ecran: "Écran", batterie: "Batterie", charge: "Chargement", boutons: "Boutons", camera: "Caméra", audio: "Son", allumage: "Ne s’allume plus", autre: "Autre" };
+const DEM_CONTACT_LABELS = { appel: "📞 Appel", sms: "💬 SMS", email: "✉️ Email" };
+var DEM_FILTER = "nouveau";
+function frDT(iso) {
+  if (!iso) return "–";
+  const d = new Date(iso);
+  return isNaN(d) ? "–" : d.toLocaleDateString("fr-FR") + " à " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+}
+function demFiltrer(v) {
+  DEM_FILTER = v;
+  render();
+}
+async function demStatut(id, statut) {
+  const { error } = await SB.from("demandes_diag").update({ statut }).eq("id", id);
+  if (error) return toast(msgErr(error));
+  const d = (S.demandes || []).find((x) => x.id === id);
+  if (d) d.statut = statut;
+  render();
+}
+function demCard(d) {
+  const c = d.clients || {};
+  const nom = [c.prenom, c.nom].filter(Boolean).join(" ") || "Client";
+  const cats = (d.categories || []).map((cid) => DEM_CAT_LABELS[cid] || cid).join(", ");
+  const statutChip = { nouveau: '<span class="chip" style="background:#fde3c2;color:#8a5a00">Nouveau</span>', contacte: '<span class="chip" style="background:#dbe7ff;color:#1d4fa0">Contacté</span>', traite: '<span class="chip ok">Traité</span>' }[d.statut] || "";
+  const contact = d.contact_pref ? (DEM_CONTACT_LABELS[d.contact_pref] || d.contact_pref) + (d.contact_creneau ? " · " + (d.contact_creneau === "matin" ? "le matin" : "le soir") : "") : "Non précisé";
+  const telHref = c.tel ? '<a class="btn ghost small" href="tel:' + esc(c.tel.replace(/\s+/g, "")) + '">📞 Appeler ' + esc(c.tel) + "</a>" : "";
+  const mailHref = c.mail ? '<a class="btn ghost small" href="mailto:' + esc(c.mail) + '">✉️ Écrire</a>' : "";
+  const presta = d.prestation_choisie ? '<div class="m" style="margin-top:4px"><b>Réparation choisie :</b> ' + esc(d.prestation_choisie.reparation || "") + (d.prestation_choisie.prix ? " · " + esc(d.prestation_choisie.prix) : "") + "</div>" : "";
+  const actions = [
+    d.statut !== "nouveau" ? '<button class="chip" onclick="demStatut(\'' + d.id + "','nouveau')\">Remettre en nouveau</button>" : "",
+    d.statut !== "contacte" ? '<button class="chip" onclick="demStatut(\'' + d.id + "','contacte')\">Marquer contacté</button>" : "",
+    d.statut !== "traite" ? '<button class="chip ok" onclick="demStatut(\'' + d.id + "','traite')\">Marquer traité</button>" : ""
+  ].filter(Boolean).join(" ");
+  return '<div class="card"><div class="row" style="align-items:center;justify-content:space-between"><div class="t">' + esc(nom) + "</div>" + statutChip + "</div>" +
+    '<div class="m" style="margin-top:4px">' + esc([d.appareil, d.modele].filter(Boolean).join(" · ") || "Appareil non précisé") + "</div>" +
+    (cats ? '<div class="m">Souci : ' + esc(cats) + "</div>" : "") +
+    (d.description_libre ? '<div class="m">« ' + esc(d.description_libre) + ' »</div>' : "") +
+    presta +
+    '<div class="m" style="margin-top:6px">Contact souhaité : <b>' + contact + "</b></div>" +
+    '<div class="m">Reçu le ' + frDT(d.created_at) + "</div>" +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' + telHref + mailHref + "</div>" +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' + actions + "</div>" +
+    "</div>";
+}
+function demandesHtml() {
+  const all = S.demandes || [];
+  const counts = { nouveau: all.filter((d) => d.statut === "nouveau").length, contacte: all.filter((d) => d.statut === "contacte").length, traite: all.filter((d) => d.statut === "traite").length, tous: all.length };
+  const tabs = [["nouveau", "Nouveaux"], ["contacte", "Contactés"], ["traite", "Traités"], ["tous", "Tous"]].map(([k, l]) => '<button class="chip' + (DEM_FILTER === k ? " on" : "") + '" onclick="demFiltrer(\'' + k + '\')">' + esc(l) + " (" + counts[k] + ")</button>").join(" ");
+  const list = DEM_FILTER === "tous" ? all : all.filter((d) => d.statut === DEM_FILTER);
+  const body = list.length ? list.map(demCard).join("") : '<p class="m">Aucun formulaire dans cette liste.</p>';
+  return "<h1>Formulaires</h1><p class=\"m\">Demandes de r\u00e9paration envoy\u00e9es par les clients via le QR code / diagnostic.html.</p><div style=\"display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px\">" + tabs + "</div>" + body;
+}
+
 var LIENS_SHOW = {};
 var LIENS_EDIT = null;
 function liensToggleAff(id) {
@@ -10042,9 +10101,10 @@ const REP = {
       ["vente", "Ventes en cours", D.ouv.length, false],
       ["depenses", "Dépenses du mois", eur(depTotal), false],
       ["stockBas", "Stock bas", D.stockBasL.length, D.stockBasL.length > 0],
-      ["piece", "Pièces à commander", D.aCmd.length, false]
+      ["piece", "Pièces à commander", D.aCmd.length, false],
+      ["demandes", "Formulaires reçus", D.demandesNouvelles.length, D.demandesNouvelles.length > 0]
     ];
-    const statH = stats.map(([k, l, v, alert]) => `<button class="card acc-stat" onclick="dashPage('` + k + `')"><div class="acc-l">` + l + '</div><div class="acc-v' + (alert ? " alert" : "") + '">' + v + "</div></button>").join("");
+    const statH = stats.map(([k, l, v, alert]) => `<button class="card acc-stat" onclick="` + (k === "demandes" ? `go('demandes')` : `dashPage('` + k + `')`) + `"><div class="acc-l">` + l + '</div><div class="acc-v' + (alert ? " alert" : "") + '">' + v + "</div></button>").join("");
     const navH = REP_NAV_ALL.filter(([v]) => v !== "accueil").map(([v, l]) => `<button class="card acc-nav" onclick="go('` + v + `')">` + esc(l) + " →</button>").join("");
     return gsBarHtml() + '<h1>Accueil</h1><h2>Les plus importants</h2><div class="acc-grid">' + statH + '</div><h2>Accès rapide</h2><div class="acc-grid">' + navH + "</div>";
   },
@@ -10052,6 +10112,7 @@ const REP = {
   depenses: () => depensesPage(),
   compta: () => comptaPage(),
   objectifs: () => objectifsHtml(),
+  demandes: () => demandesHtml(),
   testmail: () => testMailPage(),
   agenda: () => agVue(),
   frp: () => frpHtml(),
