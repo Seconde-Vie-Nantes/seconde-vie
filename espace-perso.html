@@ -6641,7 +6641,8 @@ async function loadAll() {
     sav: SB.from("sav").select("*").order("created_at", { ascending: false }),
     avoirs: SB.from("avoirs").select("*").order("date", { ascending: false }),
     disposClient: SB.from("dispos_client").select("*"),
-    occupationRep: SB.from("occupation_rep").select("*")
+    occupationRep: SB.from("occupation_rep").select("*"),
+    demandes: SB.from("demandes_diag").select("*, clients(prenom,nom,tel,mail)").order("created_at", { ascending: false })
   };
   if (repOnly) {
     tasks.stock = SB.from("stock").select("*").order("sku");
@@ -6652,7 +6653,6 @@ async function loadAll() {
     tasks.idees = SB.from("idees").select("*").order("created_at", { ascending: false });
     tasks.feedback = SB.from("feedback").select("*").order("created_at", { ascending: false });
     tasks.mails = SB.from("mails_log").select("dossier_id,type,envoye_at");
-    tasks.demandes = SB.from("demandes_diag").select("*, clients(prenom,nom,tel,mail)").order("created_at", { ascending: false });
   }
   const pPhotos = reloadPhotos();
   const pLiens = repOnly ? liensCharger().catch(() => {}) : null;
@@ -6703,6 +6703,8 @@ async function loadAll() {
   S.avoirs = out.avoirs.error ? [] : out.avoirs.data || [];
   S.disposClient = out.disposClient.error ? [] : out.disposClient.data || [];
   S.occupationRep = out.occupationRep.error ? [] : out.occupationRep.data || [];
+  if (out.demandes.error) { if (repOnly) toast("Formulaires : " + msgErr(out.demandes.error)); S.demandes = []; }
+  else S.demandes = out.demandes.data || [];
   if (repOnly) {
     if (out.depenses.error) {
       S.depenses = [];
@@ -6713,8 +6715,6 @@ async function loadAll() {
     if (out.feedback.error) toast("Suggestions : " + msgErr(out.feedback.error));
     else S.feedback = out.feedback.data || [];
     S.mails = out.mails.error ? [] : out.mails.data || [];
-    if (out.demandes.error) toast("Formulaires : " + msgErr(out.demandes.error));
-    else S.demandes = out.demandes.data || [];
   }
   await pPhotos;
   if (repOnly) {
@@ -17787,6 +17787,7 @@ function cliView() {
   <h2 data-page="Mes informations">Mes informations</h2>${info}
   <h2 data-page="Mes appareils">Mes appareils</h2>${cliDevHtml(me)}
   <h2 data-page="Mes réparations">Mes réparations</h2>${cliRepHtml(me)}
+  <h2 data-page="Mes demandes">Mes demandes</h2>${cliDemandesHtml(me)}
   ${cliDisposHtml(me)}
   <h2 data-page="Mes achats">Mes achats</h2>${cliVentesHtml(me)}
   ${me.is_partner ? `<h2 data-page="Espace partenaire">Espace partenaire</h2>${partenaireEspaceHtml(me)}` : ""}
@@ -17822,6 +17823,7 @@ function clDeskHead(me) {
           <a href="#" class="${CL_DESK_PAGE === "achats" ? "on" : ""}" onclick="return clOpen('achats')">Mes achats</a>
           <a href="#" class="${CL_DESK_PAGE === "appareils" ? "on" : ""}" onclick="return clOpen('appareils')">Mes appareils</a>
           <a href="#" class="${CL_DESK_PAGE === "reparations" ? "on" : ""}" onclick="return clOpen('reparations')">Mes réparations</a>
+          <a href="#" class="${CL_DESK_PAGE === "demandes" ? "on" : ""}" onclick="return clOpen('demandes')">Mes demandes</a>
           <a href="#" class="${CL_DESK_PAGE === "infos" ? "on" : ""}" onclick="return clOpen('infos')">Mes infos</a>
           ${partenaireLien}
           <a href="avis.html">Laisser un avis</a>
@@ -17849,8 +17851,8 @@ function clInfoDesk(me) {
   </div>`;
 }
 function clDeskDetail(me, p) {
-  const titre = { achats: "Mes achats", appareils: "Mes appareils", reparations: "Mes réparations", infos: "Mes informations", avoirs: "Mes avoirs", partenaire: "Espace partenaire" }[p];
-  const corps = { achats: () => cliVentesHtml(me), appareils: () => cliDevHtml(me), reparations: () => cliRepHtml(me), infos: () => clInfoDesk(me), avoirs: () => clAvoirsHtml(me), partenaire: () => partenaireEspaceHtml(me) }[p]();
+  const titre = { achats: "Mes achats", appareils: "Mes appareils", reparations: "Mes réparations", demandes: "Mes demandes", infos: "Mes informations", avoirs: "Mes avoirs", partenaire: "Espace partenaire" }[p];
+  const corps = { achats: () => cliVentesHtml(me), appareils: () => cliDevHtml(me), reparations: () => cliRepHtml(me), demandes: () => cliDemandesHtml(me), infos: () => clInfoDesk(me), avoirs: () => clAvoirsHtml(me), partenaire: () => partenaireEspaceHtml(me) }[p]();
   return `<div class="cl-desk" id="cl-top">${clDeskHead(me)}
     <main class="cl-main">
       <button class="cl-back" onclick="clOpen(null)">← Retour à l'accueil</button>
@@ -17923,6 +17925,23 @@ function clDeskView(me) {
       ${cliDossiersAttenteRdv(me).length ? '<section class="cl-rep cl-rep-wide">' + cliDisposHtml(me) + "</section>" : ""}
     </main>
   </div>`;
+}
+function cliDemandeCard(d) {
+  const cats = (d.categories || []).map((cid) => DEM_CAT_LABELS[cid] || cid).join(", ");
+  const statutChip = { nouveau: '<span class="chip" style="background:#fde3c2;color:#8a5a00">En attente de contact</span>', contacte: '<span class="chip" style="background:#dbe7ff;color:#1d4fa0">Contacté</span>', traite: '<span class="chip ok">Traité</span>' }[d.statut] || "";
+  const contact = d.contact_pref ? (DEM_CONTACT_LABELS[d.contact_pref] || d.contact_pref) + (d.contact_creneau ? " · " + (d.contact_creneau === "matin" ? "le matin" : "le soir") : "") : "Non précisé";
+  const presta = d.prestation_choisie ? '<div class="m" style="margin-top:4px"><b>Réparation souhaitée :</b> ' + esc(d.prestation_choisie.reparation || "") + (d.prestation_choisie.prix ? " · " + esc(d.prestation_choisie.prix) : "") + "</div>" : "";
+  return '<div class="card"><div class="row" style="align-items:center;justify-content:space-between"><div class="t">' + esc([d.appareil, d.modele].filter(Boolean).join(" · ") || "Appareil non précisé") + "</div>" + statutChip + "</div>" +
+    (cats ? '<div class="m">Souci : ' + esc(cats) + "</div>" : "") +
+    (d.description_libre ? '<div class="m">« ' + esc(d.description_libre) + ' »</div>' : "") +
+    presta +
+    '<div class="m" style="margin-top:6px">Contact souhaité : ' + contact + "</div>" +
+    '<div class="m">Envoyée le ' + frDT(d.created_at) + "</div></div>";
+}
+function cliDemandesHtml(me) {
+  const list = (S.demandes || []).filter((d) => d.client_id === me.id).sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+  if (!list.length) return '<p class="m">Aucune demande envoyée pour le moment. Scanne le QR code du réparateur pour en envoyer une.</p>';
+  return '<div class="card-grid">' + list.map(cliDemandeCard).join("") + "</div>";
 }
 function cliRepHtml(me) {
   const ds = S.dossiers.filter((d) => d.client_id === me.id);
