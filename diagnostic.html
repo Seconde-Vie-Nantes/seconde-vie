@@ -36,6 +36,7 @@ textarea{height:auto;line-height:1.5;resize:vertical;min-height:80px;padding:13p
 .btn{display:block;width:100%;border:0;border-radius:12px;background:var(--brand);color:#fff;font-size:16px;font-weight:600;padding:15px;margin-top:18px;cursor:pointer;text-align:center;text-decoration:none}
 .btn[disabled]{opacity:.5;cursor:default}
 .btn.ghost{background:transparent;color:var(--brand);border:1px solid var(--brand)}
+.btn.white{background:#fff;color:var(--ink);border:1px solid var(--line);margin-top:10px}
 .err{color:var(--bad);font-size:14px;margin-top:10px;min-height:18px}
 .skip{display:block;text-align:center;margin-top:16px;color:var(--mut);text-decoration:underline;font-size:14px;cursor:pointer;background:none;border:0;width:100%}
 .tabs{display:flex;gap:8px;margin-bottom:16px}
@@ -240,7 +241,7 @@ function appareilHtml() {
     '<button type="button" class="adv-toggle" onclick="toggleModeleAvance()">Parcourir par marque / catégorie</button>' +
     '<div id="mAvance" style="display:none;margin-top:10px"></div>' +
     '<button class="btn" onclick="confirmModele()">Continuer</button>' +
-    '<button class="skip" onclick="skip()">Ignorer / je ne connais pas le modèle exact</button></div>';
+    '<button class="btn white" onclick="skip()">Ignorer / je ne connais pas le modèle exact</button></div>';
 }
 function modeleInput(v) {
   D.modele = v; D.modeleExact = false;
@@ -286,7 +287,7 @@ function souciHtml() {
     '<div class="cat-list">' + CATEGORIES.map((c) => '<label class="cat-item' + (D.categories.includes(c.id) ? " on" : "") + '"><input type="checkbox" ' + (D.categories.includes(c.id) ? "checked" : "") + ' onchange="toggleCategorie(\'' + c.id + '\')"><span>' + c.icon + " " + esc(c.label) + "</span></label>").join("") + "</div>" +
     (autreOn ? '<label>Précise ton souci</label><textarea id="descLibre" placeholder="Décris le problème…">' + esc(D.description_libre) + "</textarea>" : "") +
     '<button class="btn" onclick="confirmSouci()">Continuer</button>' +
-    '<button class="skip" onclick="skip()">Ignorer</button></div>';
+    '<button class="btn white" onclick="skip()">Ignorer</button></div>';
 }
 function toggleCategorie(id) {
   const i = D.categories.indexOf(id);
@@ -308,7 +309,7 @@ function contactHtml() {
     "</div>" +
     (pref === "appel" ? '<label>À quel moment préfères-tu être appelé(e) ?</label><div class="radio-list">' + ["matin", "soir"].map((v) => '<label class="radio-item' + (D.contact_creneau === v ? " on" : "") + '"><input type="radio" name="creneau" value="' + v + '" ' + (D.contact_creneau === v ? "checked" : "") + ' onchange="D.contact_creneau=\'' + v + '\';render()"><span>' + (v === "matin" ? "🌅 Le matin" : "🌙 Le soir") + "</span></label>").join("") + "</div>" : "") +
     '<button class="btn" onclick="next()">Continuer</button>' +
-    '<button class="skip" onclick="skip()">Ignorer</button></div>';
+    '<button class="btn white" onclick="skip()">Ignorer</button></div>';
 }
 function pickContactPref(v) { D.contact_pref = v; if (v !== "appel") D.contact_creneau = ""; render(); }
 
