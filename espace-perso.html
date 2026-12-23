@@ -9052,6 +9052,14 @@ async function demStatut(id, statut) {
   if (d) d.statut = statut;
   render();
 }
+async function demSupprimer(id) {
+  if (!confirm("Supprimer définitivement ce formulaire ? Cette action est irréversible.")) return;
+  const { error } = await SB.from("demandes_diag").delete().eq("id", id);
+  if (error) return toast(msgErr(error));
+  S.demandes = (S.demandes || []).filter((x) => x.id !== id);
+  toast("Formulaire supprimé");
+  render();
+}
 function demCard(d) {
   const c = d.clients || {};
   const nom = [c.prenom, c.nom].filter(Boolean).join(" ") || "Client";
@@ -9064,7 +9072,8 @@ function demCard(d) {
   const actions = [
     d.statut !== "nouveau" ? '<button class="chip" onclick="demStatut(\'' + d.id + "','nouveau')\">Remettre en nouveau</button>" : "",
     d.statut !== "contacte" ? '<button class="chip" onclick="demStatut(\'' + d.id + "','contacte')\">Marquer contacté</button>" : "",
-    d.statut !== "traite" ? '<button class="chip ok" onclick="demStatut(\'' + d.id + "','traite')\">Marquer traité</button>" : ""
+    d.statut !== "traite" ? '<button class="chip ok" onclick="demStatut(\'' + d.id + "','traite')\">Marquer traité</button>" : "",
+    '<button class="btn ghost small" title="Supprimer" aria-label="Supprimer" style="color:var(--bad);border-color:var(--bad)" onclick="demSupprimer(\'' + d.id + '\')">' + ICON_TRASH + ' Supprimer</button>'
   ].filter(Boolean).join(" ");
   return '<div class="card"><div class="row" style="align-items:center;justify-content:space-between"><div class="t">' + esc(nom) + "</div>" + statutChip + "</div>" +
     '<div class="m" style="margin-top:4px">' + esc([d.appareil, d.modele].filter(Boolean).join(" · ") || "Appareil non précisé") + "</div>" +
