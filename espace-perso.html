@@ -10291,6 +10291,12 @@ const REP = {
       <div id="${DEV_EDIT ? "aCouleurBox-hidden" : "aCouleurBox"}" style="display:none"><label>Couleur</label><select id="${DEV_EDIT ? "aCouleur-hidden" : "aCouleur"}"></select></div>
       <label>Quantité</label><input id="${DEV_EDIT ? "aQt-hidden" : "aQt"}" inputmode="numeric" value="1">
       <label>Grade</label><select id="${DEV_EDIT ? "aGrade-hidden" : "aGrade"}"><option value="">- Aucun -</option><option>A</option><option>B</option><option>C</option></select>
+      <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+      <div class="t" style="font-size:14px;margin-bottom:6px">Mise en vente (boutique en ligne)</div>
+      <label>Prix de vente (€)</label><input id="${DEV_EDIT ? "aPrix-hidden" : "aPrix"}" inputmode="decimal" placeholder="Ex. 299">
+      <label>État affiché en boutique</label><select id="${DEV_EDIT ? "aEtat-hidden" : "aEtat"}">${etatVenteOpts((PKS.a && PKS.a.app) || "", "")}</select>
+      <label>Description (affichée sur la fiche)</label><textarea id="${DEV_EDIT ? "aDesc-hidden" : "aDesc"}" placeholder="État, accessoires inclus, particularités…"></textarea>
+      <label class="check"><input type="checkbox" id="${DEV_EDIT ? "aEnBoutique-hidden" : "aEnBoutique"}"> Publier cet appareil dans la boutique en ligne</label>
       <button class="btn" onclick="addAppareil()">Ajouter au stock</button>
       <div class="err" id="${DEV_EDIT ? "aErr-hidden" : "aErr"}"></div>
     </div>
@@ -11649,6 +11655,39 @@ function vCompatChange(on) {
 }
 var DEV_SEL = null;
 var APP_Q = "", DEV_EDIT = null, APP_ADD = false;
+/* États de vente proposés en boutique : mêmes clés que assets/data.js (ETATS_STD / ETATS_MOD) */
+const ETATS_VENTE = [["neuf", "Neuf"], ["occ", "Occasion"], ["recA", "Reconditionné grade A"], ["recB", "Reconditionné grade B"], ["recC", "Reconditionné grade C"], ["mod", "Modifié"]];
+function etatsVenteFor(appareil) {
+  const avecMod = appareil === "Manette" || appareil === "Console";
+  return ETATS_VENTE.filter((e) => avecMod || e[0] !== "mod");
+}
+function etatVenteOpts(appareil, cur) {
+  return '<option value="">- Non défini -</option>' + etatsVenteFor(appareil).map(([k, l]) => '<option value="' + k + '"' + (cur === k ? " selected" : "") + ">" + l + "</option>").join("");
+}
+function grade2etat(g) { return { A: "recA", B: "recB", C: "recC" }[g] || ""; }
+function baseIdFor(app, mod) {
+  const b = (S.appBase || []).find((x) => x.type === app && x.modele === mod);
+  return b ? b.id : null;
+}
+function venteFieldsFromForm(err) {
+  const prixRaw = ($("aPrix").value || "").trim().replace(",", ".");
+  const prix = prixRaw ? parseFloat(prixRaw) : null;
+  if (prixRaw && (isNaN(prix) || prix < 0)) {
+    err.textContent = "Prix de vente invalide.";
+    return null;
+  }
+  const etat = $("aEtat").value || null;
+  const enBoutique = $("aEnBoutique").checked;
+  if (enBoutique && prix == null) {
+    err.textContent = "Renseigne un prix de vente pour publier cet appareil en boutique.";
+    return null;
+  }
+  if (enBoutique && !etat) {
+    err.textContent = "Choisis l’état affiché en boutique pour publier cet appareil.";
+    return null;
+  }
+  return { prix_vente: prix, etat_vente: etat, description: ($("aDesc").value || "").trim() || null, en_boutique: enBoutique };
+}
 function appAddToggle() {
   APP_ADD = !APP_ADD;
   const b = $("appAddB");
@@ -11682,7 +11721,7 @@ function appStkHtml() {
     const first = items[0];
     const title = [first.appareil, first.categorie, first.modele].filter(Boolean).join(" · ") || first.nom;
     const dispo = items.reduce((t, x) => t + (+x.qte || 0), 0), res = items.reduce((t, x) => t + (+x.res || 0), 0);
-    const lignes = items.slice().sort((a, b) => (couleurOf(a) + (a.grade || "")).localeCompare(couleurOf(b) + (b.grade || ""))).map((x) => `<div onclick="editAppareil('` + x.id + `')" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)"><div><div class="t" style="font-size:14px">` + esc(couleurOf(x) || "Sans couleur") + (x.grade ? " · Grade " + esc(x.grade) : "") + "</div>" + (x.res > 0 ? '<div class="m">' + x.res + " réservé" + (x.res > 1 ? "s" : "") + "</div>" : "") + '</div><span class="chip ' + (x.qte > 0 ? "ok" : "late") + '">' + (x.qte > 0 ? x.qte + " en stock" : "Rupture") + "</span></div>").join("");
+    const lignes = items.slice().sort((a, b) => (couleurOf(a) + (a.grade || "")).localeCompare(couleurOf(b) + (b.grade || ""))).map((x) => `<div onclick="editAppareil('` + x.id + `')" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)"><div><div class="t" style="font-size:14px">` + esc(couleurOf(x) || "Sans couleur") + (x.grade ? " · Grade " + esc(x.grade) : "") + "</div>" + (x.res > 0 ? '<div class="m">' + x.res + " réservé" + (x.res > 1 ? "s" : "") + "</div>" : "") + (x.en_boutique ? '<div class="m" style="color:var(--brand)">🛒 En boutique' + (x.prix_vente != null ? " · " + x.prix_vente + " €" : "") + "</div>" : '<div class="m">Pas publié en boutique</div>') + '</div><span class="chip ' + (x.qte > 0 ? "ok" : "late") + '">' + (x.qte > 0 ? x.qte + " en stock" : "Rupture") + "</span></div>").join("");
     return '<div class="card"><div class="row" style="align-items:center"><div class="t">' + esc(title) + '</div><span class="chip ' + (dispo > 0 ? "ok" : "late") + '">' + (dispo > 0 ? dispo + " en stock" : "Rupture") + "</span></div>" + (res > 0 ? '<div class="m">Réservé : ' + res + "</div>" : "") + lignes + "</div>";
   }).join("");
 }
@@ -11697,7 +11736,14 @@ function devEditHtml(x) {
   const list = couleursFor(x.appareil, x.modele);
   const prefixe = [x.appareil, x.categorie, x.modele].filter(Boolean).join(" · ") + " · ";
   const coul = list && String(x.nom).indexOf(prefixe) === 0 ? String(x.nom).slice(prefixe.length) : "";
-  return '<div class="card" style="border:2px solid var(--brand)"><div class="t">Modifier « ' + esc(x.nom) + ' »</div><label>Type / marque / modèle</label><div id="mp-a"></div><label>Modèle exact (si absent de la liste)</label><input id="aExact" placeholder="Ex. PS5 Slim Blanc" oninput="aExactChange(this.value)"><div id="aCouleurBox" style="display:' + (list ? "block" : "none") + '"><label>Couleur</label><select id="aCouleur">' + coulSelOpts(list, coul) + '</select></div><label>Quantité disponible (hors réservés)</label><input id="aQt" inputmode="numeric" value="' + x.qte + '"><label>Grade</label><select id="aGrade">' + ["", "A", "B", "C"].map((g) => '<option value="' + g + '"' + ((x.grade || "") === g ? " selected" : "") + ">" + (g || "- Aucun -") + "</option>").join("") + '</select><p class="m">Réservé : ' + (x.res || 0) + `</p><div class="row" style="gap:6px"><button class="btn" onclick="saveAppareil()">Enregistrer</button><button class="btn ghost" onclick="cancelAppEdit()">Annuler</button></div><div class="err" id="aErr"></div><div style="margin-top:12px"><button class="chip late" onclick="deleteAppStock('` + x.id + `')">Supprimer cet appareil</button></div></div>`;
+  return '<div class="card" style="border:2px solid var(--brand)"><div class="t">Modifier « ' + esc(x.nom) + ' »</div><label>Type / marque / modèle</label><div id="mp-a"></div><label>Modèle exact (si absent de la liste)</label><input id="aExact" placeholder="Ex. PS5 Slim Blanc" oninput="aExactChange(this.value)"><div id="aCouleurBox" style="display:' + (list ? "block" : "none") + '"><label>Couleur</label><select id="aCouleur">' + coulSelOpts(list, coul) + '</select></div><label>Quantité disponible (hors réservés)</label><input id="aQt" inputmode="numeric" value="' + x.qte + '"><label>Grade</label><select id="aGrade">' + ["", "A", "B", "C"].map((g) => '<option value="' + g + '"' + ((x.grade || "") === g ? " selected" : "") + ">" + (g || "- Aucun -") + "</option>").join("") + '</select><p class="m">Réservé : ' + (x.res || 0) + "</p>" +
+    '<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">' +
+    '<div class="t" style="font-size:14px;margin-bottom:6px">Mise en vente (boutique en ligne)</div>' +
+    '<label>Prix de vente (€)</label><input id="aPrix" inputmode="decimal" placeholder="Ex. 299" value="' + (x.prix_vente != null ? x.prix_vente : "") + '">' +
+    '<label>État affiché en boutique</label><select id="aEtat">' + etatVenteOpts(x.appareil, x.etat_vente || grade2etat(x.grade)) + "</select>" +
+    '<label>Description (affichée sur la fiche)</label><textarea id="aDesc" placeholder="État, accessoires inclus, particularités…">' + esc(x.description || "") + "</textarea>" +
+    '<label class="check"><input type="checkbox" id="aEnBoutique"' + (x.en_boutique ? " checked" : "") + '> Publier cet appareil dans la boutique en ligne</label>' +
+    `<div class="row" style="gap:6px"><button class="btn" onclick="saveAppareil()">Enregistrer</button><button class="btn ghost" onclick="cancelAppEdit()">Annuler</button></div><div class="err" id="aErr"></div><div style="margin-top:12px"><button class="chip late" onclick="deleteAppStock('` + x.id + `')">Supprimer cet appareil</button></div></div>`;
 }
 function editAppareil(id) {
   const x = (S.stockApp || []).find((y) => y.id === id);
@@ -11741,7 +11787,9 @@ async function saveAppareil() {
     err.textContent = "Cet appareil existe déjà dans le stock.";
     return;
   }
-  const { error } = await SB.from("stock_appareils").update({ nom, appareil: SEL.app, categorie: SEL.cat, modele: SEL.mod, qte: dispo, grade: $("aGrade").value || null }).eq("id", x.id);
+  const venteF = venteFieldsFromForm(err);
+  if (!venteF) return;
+  const { error } = await SB.from("stock_appareils").update({ nom, appareil: SEL.app, categorie: SEL.cat, modele: SEL.mod, couleur: coul || null, appareil_base_id: baseIdFor(SEL.app, SEL.mod), qte: dispo, grade: $("aGrade").value || null, ...venteF }).eq("id", x.id);
   if (error) {
     err.textContent = msgErr(error);
     return;
@@ -11776,7 +11824,9 @@ async function addAppareil() {
     err.textContent = "Cet appareil est déjà dans le stock : modifie sa quantité avec « Modifier » dans la liste.";
     return;
   }
-  const { error } = await SB.from("stock_appareils").insert({ nom, appareil: SEL.app, categorie: SEL.cat, modele: SEL.mod, qte: q, grade: $("aGrade").value || null });
+  const venteF = venteFieldsFromForm(err);
+  if (!venteF) return;
+  const { error } = await SB.from("stock_appareils").insert({ nom, appareil: SEL.app, categorie: SEL.cat, modele: SEL.mod, couleur: coul || null, appareil_base_id: baseIdFor(SEL.app, SEL.mod), qte: q, grade: $("aGrade").value || null, ...venteF });
   if (error) {
     err.textContent = msgErr(error);
     return;
