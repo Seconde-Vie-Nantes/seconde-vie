@@ -26,21 +26,47 @@ var SUPABASE_URL='https://bagucelglclcssoclyaw.supabase.co';
 var SUPABASE_KEY='sb_publishable_AMjguQV7hN0iXFLhhUhIiw_kgsK9B3O';
 var DB_CAT_MAP={'Manette':'Manette','Console':'Console','Téléphone':'Smartphone','Smartphone':'Smartphone','Ordinateur':'PC / Mac','PC':'PC / Mac','Jeu':'Jeu vidéo','Enceinte':'Enceinte'};
 function dbCatFor(appareil){return DB_CAT_MAP[appareil]||'Accessoire';}
-function dbRowToArticle(r){
-  var prix={};
-  if(r.prix_vente!=null&&r.etat_vente)prix[r.etat_vente]=r.prix_vente;
-  var imgs=Array.isArray(r.photos)?r.photos:[];
-  return {id:'db_'+r.id,title:r.nom,cat:dbCatFor(r.appareil),brand:r.categorie,
-    colors:[{name:'Unique',hex:'#cccccc',imgs:imgs,imgsMod:[],prix:prix}],
-    sold:!!r.rupture,vedette:false,draft:false,_fromDb:true};
+/* Fusionne toutes les lignes stock_appareils d'un même appareil_base_id
+   (une ligne par couleur × état) en UNE seule fiche article, avec ses
+   vraies couleurs/photos et un prix par état — même logique que la
+   fusion utilisée pour les cartes de la page boutique (assets/vente.js),
+   pour que la fiche détail affiche la même chose que la carte sur
+   laquelle le client a cliqué. */
+function dbGroupToArticle(baseId,rows){
+  var r0=rows[0];
+  var everPriced=rows.some(function(r){return r.prix_vente!=null;});
+  if(!everPriced)return null;
+  var colorsMap={},order=[];
+  rows.forEach(function(r){
+    var cname=r.couleur||'Unique';
+    if(!colorsMap[cname]){colorsMap[cname]={name:cname,hex:'#cccccc',imgs:[],imgsMod:[],prix:{}};order.push(cname);}
+    var c=colorsMap[cname];
+    if(Array.isArray(r.photos)&&r.photos.length&&!c.imgs.length)c.imgs=r.photos;
+    var dispo=r.prix_vente!=null&&((r.qte||0)-(r.res||0))>0;
+    if(dispo)c.prix[r.etat_vente]=r.prix_vente;
+  });
+  var colors=order.map(function(k){return colorsMap[k];});
+  var sold=colors.every(function(c){return !Object.keys(c.prix).length;});
+  var title=[r0.appareil,r0.modele].filter(Boolean).join(' ');
+  return {id:'db_'+baseId,title:title,cat:dbCatFor(r0.appareil),brand:r0.categorie,
+    colors:colors,sold:sold,vedette:false,draft:false,_fromDb:true,desc:r0.description||undefined};
 }
 function startArticle(){
   var id=getParam('id');
   if(id&&id.indexOf('db_')===0){
-    fetch(SUPABASE_URL+'/rest/v1/boutique_appareils?select=*&id=eq.'+encodeURIComponent(id.slice(3)),
+    var baseId=id.slice(3);
+    /* id = 'db_'+appareil_base_id (voir assets/vente.js) : on va chercher
+       TOUTES les lignes de ce même appareil, pas une seule ligne par son
+       propre id — sinon les autres couleurs/états n'apparaissent pas. */
+    fetch(SUPABASE_URL+'/rest/v1/boutique_appareils?select=*&appareil_base_id=eq.'+encodeURIComponent(baseId),
       {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}})
       .then(function(res){return res.ok?res.json():[];})
-      .then(function(rows){if(rows&&rows[0])arts.push(dbRowToArticle(rows[0]));})
+      .then(function(rows){
+        if(rows&&rows.length){
+          var art=dbGroupToArticle(baseId,rows);
+          if(art)arts.push(art);
+        }
+      })
       .catch(function(){})
       .then(function(){loadArticle();});
   }else{
