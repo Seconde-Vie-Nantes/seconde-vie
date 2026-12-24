@@ -83,6 +83,9 @@
       <button class="icon-btn admin-only" onclick="openManage()" aria-label="Gérer les articles" title="Gérer les articles">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
       </button>
+      <button class="icon-btn admin-only" onclick="openStockPanel()" aria-label="Appareils en stock" title="Appareils en stock (ajouter / modifier, en direct)">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+      </button>
       <button class="icon-btn admin-only" onclick="openSectionsPanel()" aria-label="Disposition de la boutique" title="Disposition de la boutique">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1.3" fill="currentColor"/><circle cx="4" cy="12" r="1.3" fill="currentColor"/><circle cx="4" cy="18" r="1.3" fill="currentColor"/></svg>
       </button>
@@ -100,6 +103,20 @@
 <div class="overlay" id="favOverlay"><div class="modal modal-sm">
   <div class="modal-head"><h2>Mes favoris</h2><button class="x" onclick="closeOverlay('favOverlay')">✕</button></div>
   <div class="modal-body" id="favItems"></div>
+</div></div>
+
+<!-- Appareils en stock : ajout/édition en direct (table stock_appareils, connectée à la base de données).
+     Chaque enregistrement = un appareil précis (modèle + couleur + état) avec sa quantité et son prix.
+     Dès que « Publier » est coché, il apparaît immédiatement dans la boutique, sans rien à copier/coller. -->
+<div class="overlay" id="stockOverlay"><div class="modal">
+  <div class="modal-head"><h2>Appareils en stock</h2><button class="x" onclick="closeOverlay('stockOverlay')">✕</button></div>
+  <div class="modal-body">
+    <p class="hint">Ajoute ici tes appareils réels, avec leur quantité et leur prix. Ils apparaissent dans la boutique dès que tu coches « Publier ». Rien à copier/coller, tout est enregistré directement.</p>
+    <div id="stkPanelErr" class="form-err"></div>
+    <div id="stkPanelForm"></div>
+    <hr style="margin:18px 0;border:0;border-top:1px solid var(--line)">
+    <div id="stkPanelList"></div>
+  </div>
 </div></div>
 
 <script src="assets/head-fx.js?v=80" defer></script>

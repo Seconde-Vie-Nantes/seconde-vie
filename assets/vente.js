@@ -1108,12 +1108,142 @@ render();
 loadDbArts();
 loadBoutiqueSections();
 
+var STK_SESSION=null;
 verifyRepairer().then(function(isRepairer){
   if(!isRepairer)return;
+  STK_SESSION=readRepairerSession();
   enableAdminUI();
   var m=/[?&]edit=([^&]*)/.exec(location.search);
   if(m)openEdit(decodeURIComponent(m[1]));
 });
+
+/* ════════════════════════════════════════════════════════════════
+   APPAREILS EN STOCK — panneau admin « en direct »
+   ────────────────────────────────────────────────────────────────
+   Écrit directement dans la table stock_appareils (+ appareils_base
+   si besoin) via l'API Supabase, avec le jeton du compte réparateur
+   connecté (la table est protégée par une policy RLS : seul un
+   réparateur authentifié peut lire/écrire ses lignes). Dès qu'un
+   appareil est coché « Publier », il apparaît dans la boutique sans
+   rien à copier/coller ni redéployer — contrairement à l'ancien
+   formulaire « Nouvel article » qui ne fait qu'un aperçu local.
+   ════════════════════════════════════════════════════════════════ */
+var STK_TYPES=['Téléphone','Tablette','Console','Manette','PC portable','MP4','Enceinte','Accessoire','Autre'];
+var STK_ETATS=[['neuf','Neuf'],['occ','Occasion'],['recA','Reconditionné grade A'],['recB','Reconditionné grade B'],['recC','Reconditionné grade C'],['mod','Modifié']];
+function stkEtatsFor(type){var avecMod=type==='Manette'||type==='Console';return STK_ETATS.filter(function(e){return avecMod||e[0]!=='mod';});}
+function stkAuthHeaders(json){var h={apikey:SUPABASE_KEY,Authorization:'Bearer '+(STK_SESSION&&STK_SESSION.access_token||SUPABASE_KEY)};if(json){h['Content-Type']='application/json';h['Prefer']='return=representation';}return h;}
+var STK_ITEMS=[],STK_EDIT=null,STK_ADD=false,STK_ERR='';
+
+function openStockPanel(){openOverlay('stockOverlay');stkPanelLoad();}
+function stkPanelLoad(){
+  fetch(SUPABASE_URL+'/rest/v1/stock_appareils?select=*&order=nom',{headers:stkAuthHeaders(false)})
+    .then(function(res){return res.ok?res.json():[];})
+    .then(function(rows){STK_ITEMS=rows||[];stkPanelRender();})
+    .catch(function(){STK_ITEMS=[];stkPanelRender();});
+}
+function stkShowErr(msg){STK_ERR=msg;var e=document.getElementById('stkPanelErr');if(e)e.textContent=msg;}
+function stkPanelRender(){
+  var f=document.getElementById('stkPanelForm'),l=document.getElementById('stkPanelList'),e=document.getElementById('stkPanelErr');
+  if(!f)return;
+  e.textContent=STK_ERR||'';
+  f.innerHTML=stkFormHtml();
+  l.innerHTML=stkListHtml();
+}
+function stkToggleAdd(){STK_ADD=!STK_ADD;STK_EDIT=null;STK_ERR='';stkPanelRender();}
+function stkEdit(id){STK_EDIT=id;STK_ADD=false;STK_ERR='';stkPanelRender();}
+function stkCancelEdit(){STK_EDIT=null;STK_ADD=false;STK_ERR='';stkPanelRender();}
+
+function stkFormHtml(){
+  if(!STK_ADD&&!STK_EDIT)return '<button class="btn-primary" onclick="stkToggleAdd()">+ Ajouter un appareil</button>';
+  var x=STK_EDIT?STK_ITEMS.find(function(i){return i.id===STK_EDIT;}):null;
+  var type=x?x.appareil:(STK_TYPES[0]);
+  return '<div class="field"><label>Type d\'appareil</label><select id="stkType" onchange="stkPanelRender()">'+STK_TYPES.map(function(t){return '<option value="'+t+'"'+(type===t?' selected':'')+'>'+t+'</option>';}).join('')+'</select></div>'+
+    '<div class="field"><label>Marque</label><input id="stkMarque" value="'+escapeHtml(x?x.categorie:'')+'" placeholder="Ex. Apple, Sony, Nintendo…"></div>'+
+    '<div class="field"><label>Modèle</label><input id="stkModele" value="'+escapeHtml(x?x.modele:'')+'" placeholder="Ex. iPhone 13, PS5 - DualSense…"></div>'+
+    '<div class="field"><label>Couleur (si pertinent)</label><input id="stkCouleur" value="'+escapeHtml(x&&x.couleur||'')+'" placeholder="Ex. Blanc"></div>'+
+    '<div class="field"><label>Quantité disponible</label><input id="stkQte" inputmode="numeric" value="'+(x?x.qte:1)+'"></div>'+
+    '<div class="field"><label>État affiché en boutique</label><select id="stkEtat">'+
+      '<option value="">- Non défini -</option>'+stkEtatsFor(type).map(function(e){return '<option value="'+e[0]+'"'+(x&&x.etat_vente===e[0]?' selected':'')+'>'+e[1]+'</option>';}).join('')+
+    '</select></div>'+
+    '<div class="field"><label>Prix de vente (€)</label><input id="stkPrix" inputmode="decimal" value="'+(x&&x.prix_vente!=null?x.prix_vente:'')+'" placeholder="Ex. 249"></div>'+
+    '<div class="field"><label>Photos (une adresse de photo par ligne)</label><textarea id="stkPhotos" placeholder="https://…">'+escapeHtml(x&&Array.isArray(x.photos)?x.photos.join('\n'):'')+'</textarea></div>'+
+    '<div class="field"><label>Description (affichée sur la fiche)</label><textarea id="stkDesc" placeholder="État, accessoires inclus, particularités…">'+escapeHtml(x?x.description:'')+'</textarea></div>'+
+    '<label class="check"><input type="checkbox" id="stkPublier"'+(x?(x.en_boutique?' checked':''):' checked')+'> Publier dans la boutique</label>'+
+    '<div class="row2" style="margin-top:.5rem"><button class="btn-primary" onclick="stkSave()">'+(STK_EDIT?'Enregistrer':'Ajouter')+'</button><button class="btn-ghost" onclick="stkCancelEdit()">Annuler</button></div>'+
+    (STK_EDIT?'<button class="btn-ghost" style="margin-top:.5rem;color:#b3261e" onclick="stkDelete(\''+STK_EDIT+'\')">Supprimer cet appareil</button>':'');
+}
+function stkListHtml(){
+  if(!STK_ITEMS.length)return '<p class="hint">Aucun appareil enregistré pour le moment.</p>';
+  var groups={},order=[];
+  STK_ITEMS.forEach(function(x){var k=[x.appareil,x.categorie,x.modele].join('|');if(!groups[k]){groups[k]=[];order.push(k);}groups[k].push(x);});
+  return order.map(function(k){
+    var items=groups[k],first=items[0];
+    var title=[first.appareil,first.categorie,first.modele].filter(Boolean).join(' · ');
+    var lignes=items.map(function(x){
+      var dispo=(x.qte||0)-(x.res||0);
+      var etat=(STK_ETATS.find(function(e){return e[0]===x.etat_vente;})||[])[1]||'';
+      var pub=x.en_boutique?'<span style="color:#2f6b3a">🛒 En boutique'+(x.prix_vente!=null?' · '+x.prix_vente+' €':'')+'</span>':'<span class="hint">Pas publié</span>';
+      return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:.5rem 0;border-top:1px solid var(--line);cursor:pointer" onclick="stkEdit(\''+x.id+'\')">'+
+        '<div><div style="font-weight:600">'+escapeHtml(x.couleur||'Sans couleur')+(etat?' · '+etat:'')+'</div><div class="hint">'+(dispo>0?dispo+' en stock':'Rupture')+(x.res>0?' · '+x.res+' réservé'+(x.res>1?'s':''):'')+'</div>'+pub+'</div>'+
+        '</div>';
+    }).join('');
+    return '<div class="card" style="cursor:default;padding:.9rem 1rem;margin-bottom:.6rem"><div style="font-weight:700">'+escapeHtml(title)+'</div>'+lignes+'</div>';
+  }).join('');
+}
+function stkFindOrCreateBase(type,marque,modele){
+  return fetch(SUPABASE_URL+'/rest/v1/appareils_base?select=id&type=eq.'+encodeURIComponent(type)+'&modele=eq.'+encodeURIComponent(modele),
+    {headers:stkAuthHeaders(false)})
+    .then(function(res){return res.ok?res.json():[];})
+    .then(function(rows){
+      if(rows&&rows[0])return rows[0].id;
+      return fetch(SUPABASE_URL+'/rest/v1/appareils_base',{method:'POST',headers:stkAuthHeaders(true),body:JSON.stringify({type:type,marque:marque,modele:modele})})
+        .then(function(res){return res.ok?res.json():null;})
+        .then(function(rows){return rows&&rows[0]?rows[0].id:null;});
+    });
+}
+function stkSave(){
+  STK_ERR='';
+  var type=document.getElementById('stkType').value;
+  var marque=document.getElementById('stkMarque').value.trim();
+  var modele=document.getElementById('stkModele').value.trim();
+  var couleur=document.getElementById('stkCouleur').value.trim();
+  var qte=parseInt(document.getElementById('stkQte').value,10);
+  var etat=document.getElementById('stkEtat').value||null;
+  var prixRaw=document.getElementById('stkPrix').value.trim().replace(',','.');
+  var prix=prixRaw?parseFloat(prixRaw):null;
+  var photos=document.getElementById('stkPhotos').value.split('\n').map(function(s){return s.trim();}).filter(Boolean);
+  var desc=document.getElementById('stkDesc').value.trim()||null;
+  var publier=document.getElementById('stkPublier').checked;
+  if(!modele){stkShowErr('Indique au moins le modèle.');return;}
+  if(isNaN(qte)||qte<0){stkShowErr('Quantité invalide.');return;}
+  if(prixRaw&&(isNaN(prix)||prix<0)){stkShowErr('Prix de vente invalide.');return;}
+  if(publier&&(prix==null||!etat)){stkShowErr('Pour publier : renseigne un prix de vente et un état.');return;}
+  stkFindOrCreateBase(type,marque,modele).then(function(baseId){
+    var nom=[type,marque,modele,couleur].filter(Boolean).join(' · ');
+    var payload={nom:nom,appareil:type,categorie:marque,modele:modele,couleur:couleur||null,appareil_base_id:baseId,qte:qte,etat_vente:etat,prix_vente:prix,photos:photos.length?photos:null,description:desc,en_boutique:publier};
+    var req=STK_EDIT?fetch(SUPABASE_URL+'/rest/v1/stock_appareils?id=eq.'+encodeURIComponent(STK_EDIT),{method:'PATCH',headers:stkAuthHeaders(true),body:JSON.stringify(payload)})
+      :fetch(SUPABASE_URL+'/rest/v1/stock_appareils',{method:'POST',headers:stkAuthHeaders(true),body:JSON.stringify(payload)});
+    req.then(function(res){
+      if(!res.ok){stkShowErr('Erreur : impossible d\'enregistrer.');return;}
+      STK_EDIT=null;STK_ADD=false;STK_ERR='';
+      stkPanelLoad();
+      loadDbArts();
+    }).catch(function(){STK_ERR='Erreur réseau : impossible d\'enregistrer.';stkPanelRender();});
+  });
+}
+function stkDelete(id){
+  var x=STK_ITEMS.find(function(i){return i.id===id;});
+  if(!x)return;
+  if(x.res>0){STK_ERR='Impossible : cet appareil est réservé pour une vente en cours.';stkPanelRender();return;}
+  if(!confirm('Supprimer « '+x.nom+' » du stock ?'))return;
+  fetch(SUPABASE_URL+'/rest/v1/stock_appareils?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:stkAuthHeaders(false)})
+    .then(function(res){
+      if(!res.ok){STK_ERR='Erreur : suppression impossible.';stkPanelRender();return;}
+      STK_EDIT=null;
+      stkPanelLoad();
+      loadDbArts();
+    });
+}
 
 /* ─── Carrousel "coverflow" du hero boutique ───
    Reprend exactement le prototype validé : 3 produits avec leur photo
