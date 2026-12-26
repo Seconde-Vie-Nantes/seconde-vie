@@ -48,8 +48,12 @@ function dbGroupToArticle(baseId,rows){
   var colors=order.map(function(k){return colorsMap[k];});
   var sold=colors.every(function(c){return !Object.keys(c.prix).length;});
   var title=[r0.appareil,r0.modele].filter(Boolean).join(' ');
+  /* Quantité totale en stock pour ce modèle, TOUTES couleurs confondues
+     (la couleur n'entre pas en compte dans l'indication "quantité limitée"
+     / "disponible" affichée sur la fiche article). */
+  var stockQty=rows.reduce(function(sum,r){return sum+Math.max((r.qte||0)-(r.res||0),0);},0);
   return {id:'db_'+baseId,title:title,cat:dbCatFor(r0.appareil),brand:r0.categorie,
-    colors:colors,sold:sold,vedette:false,draft:false,_fromDb:true,desc:r0.description||undefined};
+    colors:colors,sold:sold,vedette:false,draft:false,_fromDb:true,desc:r0.description||undefined,stockQty:stockQty};
 }
 function startArticle(){
   var id=getParam('id');
@@ -210,6 +214,15 @@ function loadArticle(){
   var cableBlock=a.cable?'<div class="cable-opt" id="cableOpt"><label class="cable-head"><input type="checkbox" id="cableChk"><span><strong>🔌 Ajouter un câble</strong>'+(a.cable.fixed?'<br><small>Côté appareil : '+escapeHtml(a.cable.fixed)+'</small>':'')+'</span></label><div class="cable-body" id="cableBody" style="display:none"></div></div>':'';
   var adminEdit=a._fromDb?'':'<div class="admin-only" style="margin-top:.5rem"><a class="btn-ghost is-on" href="index.html?edit='+encodeURIComponent(a.id)+'">✏️ Modifier cet article</a></div>';
 
+  /* Indication de stock (visible uniquement sur la fiche article, pas sur
+     la grille/l'accueil) : basée sur la quantité totale toutes couleurs
+     confondues. 1 à 5 → "Quantité limitée", 6 et plus → "Disponible". */
+  var stockBadge='';
+  if(a._fromDb&&!a.sold&&typeof a.stockQty==='number'&&a.stockQty>0){
+    var limited=a.stockQty<=5;
+    stockBadge='<span class="stock-pill'+(limited?' is-limited':' is-available')+'">'+(limited?'Quantité limitée':'Disponible')+'</span>';
+  }
+
   var compatBlock='';
   if(a.compat&&a.compat.length){
     var items=a.compat.map(function(x){
@@ -238,6 +251,7 @@ function loadArticle(){
       '<div class="article-info">'+
         '<div class="article-title-row">'+
           (brand?'<span class="tag tag-brand '+bClass(brand)+'">'+brand+'</span>':'')+
+          stockBadge+
           '<button class="fav-btn fav-btn-inline'+(favHas(a.id)?' is-on':'')+'" data-id="'+a.id+'" title="Ajouter aux favoris" onclick="favToggle(\''+a.id+'\')"><svg viewBox="0 0 24 24"><path d="M12 20.25c-.23 0-.46-.07-.66-.22C7.1 17.1 3 13.5 3 9.5 3 6.9 5.1 4.8 7.7 4.8c1.5 0 2.9.72 3.8 1.9.9-1.18 2.3-1.9 3.8-1.9C17.9 4.8 20 6.9 20 9.5c0 4-4.1 7.6-8.34 10.53-.2.15-.43.22-.66.22z"/></svg></button>'+
         '</div>'+
         '<h1 class="article-title">'+escapeHtml(a.title)+'</h1>'+
