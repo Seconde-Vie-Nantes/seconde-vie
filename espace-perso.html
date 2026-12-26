@@ -9068,6 +9068,7 @@ function demCard(d) {
   const contact = d.contact_pref ? (DEM_CONTACT_LABELS[d.contact_pref] || d.contact_pref) + (d.contact_creneau ? " · " + (d.contact_creneau === "matin" ? "le matin" : "le soir") : "") : "Non précisé";
   const telHref = c.tel ? '<a class="btn ghost small" href="tel:' + esc(c.tel.replace(/\s+/g, "")) + '">📞 Appeler ' + esc(c.tel) + "</a>" : "";
   const mailHref = c.mail ? '<a class="btn ghost small" href="mailto:' + esc(c.mail) + '">✉️ Écrire</a>' : "";
+  const devHref = d.device_id && d.client_id ? '<button class="btn ghost small" onclick="gsOpenClient(\'' + d.client_id + '\')">📱 Voir l’appareil du client</button>' : "";
   const presta = d.prestation_choisie ? '<div class="m" style="margin-top:4px"><b>Réparation choisie :</b> ' + esc(d.prestation_choisie.reparation || "") + (d.prestation_choisie.prix ? " · " + esc(d.prestation_choisie.prix) : "") + "</div>" : "";
   const actions = [
     d.statut !== "nouveau" ? '<button class="chip" onclick="demStatut(\'' + d.id + "','nouveau')\">Remettre en nouveau</button>" : "",
@@ -9082,7 +9083,7 @@ function demCard(d) {
     presta +
     '<div class="m" style="margin-top:6px">Contact souhaité : <b>' + contact + "</b></div>" +
     '<div class="m">Reçu le ' + frDT(d.created_at) + "</div>" +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' + telHref + mailHref + "</div>" +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' + telHref + mailHref + devHref + "</div>" +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' + actions + "</div>" +
     "</div>";
 }

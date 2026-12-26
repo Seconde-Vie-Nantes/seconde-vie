@@ -350,14 +350,34 @@ function pickSuggestion(id) {
   D.prestation_choisie = D.prestation_choisie && D.prestation_choisie.id === id ? null : (r ? { id: r.id, reparation: r.reparation || r.titre, modele: r.modele, prix: priceLabel(r) } : null);
   render();
 }
+/* Retrouve (sans doublon) ou crée l’appareil du client dans « Mes appareils »,
+   à partir du type + modèle choisis dans le formulaire. Même appareil = même
+   type ET même modèle (comparaison insensible à la casse/aux espaces) : un
+   client qui a déjà un iPhone 13 et qui redépose une demande pour un iPhone 13
+   est rattaché à l’appareil existant plutôt que d’en recréer un. */
+async function trouverOuCreerAppareilClient() {
+  const type = (D.appareil || "").trim(), modele = (D.modele || "").trim();
+  if (!type && !modele) return null;
+  const norm = (s) => (s || "").toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  const { data: existants, error: le } = await SB.from("devices").select("id,type,modele").eq("client_id", CLIENT.id);
+  if (!le && existants) {
+    const match = existants.find((d) => norm(d.type) === norm(type) && norm(d.modele) === norm(modele));
+    if (match) return match.id;
+  }
+  const { data: cree, error: ie } = await SB.from("devices").insert({ client_id: CLIENT.id, type: type || null, modele: modele || null }).select("id").single();
+  if (ie || !cree) return null;
+  return cree.id;
+}
 async function envoyerDemande() {
   const err = $("sendErr"); err.textContent = "";
   if (!CLIENT) { err.textContent = "Il faut un compte pour envoyer la demande."; return; }
   const btn = $("sendBtn"); btn.disabled = true; btn.textContent = "Envoi…";
+  const deviceId = await trouverOuCreerAppareilClient();
   const row = {
     client_id: CLIENT.id,
     appareil: D.appareil || null,
     modele: D.modele || null,
+    device_id: deviceId,
     categories: D.categories,
     description_libre: D.description_libre || null,
     prestation_choisie: D.prestation_choisie,
