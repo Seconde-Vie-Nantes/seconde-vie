@@ -54,7 +54,7 @@ var SUPABASE_KEY='sb_publishable_AMjguQV7hN0iXFLhhUhIiw_kgsK9B3O';
 /* Laissé vide : un appareil réel (prix/stock réels) ne doit jamais être
    masqué au profit d'une fiche de démonstration figée dans data.js. */
 var DB_OVERLAP={};
-var DB_CAT_MAP={'Manette':'Manette','Console':'Console','T\u00e9l\u00e9phone':'Smartphone','Smartphone':'Smartphone','Ordinateur':'PC / Mac','PC':'PC / Mac','Jeu':'Jeu vid\u00e9o','Enceinte':'Enceinte'};
+var DB_CAT_MAP={'Manette':'Manette','Console':'Console','T\u00e9l\u00e9phone':'Smartphone','Smartphone':'Smartphone','Tablette':'Smartphone','Ordinateur':'PC / Mac','PC':'PC / Mac','PC portable':'PC / Mac','Jeu':'Jeu vid\u00e9o','Enceinte':'Enceinte'};
 var dbArts=[];
 function dbCatFor(appareil){return DB_CAT_MAP[appareil]||'Accessoire';}
 /* Fusionne toutes les lignes stock_appareils d'un m\u00eame appareil_base_id
@@ -85,30 +85,51 @@ function dbGroupToArticle(baseId,rows){
   return {id:'db_'+baseId,title:title,cat:dbCatFor(r0.appareil),brand:r0.categorie,
     colors:colors,sold:sold,vedette:false,draft:false,_fromDb:true,desc:r0.description||undefined};
 }
+/* Ajoute à un article les couleurs du catalogue (photos) qui n'ont pas
+   déjà une couleur du même nom (venant du stock réel avec prix), puis
+   recalcule "sold" : un appareil reste marqué Rupture de stock tant
+   qu'AUCUNE de ses couleurs n'a de prix disponible. */
+function mergeCatalogueRow(art,r){
+  var cname=r.couleur||'Unique';
+  var already=art.colors.some(function(c){return c.name===cname;});
+  if(!already)art.colors.push({name:cname,hex:'#cccccc',imgs:Array.isArray(r.photos)?r.photos:[],imgsMod:[],prix:{}});
+}
+function catalogueRowToArticle(r){
+  var title=[r.type,r.modele].filter(Boolean).join(' ');
+  return {id:'db_'+r.appareil_base_id,title:title,cat:dbCatFor(r.type),brand:r.marque,
+    colors:[],sold:true,vedette:false,draft:false,_fromDb:true,desc:r.description||undefined};
+}
 function loadDbArts(){
-  fetch(SUPABASE_URL+'/rest/v1/boutique_appareils?select=*',
-    {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}})
-    .then(function(res){return res.ok?res.json():[];})
-    .then(function(rows){
-      dbArts=[];
-      var groups={},order=[];
-      rows.forEach(function(r){
-        var key=r.appareil_base_id||('row_'+r.id);
-        if(!groups[key]){groups[key]=[];order.push(key);}
-        groups[key].push(r);
-      });
-      order.forEach(function(key){
-        var overlapId=DB_OVERLAP[key];
-        if(overlapId){
-          for(var i=0;i<arts.length;i++)if(arts[i].id===overlapId){arts[i]._inStock=true;break;}
-          return;
-        }
-        var art=dbGroupToArticle(key,groups[key]);
-        if(art)dbArts.push(art);
-      });
-      render();renderSections();
-    })
-    .catch(function(){ /* silencieux : la boutique reste utilisable sans la base */ });
+  Promise.all([
+    fetch(SUPABASE_URL+'/rest/v1/boutique_appareils?select=*',{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}}).then(function(res){return res.ok?res.json():[];}).catch(function(){return [];}),
+    /* Tout le catalogue d'appareils (base_appareils + photos), même sans
+       prix ni stock : la boutique reste fournie, avec une mention
+       « Rupture de stock » plutôt qu'une absence totale. Un nouvel
+       appareil ajouté côté réparateur (avec ses photos) apparaît donc
+       ici automatiquement, sans rien à republier. */
+    fetch(SUPABASE_URL+'/rest/v1/boutique_catalogue?select=*',{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}}).then(function(res){return res.ok?res.json():[];}).catch(function(){return [];})
+  ]).then(function(results){
+    var liveRows=results[0],catalogRows=results[1];
+    dbArts=[];
+    var byId={},groups={},order=[];
+    liveRows.forEach(function(r){
+      var key=r.appareil_base_id||('row_'+r.id);
+      if(!groups[key]){groups[key]=[];order.push(key);}
+      groups[key].push(r);
+    });
+    order.forEach(function(key){
+      var art=dbGroupToArticle(key,groups[key]);
+      if(art){dbArts.push(art);if(key.indexOf('row_')!==0)byId[key]=art;}
+    });
+    catalogRows.forEach(function(r){
+      if(!r.appareil_base_id)return;
+      var art=byId[r.appareil_base_id];
+      if(!art){art=catalogueRowToArticle(r);dbArts.push(art);byId[r.appareil_base_id]=art;}
+      mergeCatalogueRow(art,r);
+    });
+    dbArts.forEach(function(art){art.sold=art.colors.every(function(c){return !Object.keys(c.prix).length;});});
+    render();renderSections();
+  });
 }
 
 /* données : localStorage (aperçu admin) sinon valeurs du fichier

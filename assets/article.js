@@ -57,18 +57,33 @@ function startArticle(){
     var baseId=id.slice(3);
     /* id = 'db_'+appareil_base_id (voir assets/vente.js) : on va chercher
        TOUTES les lignes de ce même appareil, pas une seule ligne par son
-       propre id — sinon les autres couleurs/états n'apparaissent pas. */
-    fetch(SUPABASE_URL+'/rest/v1/boutique_appareils?select=*&appareil_base_id=eq.'+encodeURIComponent(baseId),
-      {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}})
-      .then(function(res){return res.ok?res.json():[];})
-      .then(function(rows){
-        if(rows&&rows.length){
-          var art=dbGroupToArticle(baseId,rows);
-          if(art)arts.push(art);
+       propre id — sinon les autres couleurs/états n'apparaissent pas.
+       On complète aussi avec le catalogue (photos) : un appareil sans
+       prix/stock doit quand même afficher sa fiche, marquée Rupture. */
+    Promise.all([
+      fetch(SUPABASE_URL+'/rest/v1/boutique_appareils?select=*&appareil_base_id=eq.'+encodeURIComponent(baseId),
+        {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}}).then(function(res){return res.ok?res.json():[];}).catch(function(){return [];}),
+      fetch(SUPABASE_URL+'/rest/v1/boutique_catalogue?select=*&appareil_base_id=eq.'+encodeURIComponent(baseId),
+        {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}}).then(function(res){return res.ok?res.json():[];}).catch(function(){return [];})
+    ]).then(function(results){
+      var liveRows=results[0],catalogRows=results[1];
+      var art=liveRows&&liveRows.length?dbGroupToArticle(baseId,liveRows):null;
+      if(catalogRows&&catalogRows.length){
+        if(!art){
+          var r0=catalogRows[0];
+          var title=[r0.type,r0.modele].filter(Boolean).join(' ');
+          art={id:'db_'+baseId,title:title,cat:dbCatFor(r0.type),brand:r0.marque,
+            colors:[],sold:true,vedette:false,draft:false,_fromDb:true,desc:r0.description||undefined};
         }
-      })
-      .catch(function(){})
-      .then(function(){loadArticle();});
+        catalogRows.forEach(function(r){
+          var cname=r.couleur||'Unique';
+          var already=art.colors.some(function(c){return c.name===cname;});
+          if(!already)art.colors.push({name:cname,hex:'#cccccc',imgs:Array.isArray(r.photos)?r.photos:[],imgsMod:[],prix:{}});
+        });
+        art.sold=art.colors.every(function(c){return !Object.keys(c.prix).length;});
+      }
+      if(art)arts.push(art);
+    }).catch(function(){}).then(function(){loadArticle();});
   }else{
     loadArticle();
   }
