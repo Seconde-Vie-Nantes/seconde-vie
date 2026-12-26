@@ -14345,7 +14345,7 @@ function typeRepOpts(sel) {
   return '<option value="">Type…</option>' + TYPES_REP.map((t) => '<option value="' + esc(t) + '"' + (t === sel ? " selected" : "") + ">" + esc(t) + "</option>").join("");
 }
 // Nature de la réparation : sert à construire automatiquement son nom (ex. « Remplacement batterie »).
-const NATURES_REP = ["Réparation", "Remplacement", "Mod", "Devis", "Autre"];
+const NATURES_REP = ["Réparation", "Remplacement", "Mod", "Autre"];
 function natureOpts(sel) {
   return '<option value="">Nature…</option>' + NATURES_REP.map((n) => '<option value="' + esc(n) + '"' + (n === sel ? " selected" : "") + ">" + esc(n) + "</option>").join("");
 }
