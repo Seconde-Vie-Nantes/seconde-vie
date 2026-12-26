@@ -14052,7 +14052,7 @@ function devOpts(cid) {
   const ds = S.devices.filter((d) => d.client_id === cid);
   return ds.length ? ds.map((d) => '<option value="' + d.id + '">' + esc(devNom(d)) + (d.couleur ? " · " + esc(d.couleur) : "") + " — " + esc(d.type === "Téléphone" ? "IMEI " + d.imei : "SN " + (d.sn || "")) + "</option>").join("") : '<option value="">Aucun appareil : ajoute-le dans la fiche client</option>';
 }
-var CAT = { app: "", cat: "", mod: "" }, APPS = ["Console", "Manette", "Téléphone", "PC portable"];
+var CAT = { app: "", cat: "", mod: "", nat: "", ty: "", verif: "" }, APPS = ["Console", "Manette", "Téléphone", "PC portable"];
 var CAT_SEARCH = "", CAT_ADD_OPEN = false, CAT_SORT = "recent", CAT_NEW = { app: "", cat: "", gam: "", mod: "" };
 function catAge(r) {
   if (r.created_at) return Date.parse(r.created_at) || 0;
@@ -14080,7 +14080,7 @@ function setCat(k, v) {
   render();
 }
 function catResetFiltres() {
-  CAT = { app: "", cat: "", mod: "" };
+  CAT = { app: "", cat: "", mod: "", nat: "", ty: "", verif: "" };
   render();
 }
 function catAddToggle() {
@@ -14310,8 +14310,8 @@ function catBodyHtml() {
     nom: (a, b) => a.reparation.localeCompare(b.reparation, "fr"),
     appareil: (a, b) => String(a.appareil).localeCompare(String(b.appareil), "fr") || String(a.categorie).localeCompare(String(b.categorie), "fr") || String(a.modele).localeCompare(String(b.modele), "fr") || a.reparation.localeCompare(b.reparation, "fr")
   };
-  const list = rows.filter((r) => inApp(r) && (!CAT.cat || r.categorie === CAT.cat) && (!CAT.mod || r.modele === CAT.mod) && catSearchMatch(r, CAT_SEARCH)).sort(tris[CAT_SORT] || tris.recent);
-  const aucune = CAT.mod || CAT.cat || CAT.app || CAT_SEARCH ? "Aucune réparation pour ce choix." : "Aucune réparation pour le moment.";
+  const list = rows.filter((r) => inApp(r) && (!CAT.cat || r.categorie === CAT.cat) && (!CAT.mod || r.modele === CAT.mod) && (!CAT.nat || r.nature === CAT.nat) && (!CAT.ty || r.type_rep === CAT.ty) && (!CAT.verif || (CAT.verif === "oui" ? !!r.a_verifier : !r.a_verifier)) && catSearchMatch(r, CAT_SEARCH)).sort(tris[CAT_SORT] || tris.recent);
+  const aucune = CAT.mod || CAT.cat || CAT.app || CAT.nat || CAT.ty || CAT.verif || CAT_SEARCH ? "Aucune réparation pour ce choix." : "Aucune réparation pour le moment.";
   const corps = list.length ? list.map((r) => catRow(r)).join("") : '<p class="m">' + aucune + "</p>";
   return (CAT_ADD_OPEN ? addCatForm() : "") + corps;
 }
@@ -14332,7 +14332,7 @@ function catalogueView() {
   const gams = gammesFor(CAT.app, CAT.cat);
   const mods = gams.length ? CAT.gam ? modelsFor(CAT.app, CAT.cat, CAT.gam) : [] : modelsFor(CAT.app, CAT.cat);
   const montreMod = CAT.app && CAT.cat && (!gams.length || CAT.gam);
-  const filtres = '<div class="stk-filt" style="margin-top:8px"><select onchange="setCat(\'app\',this.value)">' + optList(APPS, CAT.app, "Type d’appareil…") + "</select>" + (CAT.app ? '<select onchange="setCat(\'cat\',this.value)">' + optList(brands, CAT.cat, "Marque…") + "</select>" : "") + (CAT.app && gams.length ? '<select onchange="setCat(\'gam\',this.value)">' + optList(gams, CAT.gam || "", "Gamme…") + "</select>" : "") + (montreMod ? '<select onchange="setCat(\'mod\',this.value)">' + (gams.length ? modOpts(mods, CAT.gam, CAT.mod) : optList(mods, CAT.mod, "Modèle…")) + "</select>" : "") + '<select onchange="catSortInput(this.value)">' + selOpts([["recent", "Trier : plus récentes"], ["ancien", "Trier : plus anciennes"], ["nom", "Trier : nom (A→Z)"], ["appareil", "Trier : appareil"]], CAT_SORT) + "</select></div>";
+  const filtres = '<div class="stk-filt" style="margin-top:8px"><select onchange="setCat(\'app\',this.value)">' + optList(APPS, CAT.app, "Type d’appareil…") + "</select>" + (CAT.app ? '<select onchange="setCat(\'cat\',this.value)">' + optList(brands, CAT.cat, "Marque…") + "</select>" : "") + (CAT.app && gams.length ? '<select onchange="setCat(\'gam\',this.value)">' + optList(gams, CAT.gam || "", "Gamme…") + "</select>" : "") + (montreMod ? '<select onchange="setCat(\'mod\',this.value)">' + (gams.length ? modOpts(mods, CAT.gam, CAT.mod) : optList(mods, CAT.mod, "Modèle…")) + "</select>" : "") + '<select onchange="setCat(\'nat\',this.value)">' + optList(NATURES_REP, CAT.nat, "Nature…") + '</select><select onchange="setCat(\'ty\',this.value)">' + optList(TYPES_REP, CAT.ty, "Type de réparation…") + '</select><select onchange="setCat(\'verif\',this.value)">' + selOpts([["", "Vérifié / non vérifié…"], ["oui", "À vérifier"], ["non", "Vérifié"]], CAT.verif) + '</select><select onchange="catSortInput(this.value)">' + selOpts([["recent", "Trier : plus récentes"], ["ancien", "Trier : plus anciennes"], ["nom", "Trier : nom (A→Z)"], ["appareil", "Trier : appareil"]], CAT_SORT) + "</select></div>";
   const barre = '<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn sq" title="' + (CAT_ADD_OPEN ? "Fermer le formulaire" : "Ajouter une réparation") + '" aria-label="' + (CAT_ADD_OPEN ? "Fermer le formulaire" : "Ajouter une réparation") + '" onclick="catAddToggle()"><span class="ic' + (CAT_ADD_OPEN ? " minus" : "") + '"></span></button><input style="flex:1;min-width:0;margin:0" placeholder="Rechercher un appareil ou une réparation…" value="' + esc(CAT_SEARCH) + '" oninput="catSearchInput(this.value)"></div><div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn ghost sq" title="Supprimer les filtres" aria-label="Supprimer les filtres" onclick="catResetFiltres()">' + ICON_FILTER + "</button>" + filtres.replace('<div class="stk-filt" style="margin-top:8px">', '<div class="stk-filt" style="margin:0;flex:1">') + "</div>";
   const majBtn = ROLE === "rep" ? '<button class="btn ghost small" style="margin-top:8px" onclick="catMettreAJourNoms()">Mettre à jour les noms</button>' : "";
   return "<h1>Nos prestations</h1>" + barre + majBtn + '<div style="margin-top:10px" id="catBody">' + catBodyHtml() + "</div>";
@@ -14638,6 +14638,16 @@ async function catSaveEdit(id) {
   flash("Réparation modifiée");
   await reload();
 }
+async function catTogglePiecesAAjouter(id) {
+  const r = S.catalogue.find((x) => x.id === id);
+  if (!r) return;
+  const { error } = await SB.from("catalogue").update({ pieces_a_ajouter: !r.pieces_a_ajouter }).eq("id", id);
+  if (error) {
+    toast(msgErr(error));
+    return;
+  }
+  await reload();
+}
 function catRow(r) {
   const edit = CAT_EDIT === r.id;
   const hasQual = r.qualites && r.qualites.length > 0;
@@ -14647,7 +14657,7 @@ function catRow(r) {
   const incomplet = ROLE === "rep" && catNomIncomplet(r);
   const prixPrefix = hasQual && r.qualites.length > 1 ? "à partir de " : "";
   const dureeTxt = hasQual ? "" : r.duree ? "Durée : " + esc(r.duree) : "Durée à définir";
-  const entete = '<div class="row" style="align-items:center;justify-content:space-between;gap:8px">' + (edit ? '<div class="t">Modifier la réparation</div>' : '<div style="flex:1;min-width:0"><div class="t">' + esc(r.reparation) + (absent ? repere("Marque ou modèle absent de la base Appareils : à corriger") : "") + (incomplet ? repere("Nom incomplet (nature, type/titre ou modèle manquant) : à corriger via Modifier") : "") + '</div><div class="m">' + (ok ? prixPrefix + eur(r.prix) + (dureeTxt ? " · " : "") : "") + dureeTxt + (r.joy ? " · joystick (1 ou 2)" + (ok ? " · 2 joysticks : " + eur(2 * r.prix - 5) : "") : "") + "</div></div>") + '<div style="display:flex;align-items:center;gap:8px;margin-left:auto"><button class="btn ghost sq" title="' + (edit ? "Terminer la modification" : "Modifier") + '" aria-label="' + (edit ? "Terminer la modification" : "Modifier") + '" onclick="catEditToggle(\'' + r.id + "')\">" + ICON_EDIT + '</button><button class="btn ghost sq" title="Supprimer" aria-label="Supprimer" style="color:var(--bad);border-color:var(--bad)" onclick="delCat(\'' + r.id + "')\">" + ICON_TRASH + "</button></div></div>";
+  const entete = '<div class="row" style="align-items:center;justify-content:space-between;gap:8px">' + (edit ? '<div class="t">Modifier la réparation</div>' : '<div style="flex:1;min-width:0"><div class="t">' + esc(r.reparation) + (absent ? repere("Marque ou modèle absent de la base Appareils : à corriger") : "") + (incomplet ? repere("Nom incomplet (nature, type/titre ou modèle manquant) : à corriger via Modifier") : "") + (r.a_verifier ? repere("Prix à vérifier : tarif provisoire à confirmer") : "") + (r.pieces_a_ajouter ? repere("Pièce(s) à ajouter pour cette réparation") : "") + '</div><div class="m">' + (ok ? prixPrefix + eur(r.prix) + (dureeTxt ? " · " : "") : "") + dureeTxt + (r.joy ? " · joystick (1 ou 2)" + (ok ? " · 2 joysticks : " + eur(2 * r.prix - 5) : "") : "") + "</div></div>") + '<div style="display:flex;align-items:center;gap:8px;margin-left:auto"><button class="btn ghost sq" title="' + (r.pieces_a_ajouter ? "Marqué : pièce(s) à ajouter (cliquer pour retirer)" : "Marquer : pièce(s) à ajouter") + '" aria-label="Marquer : pièce(s) à ajouter" style="' + (r.pieces_a_ajouter ? "background:var(--warn);color:#fff;border-color:var(--warn)" : "") + '" onclick="catTogglePiecesAAjouter(\'' + r.id + "')\">📦</button><button class=\"btn ghost sq\" title=\"" + (edit ? "Terminer la modification" : "Modifier") + '" aria-label="' + (edit ? "Terminer la modification" : "Modifier") + '" onclick="catEditToggle(\'' + r.id + "')\">" + ICON_EDIT + '</button><button class="btn ghost sq" title="Supprimer" aria-label="Supprimer" style="color:var(--bad);border-color:var(--bad)" onclick="delCat(\'' + r.id + "')\">" + ICON_TRASH + "</button></div></div>";
   if (edit) {
     const qmode = "<label>Qualités</label><select onchange=\"catEditQModeToggle('" + r.id + "',this.value)\"><option value=\"simple\"" + (hasQual ? "" : " selected") + ">Une qualité</option><option value=\"multi\"" + (hasQual ? " selected" : "") + ">Plusieurs qualités</option></select>";
     const simpleBox = '<div id="catSimpleBox' + r.id + '" style="display:' + (hasQual ? "none" : "block") + '"><div class="two" style="margin-top:8px"><div><label>Durée de réparation</label><input id="catDu' + r.id + '" value="' + esc(r.duree || "") + '" placeholder="Ex. 1h"></div><div><label>Prix (€)</label><input id="catPx' + r.id + '" inputmode="decimal" value="' + esc(r.prix == null ? "" : r.prix) + '" placeholder="à définir"></div></div>' + catPiecesBlocHtml(r, true) + "</div>";
