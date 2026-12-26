@@ -51,7 +51,9 @@ function slugify(s){return (s||'').toLowerCase().normalize('NFD').replace(/[\u03
 var SUPABASE_URL='https://bagucelglclcssoclyaw.supabase.co';
 var SUPABASE_KEY='sb_publishable_AMjguQV7hN0iXFLhhUhIiw_kgsK9B3O';
 /* cl\u00e9 = appareil_base_id de l'appareil d\u00e9j\u00e0 \u00e9crit en dur dans data.js */
-var DB_OVERLAP={'d50e3f33-c4fc-4321-8bf1-57dddcb9e604':'manette_ps5'};
+/* Laissé vide : un appareil réel (prix/stock réels) ne doit jamais être
+   masqué au profit d'une fiche de démonstration figée dans data.js. */
+var DB_OVERLAP={};
 var DB_CAT_MAP={'Manette':'Manette','Console':'Console','T\u00e9l\u00e9phone':'Smartphone','Smartphone':'Smartphone','Ordinateur':'PC / Mac','PC':'PC / Mac','Jeu':'Jeu vid\u00e9o','Enceinte':'Enceinte'};
 var dbArts=[];
 function dbCatFor(appareil){return DB_CAT_MAP[appareil]||'Accessoire';}
