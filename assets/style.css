@@ -529,7 +529,10 @@ body.admin .admin-only{display:block}
 .hf-view-all:hover{color:var(--ink)}
 
 /* ─── Rayons de la page d'accueil (carrousel + grille par rayon) ─── */
-.shop-section{padding:2.25rem 0 0}
+/* padding-top seul (pas le raccourci "padding") : cet élément porte aussi
+   la classe .wrap, qui fixe son padding gauche/droite ; un raccourci ici
+   écraserait cette valeur et collerait les cartes au bord de l'écran. */
+.shop-section{padding-top:2.25rem}
 .sec-head{display:flex;align-items:center;margin-bottom:.4rem}
 .sec-head h3{font-family:'Inter',sans-serif;font-weight:600;font-size:1.2rem;color:var(--ink);margin:0}
 /* Mini-carrousel "coverflow" des rayons : même mécanique (3D + ressort + glisser)
