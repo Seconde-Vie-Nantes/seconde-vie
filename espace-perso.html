@@ -321,6 +321,13 @@ body.lg .cli-head{padding:0 14px 4px}
 .stk-filt select{padding:8px 6px;font-size:13px;width:100%;box-sizing:border-box}
 @media (max-width:600px){.stk-filt{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:420px){.stk-filt{grid-template-columns:1fr}}
+.app-coul-row{display:grid;grid-template-columns:minmax(90px,1.4fr) repeat(3,1fr);gap:8px;align-items:end;padding:8px 0;border-top:1px solid var(--line)}
+.app-coul-label{display:flex;align-items:center;gap:6px;min-width:0;font-weight:600;font-size:13px}
+.app-grade-cell{display:flex;flex-direction:column;gap:4px;align-items:center;min-width:0}
+.app-grade-cell label{font-size:11px;color:var(--mut);margin:0}
+.app-grade-cell input{width:100%;text-align:center;padding:6px 4px;box-sizing:border-box;margin:0}
+.app-grade-cell .btn.sq{width:28px;height:28px}
+@media (max-width:480px){.app-coul-row{grid-template-columns:1fr;row-gap:6px}.app-coul-label{padding-bottom:2px;border-bottom:1px dashed var(--line)}}
 .stk-nm{display:flex;align-items:center;gap:8px;min-width:0}
 .stk-th{flex:none;width:40px;height:40px;padding:0;border:0;border-radius:8px;background:#EEF1EC;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;color:inherit}
 .stk-th img{width:100%;height:100%;object-fit:contain;background:#fff;display:block}
@@ -10283,24 +10290,9 @@ const REP = {
     ${S.stock.some((s) => /Puce/.test(s.nom)) ? "" : '<button class="btn ghost" onclick="seedPuces()">Ajouter les puces Switch au stock</button>'}`;
     const appTab = `
     <div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap;margin-top:4px">
-      <button class="btn sq" id="appAddB" title="${APP_ADD ? "Fermer le formulaire" : "Ajouter un appareil"}" aria-label="${APP_ADD ? "Fermer le formulaire" : "Ajouter un appareil"}" onclick="appAddToggle()"${DEV_EDIT ? " disabled" : ""}><span class="ic${APP_ADD ? " minus" : ""}"></span></button>
       <input id="aQ" placeholder="Rechercher un appareil" value="${esc(APP_Q)}" oninput="APP_Q=this.value;$('aL').innerHTML=appStkHtml()" style="flex:1;min-width:0;margin:0">
     </div>
-    <div id="appAdd" class="card${APP_ADD && !DEV_EDIT ? "" : " hide"}">
-      <label>Type / marque / modèle</label><div id="${DEV_EDIT ? "mp-a-hidden" : "mp-a"}"></div>
-      <label>Modèle exact (si absent de la liste)</label><input id="${DEV_EDIT ? "aExact-hidden" : "aExact"}" placeholder="Ex. PS5 Slim Blanc" oninput="aExactChange(this.value)">
-      <div id="${DEV_EDIT ? "aCouleurBox-hidden" : "aCouleurBox"}" style="display:none"><label>Couleur</label><select id="${DEV_EDIT ? "aCouleur-hidden" : "aCouleur"}"></select></div>
-      <label>Quantité</label><input id="${DEV_EDIT ? "aQt-hidden" : "aQt"}" inputmode="numeric" value="1">
-      <label>Grade</label><select id="${DEV_EDIT ? "aGrade-hidden" : "aGrade"}"><option value="">- Aucun -</option><option>A</option><option>B</option><option>C</option></select>
-      <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
-      <div class="t" style="font-size:14px;margin-bottom:6px">Mise en vente (boutique en ligne)</div>
-      <label>Prix de vente (€)</label><input id="${DEV_EDIT ? "aPrix-hidden" : "aPrix"}" inputmode="decimal" placeholder="Ex. 299">
-      <label>État affiché en boutique</label><select id="${DEV_EDIT ? "aEtat-hidden" : "aEtat"}">${etatVenteOpts((PKS.a && PKS.a.app) || "", "")}</select>
-      <label>Description (affichée sur la fiche)</label><textarea id="${DEV_EDIT ? "aDesc-hidden" : "aDesc"}" placeholder="État, accessoires inclus, particularités…"></textarea>
-      <label class="check"><input type="checkbox" id="${DEV_EDIT ? "aEnBoutique-hidden" : "aEnBoutique"}"> Publier cet appareil dans la boutique en ligne</label>
-      <button class="btn" onclick="addAppareil()">Ajouter au stock</button>
-      <div class="err" id="${DEV_EDIT ? "aErr-hidden" : "aErr"}"></div>
-    </div>
+    <p class="m" style="margin-top:6px">Tous les appareils de la base « Appareils » sont listés ci-dessous. Clique sur un appareil pour saisir, par couleur, la quantité disponible pour chaque grade.</p>
     ${appControls()}
     <div id="aL" style="margin-top:8px">${appStkHtml()}</div>`;
     return `<h1>Stock</h1>` + tabs + (STOCK_TAB === "appareils" ? appTab : piecesTab);
@@ -11655,7 +11647,7 @@ function vCompatChange(on) {
   mpDraw("v");
 }
 var DEV_SEL = null;
-var APP_Q = "", DEV_EDIT = null, APP_ADD = false;
+var APP_Q = "", DEV_EDIT = null, APP_OPEN = null;
 /* États de vente proposés en boutique : mêmes clés que assets/data.js (ETATS_STD / ETATS_MOD) */
 const ETATS_VENTE = [["neuf", "Neuf"], ["occ", "Occasion"], ["recA", "Reconditionné grade A"], ["recB", "Reconditionné grade B"], ["recC", "Reconditionné grade C"], ["mod", "Modifié"]];
 function etatsVenteFor(appareil) {
@@ -11689,46 +11681,108 @@ function venteFieldsFromForm(err) {
   }
   return { prix_vente: prix, etat_vente: etat, description: ($("aDesc").value || "").trim() || null, en_boutique: enBoutique };
 }
-function appAddToggle() {
-  APP_ADD = !APP_ADD;
-  const b = $("appAddB");
-  if (b) {
-    b.querySelector(".ic").classList.toggle("minus", APP_ADD);
-    b.title = APP_ADD ? "Fermer le formulaire" : "Ajouter un appareil";
-    b.setAttribute("aria-label", b.title);
-  }
-  const box = $("appAdd");
-  if (box) box.classList.toggle("hide", !APP_ADD);
+function appToggleOpen(id) {
+  APP_OPEN = APP_OPEN === id ? null : id;
+  DEV_EDIT = null;
+  render();
+}
+function appGotoCouleurs(id) {
+  go("appareils");
+  abPhotos(id);
+}
+function appRowsFor(baseId) {
+  return (S.stockApp || []).filter((r) => r.appareil_base_id === baseId);
+}
+const APP_GRADES = ["A", "B", "C"];
+function appGradeCellHtml(b, coulEnc, coul, grade) {
+  const row = appRowsFor(b.id).find((r) => (r.couleur || "") === coul && r.grade === grade);
+  const qte = row ? row.qte || 0 : 0;
+  const pub = row && row.en_boutique;
+  return '<div class="app-grade-cell"><label>Grade ' + grade + "</label><input inputmode=\"numeric\" value=\"" + qte + '" onclick="event.stopPropagation()" onchange="appGradeQte(\'' + b.id + "','" + coulEnc + "','" + grade + '\',this.value)">' + (row ? '<button class="btn ghost sq" title="Détails (prix, état, photos…)" aria-label="Détails (prix, état, photos…)" style="margin-top:4px" onclick="event.stopPropagation();editAppareil(\'' + row.id + '\')">' + (pub ? "🛒" : ICON_EDIT) + "</button>" : "") + "</div>";
+}
+function appDeviceCardHtml(b) {
+  const rows = appRowsFor(b.id);
+  const dispo = rows.reduce((t, x) => t + (+x.qte || 0), 0), res = rows.reduce((t, x) => t + (+x.res || 0), 0);
+  const title = [b.marque, b.modele].filter(Boolean).join(" ") || b.modele;
+  const ouvert = APP_OPEN === b.id;
+  const editRow = rows.find((x) => x.id === DEV_EDIT);
+  const vig = baseModelePhoto(b, "");
+  const vignette = vig ? '<img src="' + esc(vig) + '" alt="" style="width:36px;height:36px;object-fit:contain;border-radius:8px;flex:none;display:block;background:#fff">' : '<span style="width:36px;height:36px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;background:#EEF1EC">' + ICON_IMG + "</span>";
+  const head = '<div class="row" onclick="appToggleOpen(\'' + b.id + '\')" style="align-items:center;gap:8px;cursor:pointer">' + vignette + '<div style="flex:1;min-width:0"><div class="t" style="font-size:15px">' + esc(title) + '</div><div class="m">' + esc(b.type) + "</div></div><span class=\"chip " + (dispo > 0 ? "ok" : "late") + '">' + (dispo > 0 ? dispo + " en stock" : "Rupture") + "</span></div>" + (res > 0 ? '<div class="m" style="margin-top:4px">Réservé : ' + res + "</div>" : "");
+  if (!ouvert) return '<div class="card">' + head + "</div>";
+  if (editRow) return '<div class="card">' + head + devEditHtml(editRow) + "</div>";
+  const couls = abCoulParse(b.couleur);
+  const lignes = (couls.length ? couls : [{ nom: "", hex: "" }]).map((c) => {
+    const coulEnc = encodeURIComponent(c.nom || "");
+    return '<div class="app-coul-row"><div class="app-coul-label">' + (c.nom ? abCoulSwatch(c, 20) : "") + "<span>" + esc(c.nom || "Sans couleur") + "</span></div>" + APP_GRADES.map((g) => appGradeCellHtml(b, coulEnc, c.nom || "", g)).join("") + "</div>";
+  }).join("");
+  return '<div class="card">' + head + '<div style="margin-top:10px">' + lignes + "</div>" + (couls.length ? "" : '<p class="m" style="margin-top:8px">Aucune couleur configurée pour ce modèle.</p>') + '<button class="btn ghost small" style="margin-top:8px" onclick="event.stopPropagation();appGotoCouleurs(\'' + b.id + '\')">Gérer les couleurs de ce modèle</button></div>';
 }
 function appStkHtml() {
-  const all = S.stockApp || [];
-  if (!all.length) return '<p class="m">Aucun appareil à vendre pour le moment.</p>';
+  const all = S.appBase || [];
+  if (!all.length) return '<p class="m">La base « Appareils » est vide pour le moment.</p>';
   const q = nz(APP_Q).trim();
+  const rowsFor = (b) => appRowsFor(b.id);
+  const totalDispo = (b) => rowsFor(b).reduce((t, x) => t + (+x.qte || 0), 0);
+  const totalRes = (b) => rowsFor(b).reduce((t, x) => t + (+x.res || 0), 0);
   const acmp = {
-    dispo: (x, y) => (y.qte || 0) - (x.qte || 0),
-    res: (x, y) => (y.res || 0) - (x.res || 0)
-  }[ASORT] || ((x, y) => String(x.nom).localeCompare(String(y.nom)));
-  const list = all.filter((x) => !q || nz(x.nom).includes(q)).filter((x) => !ATYPE || x.appareil === ATYPE).filter((x) => !AGRADE || (x.grade || "") === AGRADE).filter((x) => !AST || (AST === "dispo" ? x.qte > 0 : !(x.qte > 0))).sort(acmp);
+    dispo: (a, b) => totalDispo(b) - totalDispo(a),
+    res: (a, b) => totalRes(b) - totalRes(a)
+  }[ASORT] || ((a, b) => String([a.marque, a.modele].filter(Boolean).join(" ")).localeCompare(String([b.marque, b.modele].filter(Boolean).join(" ")), "fr"));
+  const list = all.filter((b) => !q || nz([b.type, b.marque, b.modele].filter(Boolean).join(" ")).includes(q)).filter((b) => !ATYPE || b.type === ATYPE).filter((b) => !AGRADE || rowsFor(b).some((r) => (r.grade || "") === AGRADE && r.qte > 0)).filter((b) => !AST || (AST === "dispo" ? totalDispo(b) > 0 : totalDispo(b) === 0)).sort(acmp);
   if (!list.length) return '<p class="m">Aucun appareil trouvé.</p>';
-  const groups = /* @__PURE__ */ new Map();
-  list.forEach((x) => {
-    const k = x.modele ? [x.appareil, x.categorie, x.modele].join("|") : x.id;
-    if (!groups.has(k)) groups.set(k, []);
-    groups.get(k).push(x);
-  });
-  const couleurOf = (x) => String(x.nom || "").split(" · ")[3] || "";
-  return [...groups.values()].map((items) => {
-    if (items.some((x) => x.id === DEV_EDIT)) return devEditHtml(items.find((x) => x.id === DEV_EDIT));
-    const first = items[0];
-    const title = [first.appareil, first.categorie, first.modele].filter(Boolean).join(" · ") || first.nom;
-    const dispo = items.reduce((t, x) => t + (+x.qte || 0), 0), res = items.reduce((t, x) => t + (+x.res || 0), 0);
-    const lignes = items.slice().sort((a, b) => (couleurOf(a) + (a.grade || "")).localeCompare(couleurOf(b) + (b.grade || ""))).map((x) => `<div onclick="editAppareil('` + x.id + `')" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)"><div><div class="t" style="font-size:14px">` + esc(couleurOf(x) || "Sans couleur") + (x.grade ? " · Grade " + esc(x.grade) : "") + "</div>" + (x.res > 0 ? '<div class="m">' + x.res + " réservé" + (x.res > 1 ? "s" : "") + "</div>" : "") + (x.en_boutique ? '<div class="m" style="color:var(--brand)">🛒 En boutique' + (x.prix_vente != null ? " · " + x.prix_vente + " €" : "") + "</div>" : '<div class="m">Pas publié en boutique</div>') + '</div><span class="chip ' + (x.qte > 0 ? "ok" : "late") + '">' + (x.qte > 0 ? x.qte + " en stock" : "Rupture") + "</span></div>").join("");
-    return '<div class="card"><div class="row" style="align-items:center"><div class="t">' + esc(title) + '</div><span class="chip ' + (dispo > 0 ? "ok" : "late") + '">' + (dispo > 0 ? dispo + " en stock" : "Rupture") + "</span></div>" + (res > 0 ? '<div class="m">Réservé : ' + res + "</div>" : "") + lignes + "</div>";
-  }).join("");
+  return list.map(appDeviceCardHtml).join("");
 }
 function appControls() {
-  const types = [...new Set((S.stockApp || []).map((x) => x.appareil).filter(Boolean))].sort().map((t) => [t, t]);
-  return '<div class="row" style="gap:6px;flex-wrap:wrap;margin:0 0 8px"><select onchange="ASORT=this.value;render()">' + selOpts([["nom", "Trier : nom"], ["dispo", "Trier : quantité dispo"], ["res", "Trier : réservé"]], ASORT) + '</select><select onchange="ATYPE=this.value;render()">' + selOpts([["", "Tous les types"]].concat(types), ATYPE) + '</select><select onchange="AST=this.value;render()">' + selOpts([["", "Tous"], ["dispo", "En stock"], ["rupture", "Rupture"]], AST) + '</select><select onchange="AGRADE=this.value;render()">' + selOpts([["", "Tous les grades"], ["A", "Grade A"], ["B", "Grade B"], ["C", "Grade C"], ["HS", "Grade HS"]], AGRADE) + "</select></div>";
+  const types = [...new Set((S.appBase || []).map((x) => x.type).filter(Boolean))].sort().map((t) => [t, t]);
+  return '<div class="row" style="gap:6px;flex-wrap:wrap;margin:0 0 8px"><select onchange="ASORT=this.value;render()">' + selOpts([["nom", "Trier : nom"], ["dispo", "Trier : quantité dispo"], ["res", "Trier : réservé"]], ASORT) + '</select><select onchange="ATYPE=this.value;render()">' + selOpts([["", "Tous les types"]].concat(types), ATYPE) + '</select><select onchange="AST=this.value;render()">' + selOpts([["", "Tous"], ["dispo", "En stock"], ["rupture", "Rupture"]], AST) + '</select><select onchange="AGRADE=this.value;render()">' + selOpts([["", "Tous les grades"], ["A", "Grade A"], ["B", "Grade B"], ["C", "Grade C"]], AGRADE) + "</select></div>";
+}
+async function appGradeQte(baseId, coulEnc, grade, val) {
+  const b = (S.appBase || []).find((x) => x.id === baseId);
+  if (!b) return;
+  const coul = coulEnc ? decodeURIComponent(coulEnc) : "";
+  let qte = parseInt(val, 10);
+  if (isNaN(qte) || qte < 0) qte = 0;
+  const row = appRowsFor(baseId).find((r) => (r.couleur || "") === coul && r.grade === grade);
+  if (row) {
+    if (row.qte === qte) return;
+    const { error } = await SB.from("stock_appareils").update({ qte }).eq("id", row.id);
+    if (error) {
+      toast(msgErr(error));
+      render();
+      return;
+    }
+    row.qte = qte;
+    render();
+    return;
+  }
+  if (qte <= 0) return;
+  const tmpl = appRowsFor(baseId).find((r) => r.grade === grade);
+  const nom = [b.type, b.marque, b.modele, coul].filter(Boolean).join(" · ") + " · Grade " + grade;
+  const payload = {
+    nom,
+    appareil: b.type,
+    categorie: b.marque,
+    modele: b.modele,
+    appareil_base_id: baseId,
+    couleur: coul || null,
+    qte,
+    res: 0,
+    grade,
+    etat_vente: tmpl ? tmpl.etat_vente : grade2etat(grade),
+    prix_vente: tmpl ? tmpl.prix_vente : null,
+    prix_neuf: tmpl ? tmpl.prix_neuf : null,
+    description: tmpl ? tmpl.description : null,
+    en_boutique: tmpl ? !!tmpl.en_boutique : false
+  };
+  const { data, error } = await SB.from("stock_appareils").insert(payload).select().single();
+  if (error) {
+    toast(msgErr(error));
+    render();
+    return;
+  }
+  S.stockApp = (S.stockApp || []).concat([data]);
+  render();
 }
 function coulSelOpts(list, cur) {
   return '<option value="">- Aucune -</option>' + (list || []).map((c) => '<option value="' + esc(c) + '"' + (c === cur ? " selected" : "") + ">" + esc(c) + "</option>").join("");
@@ -11800,43 +11854,6 @@ async function saveAppareil() {
   MP.a = [];
   PKS.a = { app: "", cat: "" };
   flash("Appareil modifié");
-  await reload();
-}
-async function addAppareil() {
-  const err = $("aErr");
-  err.textContent = "";
-  const SEL = devSelFinal();
-  const q = parseInt($("aQt").value, 10);
-  if (!SEL || !SEL.mod) {
-    err.textContent = "Choisis le type et la marque, puis le modèle (ou écris le modèle exact).";
-    return;
-  }
-  if (isNaN(q) || q < 1) {
-    err.textContent = "Quantité invalide.";
-    return;
-  }
-  const coul = $("aCouleurBox") && $("aCouleurBox").style.display !== "none" ? $("aCouleur").value.trim() : "";
-  if (couleursFor(SEL.app, SEL.mod) && !coul) {
-    err.textContent = "Saisis la couleur.";
-    return;
-  }
-  const nom = [SEL.app, SEL.cat, SEL.mod, coul].filter(Boolean).join(" · ");
-  if ((S.stockApp || []).some((x) => x.nom === nom)) {
-    err.textContent = "Cet appareil est déjà dans le stock : modifie sa quantité avec « Modifier » dans la liste.";
-    return;
-  }
-  const venteF = venteFieldsFromForm(err);
-  if (!venteF) return;
-  const { error } = await SB.from("stock_appareils").insert({ nom, appareil: SEL.app, categorie: SEL.cat, modele: SEL.mod, couleur: coul || null, appareil_base_id: baseIdFor(SEL.app, SEL.mod), qte: q, grade: $("aGrade").value || null, ...venteF });
-  if (error) {
-    err.textContent = msgErr(error);
-    return;
-  }
-  DEV_SEL = null;
-  MP.a = [];
-  PKS.a = { app: "", cat: "" };
-  APP_ADD = false;
-  flash("Appareil ajouté au stock");
   await reload();
 }
 async function deleteAppStock(id) {
