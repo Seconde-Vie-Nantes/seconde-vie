@@ -32,6 +32,17 @@ function dbCatFor(appareil){return DB_CAT_MAP[appareil]||'Accessoire';}
    fusion utilisée pour les cartes de la page boutique (assets/vente.js),
    pour que la fiche détail affiche la même chose que la carte sur
    laquelle le client a cliqué. */
+/* Couleurs officielles (nom + hex) du modèle, chargées dans startArticle()
+   (appareils_base.couleur) — mêmes helpers que assets/vente.js, pour que
+   la fiche détail affiche la vraie teinte plutôt qu'un gris générique. */
+var BASE_COULEURS_ART=[];
+function nzLoc(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
+function hexForCouleurArt(cname){
+  if(!BASE_COULEURS_ART.length)return '#cccccc';
+  var n=nzLoc(cname);
+  var m=BASE_COULEURS_ART.find(function(c){return nzLoc(c.nom)===n;});
+  return (m&&m.hex)||'#cccccc';
+}
 function dbGroupToArticle(baseId,rows){
   var r0=rows[0];
   var everPriced=rows.some(function(r){return r.prix_vente!=null;});
@@ -39,7 +50,7 @@ function dbGroupToArticle(baseId,rows){
   var colorsMap={},order=[];
   rows.forEach(function(r){
     var cname=r.couleur||'Unique';
-    if(!colorsMap[cname]){colorsMap[cname]={name:cname,hex:'#cccccc',imgs:[],imgsMod:[],prix:{}};order.push(cname);}
+    if(!colorsMap[cname]){colorsMap[cname]={name:cname,hex:hexForCouleurArt(cname),imgs:[],imgsMod:[],prix:{}};order.push(cname);}
     var c=colorsMap[cname];
     if(Array.isArray(r.photos)&&r.photos.length&&!c.imgs.length)c.imgs=r.photos;
     var dispo=r.prix_vente!=null&&((r.qte||0)-(r.res||0))>0;
@@ -68,9 +79,15 @@ function startArticle(){
       fetch(SUPABASE_URL+'/rest/v1/boutique_appareils?select=*&appareil_base_id=eq.'+encodeURIComponent(baseId),
         {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}}).then(function(res){return res.ok?res.json():[];}).catch(function(){return [];}),
       fetch(SUPABASE_URL+'/rest/v1/boutique_catalogue?select=*&appareil_base_id=eq.'+encodeURIComponent(baseId),
+        {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}}).then(function(res){return res.ok?res.json():[];}).catch(function(){return [];}),
+      fetch(SUPABASE_URL+'/rest/v1/appareils_base?select=couleur&id=eq.'+encodeURIComponent(baseId),
         {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}}).then(function(res){return res.ok?res.json():[];}).catch(function(){return [];})
     ]).then(function(results){
-      var liveRows=results[0],catalogRows=results[1];
+      var liveRows=results[0],catalogRows=results[1],baseRows=results[2];
+      BASE_COULEURS_ART=[];
+      if(baseRows&&baseRows[0]&&baseRows[0].couleur){
+        try{var list=JSON.parse(baseRows[0].couleur);if(Array.isArray(list))BASE_COULEURS_ART=list;}catch(e){}
+      }
       var art=liveRows&&liveRows.length?dbGroupToArticle(baseId,liveRows):null;
       if(catalogRows&&catalogRows.length){
         if(!art){
@@ -82,7 +99,7 @@ function startArticle(){
         catalogRows.forEach(function(r){
           var cname=r.couleur||'Unique';
           var already=art.colors.some(function(c){return c.name===cname;});
-          if(!already)art.colors.push({name:cname,hex:'#cccccc',imgs:Array.isArray(r.photos)?r.photos:[],imgsMod:[],prix:{}});
+          if(!already)art.colors.push({name:cname,hex:hexForCouleurArt(cname),imgs:Array.isArray(r.photos)?r.photos:[],imgsMod:[],prix:{}});
         });
         art.sold=art.colors.every(function(c){return !Object.keys(c.prix).length;});
       }

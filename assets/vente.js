@@ -66,6 +66,19 @@ function dbCatFor(appareil){return DB_CAT_MAP[appareil]||'Accessoire';}
    - un appareil dont AUCUN \u00e9tat n'a jamais re\u00e7u de prix n'est pas
      affich\u00e9 du tout (\u00e9vite les fiches fant\u00f4mes pour le stock qui
      attend encore d'\u00eatre tarif\u00e9 c\u00f4t\u00e9 \u00ab Gestion des appareils \u00bb). */
+/* Couleurs officielles (nom + hex) saisies côté « Gestion des appareils »,
+   indexées par appareil_base_id — alimenté par loadDbArts(). Permet aux
+   pastilles de couleur de la boutique d'afficher la vraie teinte au lieu
+   d'un gris générique, sans dupliquer cette donnée ailleurs. */
+var BASE_COULEURS={};
+function nzLoc(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
+function hexForCouleur(baseId,cname){
+  var list=BASE_COULEURS[baseId];
+  if(!list||!list.length)return '#cccccc';
+  var n=nzLoc(cname);
+  var m=list.find(function(c){return nzLoc(c.nom)===n;});
+  return (m&&m.hex)||'#cccccc';
+}
 function dbGroupToArticle(baseId,rows){
   var r0=rows[0];
   var everPriced=rows.some(function(r){return r.prix_vente!=null;});
@@ -73,7 +86,7 @@ function dbGroupToArticle(baseId,rows){
   var colorsMap={},order=[];
   rows.forEach(function(r){
     var cname=r.couleur||'Unique';
-    if(!colorsMap[cname]){colorsMap[cname]={name:cname,hex:'#cccccc',imgs:[],imgsMod:[],prix:{}};order.push(cname);}
+    if(!colorsMap[cname]){colorsMap[cname]={name:cname,hex:hexForCouleur(baseId,cname),imgs:[],imgsMod:[],prix:{}};order.push(cname);}
     var c=colorsMap[cname];
     if(Array.isArray(r.photos)&&r.photos.length&&!c.imgs.length)c.imgs=r.photos;
     var dispo=r.prix_vente!=null&&((r.qte||0)-(r.res||0))>0;
@@ -92,7 +105,7 @@ function dbGroupToArticle(baseId,rows){
 function mergeCatalogueRow(art,r){
   var cname=r.couleur||'Unique';
   var already=art.colors.some(function(c){return c.name===cname;});
-  if(!already)art.colors.push({name:cname,hex:'#cccccc',imgs:Array.isArray(r.photos)?r.photos:[],imgsMod:[],prix:{}});
+  if(!already)art.colors.push({name:cname,hex:hexForCouleur(r.appareil_base_id,cname),imgs:Array.isArray(r.photos)?r.photos:[],imgsMod:[],prix:{}});
 }
 function catalogueRowToArticle(r){
   var title=[r.type,r.modele].filter(Boolean).join(' ');
@@ -107,9 +120,18 @@ function loadDbArts(){
        « Rupture de stock » plutôt qu'une absence totale. Un nouvel
        appareil ajouté côté réparateur (avec ses photos) apparaît donc
        ici automatiquement, sans rien à republier. */
-    fetch(SUPABASE_URL+'/rest/v1/boutique_catalogue?select=*',{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}}).then(function(res){return res.ok?res.json():[];}).catch(function(){return [];})
+    fetch(SUPABASE_URL+'/rest/v1/boutique_catalogue?select=*',{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}}).then(function(res){return res.ok?res.json():[];}).catch(function(){return [];}),
+    /* Couleurs officielles (nom + hex) de chaque modèle, pour que les
+       pastilles de couleur affichent la vraie teinte plutôt qu'un gris
+       générique (voir BASE_COULEURS / hexForCouleur ci-dessus). */
+    fetch(SUPABASE_URL+'/rest/v1/appareils_base?select=id,couleur',{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}}).then(function(res){return res.ok?res.json():[];}).catch(function(){return [];})
   ]).then(function(results){
-    var liveRows=results[0],catalogRows=results[1];
+    var liveRows=results[0],catalogRows=results[1],baseRows=results[2];
+    BASE_COULEURS={};
+    (baseRows||[]).forEach(function(b){
+      if(!b.couleur)return;
+      try{var list=JSON.parse(b.couleur);if(Array.isArray(list))BASE_COULEURS[b.id]=list;}catch(e){}
+    });
     dbArts=[];
     var byId={},groups={},order=[];
     liveRows.forEach(function(r){
