@@ -396,7 +396,7 @@ body.lg .cli-head{padding:0 14px 4px}
    flux normal, donc pousse la suite vers le bas sans jamais la recouvrir), ancré en haut à
    gauche. min-height garde toujours 44px même replié pour ne pas rogner le bouton (il est en
    position:absolute, donc ne compte pas dans la hauteur du contenu une fois le form retiré). */
-.cat-add-wrap{position:relative;flex:none;width:44px;min-height:44px;display:grid;grid-template-rows:0fr;border:1px solid var(--line);border-radius:12px;background:var(--surf);overflow:hidden;transition:width .35s cubic-bezier(.4,0,.2,1),grid-template-rows .35s cubic-bezier(.4,0,.2,1),border-radius .35s cubic-bezier(.4,0,.2,1),border-color .35s cubic-bezier(.4,0,.2,1),border-width .35s cubic-bezier(.4,0,.2,1)}
+.cat-add-wrap{position:relative;flex:none;width:44px;min-height:44px;display:grid;grid-template-rows:0fr;border:1px solid var(--line);border-radius:12px;background:var(--surf);overflow:hidden;transition:width .35s cubic-bezier(.4,0,.2,1),grid-template-rows .35s cubic-bezier(.4,0,.2,1),border-radius .35s cubic-bezier(.4,0,.2,1),border-color .35s cubic-bezier(.4,0,.2,1),border-width .35s cubic-bezier(.4,0,.2,1),height .3s cubic-bezier(.4,0,.2,1)}
 .cat-add-wrap.open{width:100%;grid-template-rows:1fr;border-radius:16px;border-color:var(--brand);border-width:2px}
 .cat-add-wrap .cat-add-btn{position:absolute;top:0;left:0;z-index:2;transition:background-color .3s ease,color .3s ease;transform:none !important}
 .cat-add-wrap .cat-add-btn:hover,.cat-add-wrap .cat-add-btn:active,.cat-add-wrap .cat-add-btn:focus{transform:none !important}
@@ -14358,6 +14358,9 @@ function catAddToggle() {
   const wrap = $("catAddWrap");
   if (!opening && wrap) {
     if (wrap.dataset.closing === "1") return;
+    clearTimeout(DSG_RESIZE_TIMER);
+    wrap.style.height = "";
+    delete wrap.dataset.resizing;
     wrap.dataset.closing = "1";
     wrap.classList.remove("open");
     let done = false;
@@ -16096,9 +16099,45 @@ function devSearchMatches(q) {
   if (!n) return [];
   return (S.appBase || []).filter((b) => [b.type, b.marque, b.modele].filter(Boolean).join(" ").toLowerCase().indexOf(n) > -1).sort((a, b) => [a.type, a.marque, a.modele].join(" ").localeCompare([b.type, b.marque, b.modele].join(" "), "fr")).slice(0, 8);
 }
+/* Quand la barre de recherche vit dans la carte « Ajouter une réparation », évite que le bas
+   de la carte saute à chaque frappe : on bloque sa hauteur à chaque frappe, et seulement
+   après une petite latence (plus de frappe pendant ~220ms) on l'anime en douceur vers sa
+   nouvelle hauteur naturelle. Le panneau de suggestions, lui, peut s'ajuster sans animation
+   (pas grave si lui saute). */
+var DSG_RESIZE_TIMER = null;
+function dsgCardResizeDebounce(card) {
+  if (!card) return;
+  if (card.dataset.resizing !== "1") {
+    card.style.height = card.getBoundingClientRect().height + "px";
+    card.dataset.resizing = "1";
+  }
+  clearTimeout(DSG_RESIZE_TIMER);
+  DSG_RESIZE_TIMER = setTimeout(() => {
+    const cible = card.scrollHeight;
+    requestAnimationFrame(() => {
+      card.style.height = cible + "px";
+    });
+    let fini = false;
+    const finir = () => {
+      if (fini) return;
+      fini = true;
+      card.removeEventListener("transitionend", surFin);
+      card.style.height = "";
+      delete card.dataset.resizing;
+    };
+    const surFin = (e) => {
+      if (e.target === card && e.propertyName === "height") finir();
+    };
+    card.addEventListener("transitionend", surFin);
+    setTimeout(finir, 450);
+  }, 220);
+}
 function devSearchFilter(id) {
   const input = $("dsg-in-" + id), panel = $("dsg-panel-" + id);
   if (!input || !panel) return;
+  const fieldWrap = $("dsg-wrap-" + id);
+  const card = fieldWrap && fieldWrap.closest(".cat-add-wrap");
+  if (card) dsgCardResizeDebounce(card);
   const q = input.value;
   if (!q.trim()) {
     panel.innerHTML = "";
