@@ -397,6 +397,8 @@ body.lg .cli-head{padding:0 14px 4px}
    gauche. min-height garde toujours 44px même replié pour ne pas rogner le bouton (il est en
    position:absolute, donc ne compte pas dans la hauteur du contenu une fois le form retiré). */
 .cat-add-wrap{position:relative;flex:none;width:44px;min-height:44px;display:grid;grid-template-rows:0fr;border:1px solid var(--line);border-radius:12px;background:var(--surf);overflow:hidden;transition:width .35s cubic-bezier(.4,0,.2,1),grid-template-rows .35s cubic-bezier(.4,0,.2,1),border-radius .35s cubic-bezier(.4,0,.2,1),border-color .35s cubic-bezier(.4,0,.2,1),border-width .35s cubic-bezier(.4,0,.2,1),height .3s cubic-bezier(.4,0,.2,1)}
+/* Rétrécissement du bas de la carte (moins de suggestions) : un peu plus lent/doux que l'agrandissement. */
+.cat-add-wrap.resize-slow{transition:width .35s cubic-bezier(.4,0,.2,1),grid-template-rows .35s cubic-bezier(.4,0,.2,1),border-radius .35s cubic-bezier(.4,0,.2,1),border-color .35s cubic-bezier(.4,0,.2,1),border-width .35s cubic-bezier(.4,0,.2,1),height .55s cubic-bezier(.25,.1,.25,1)}
 .cat-add-wrap.open{width:100%;grid-template-rows:1fr;border-radius:16px;border-color:var(--brand);border-width:2px}
 .cat-add-wrap .cat-add-btn{position:absolute;top:0;left:0;z-index:2;transition:background-color .3s ease,color .3s ease;transform:none !important}
 .cat-add-wrap .cat-add-btn:hover,.cat-add-wrap .cat-add-btn:active,.cat-add-wrap .cat-add-btn:focus{transform:none !important}
@@ -14360,7 +14362,9 @@ function catAddToggle() {
     if (wrap.dataset.closing === "1") return;
     clearTimeout(DSG_RESIZE_TIMER);
     wrap.style.height = "";
+    wrap.classList.remove("resize-slow");
     delete wrap.dataset.resizing;
+    delete wrap.dataset.resizeGen;
     wrap.dataset.closing = "1";
     wrap.classList.remove("open");
     let done = false;
@@ -16113,6 +16117,30 @@ function devSearchMatches(q) {
    nouvelle hauteur naturelle. Le panneau de suggestions, lui, peut s'ajuster sans animation
    (pas grave si lui saute). */
 var DSG_RESIZE_TIMER = null;
+var DSG_RESIZE_GEN = 0;
+function dsgCardAnimateTo(card, cible, doux) {
+  const gen = ++DSG_RESIZE_GEN;
+  card.dataset.resizeGen = String(gen);
+  if (doux) card.classList.add("resize-slow");
+  requestAnimationFrame(() => {
+    if (card.dataset.resizeGen !== String(gen)) return;
+    card.style.height = cible + "px";
+  });
+  let fini = false;
+  const finir = () => {
+    if (fini || card.dataset.resizeGen !== String(gen)) return;
+    fini = true;
+    card.removeEventListener("transitionend", surFin);
+    card.style.height = "";
+    card.classList.remove("resize-slow");
+    delete card.dataset.resizing;
+  };
+  const surFin = (e) => {
+    if (e.target === card && e.propertyName === "height") finir();
+  };
+  card.addEventListener("transitionend", surFin);
+  setTimeout(finir, doux ? 650 : 450);
+}
 function dsgCardResizeDebounce(card) {
   if (!card) return;
   if (card.dataset.resizing !== "1") {
@@ -16120,25 +16148,21 @@ function dsgCardResizeDebounce(card) {
     card.dataset.resizing = "1";
   }
   clearTimeout(DSG_RESIZE_TIMER);
-  DSG_RESIZE_TIMER = setTimeout(() => {
+  // On attend que le contenu (mis à jour juste après cet appel) soit en place avant de mesurer.
+  requestAnimationFrame(() => {
+    const actuel = card.getBoundingClientRect().height;
     const cible = card.scrollHeight;
-    requestAnimationFrame(() => {
-      card.style.height = cible + "px";
-    });
-    let fini = false;
-    const finir = () => {
-      if (fini) return;
-      fini = true;
-      card.removeEventListener("transitionend", surFin);
-      card.style.height = "";
-      delete card.dataset.resizing;
-    };
-    const surFin = (e) => {
-      if (e.target === card && e.propertyName === "height") finir();
-    };
-    card.addEventListener("transitionend", surFin);
-    setTimeout(finir, 450);
-  }, 220);
+    if (cible >= actuel - 0.5) {
+      // Agrandir : tout de suite, pas de latence.
+      card.classList.remove("resize-slow");
+      dsgCardAnimateTo(card, cible, false);
+    } else {
+      // Réduire : on laisse une petite latence, puis un mouvement un peu plus doux.
+      DSG_RESIZE_TIMER = setTimeout(() => {
+        dsgCardAnimateTo(card, card.scrollHeight, true);
+      }, 220);
+    }
+  });
 }
 function devSearchFilter(id) {
   const input = $("dsg-in-" + id), panel = $("dsg-panel-" + id);
