@@ -7571,6 +7571,13 @@ function dashboardView() {
   const dLabel = (d) => esc(d.appareil || "Réparation") + (d.clients ? " · " + esc(fullName(d.clients)) : "");
   const dItem = (d) => ({ t: dLabel(d), f: () => openD(d.id) });
   const bm = caDetail(cur);
+  const typeMoisCounts = {};
+  S.dossiers.filter((d) => d.statut === "Remis" && String(d.echeance || "").slice(0, 7) === cur).forEach((d) => {
+    const ty = typeRepDossier(d) || "Autre / non classé";
+    typeMoisCounts[ty] = (typeMoisCounts[ty] || 0) + 1;
+  });
+  const typeMoisTop = Object.entries(typeMoisCounts).sort((a, b) => b[1] - a[1]);
+  const typeMoisTotal = typeMoisTop.reduce((t, [, n]) => t + n, 0);
   const T = {
     "Réparations en cours": dashTile("Réparations en cours", act.length, act.map(dItem), () => dashPage("act")),
     "À déposer": dashTile("À déposer", aDeposer.length, aDeposer.map(dItem), () => dashPage("depot")),
@@ -7587,7 +7594,8 @@ function dashboardView() {
     "Bénéfice": dashTile("Bénéfice", eur(bm.net), [{ t: "C.A. du mois · " + eur(bm.rep + bm.ven), f: scrollStats }, { t: "Dépenses · −" + eur(bm.dep), f: () => dashPage("depenses") }], scrollStats, bm.net < 0),
     "Appareils à commander": dashTile("Appareils à commander", achatQ, achatL.map((x) => ({ t: esc(x.l.quantite + " × " + [x.l.appareil, x.l.categorie, x.l.modele, x.l.couleur].filter(Boolean).join(" · ")), f: () => dashPage("achat") })), () => dashPage("achat")),
     "Appareils réservés": dashTile("Appareils réservés", appResQ, appResL.map((x) => ({ t: esc(x.res + " × " + x.nom), f: () => dashPage("appRes") })), () => dashPage("appRes")),
-    "Pièces réservées": dashTile("Pièces réservées", pieceResQ, pieceResL.map((p) => ({ t: esc(p.qte + " × " + p.nom), f: () => dashPage("pieceRes") })), () => dashPage("pieceRes"))
+    "Pièces réservées": dashTile("Pièces réservées", pieceResQ, pieceResL.map((p) => ({ t: esc(p.qte + " × " + p.nom), f: () => dashPage("pieceRes") })), () => dashPage("pieceRes")),
+    "Réparations par type": dashTile("Réparations par type", typeMoisTotal, typeMoisTop.map(([ty, n]) => ({ t: esc(ty) + " · " + n, f: () => dashPage("typesRep") })), () => dashPage("typesRep"))
   };
   const grp = (labels) => labels.map((l) => T[l]).join("");
   const stCounts = STEPS.map((st) => ({ st, lbl: st === "Remis" ? "Remis ce mois" : lblS(st), n: st === "Remis" ? S.dossiers.filter((d) => d.statut === "Remis" && String(d.echeance || "").slice(0, 7) === cur).length : S.dossiers.filter((d) => d.statut === st).length }));
@@ -7644,7 +7652,7 @@ function dashboardView() {
   const next = act.filter((d) => d.echeance && d.statut !== "Terminé").sort((x, y) => x.echeance < y.echeance ? -1 : x.echeance > y.echeance ? 1 : 0).slice(0, 6);
   const rows = next.map((d) => `<div class="card" style="cursor:pointer" onclick="openD('` + d.id + `')"><div class="row" style="align-items:center"><div><div class="t">` + esc(d.appareil || "Réparation") + '</div><div class="m">' + esc(d.clients ? fullName(d.clients) : "") + '</div></div><span class="chip' + (d.echeance < today ? " late" : "") + '">' + fr(d.echeance) + "</span></div></div>").join("");
   const section = (titre, cartes) => "<h2>" + titre + '</h2><div class="dash-grid">' + cartes + "</div>";
-  return '<div class="dash-page">' + gsBarHtml() + '<h1>Tableau de bord</h1>' + topRow + section("Réparations", grp(["Réparations en cours", "À déposer", "En retard", "Prêts à récupérer", "Terminées non payées", "Paiements en attente"])) + section("Ventes", grp(["Ventes en cours", "Ventes du mois", "C.A. global", "Dépenses", "Bénéfice", "Appareils à commander", "Appareils réservés"])) + section("Stock", grp(["Pièces à commander", "Pièces réservées", "Stock bas"])) + "<h2>Statistiques</h2>" + charts + "<h2>Prochaines remises</h2>" + rows + "</div>";
+  return '<div class="dash-page">' + gsBarHtml() + '<h1>Tableau de bord</h1>' + topRow + section("Réparations", grp(["Réparations en cours", "À déposer", "En retard", "Prêts à récupérer", "Terminées non payées", "Paiements en attente", "Réparations par type"])) + section("Ventes", grp(["Ventes en cours", "Ventes du mois", "C.A. global", "Dépenses", "Bénéfice", "Appareils à commander", "Appareils réservés"])) + section("Stock", grp(["Pièces à commander", "Pièces réservées", "Stock bas"])) + "<h2>Statistiques</h2>" + charts + "<h2>Prochaines remises</h2>" + rows + "</div>";
 }
 var DASH_PAGE = null;
 function dashPage(key) {
@@ -8506,6 +8514,7 @@ function dashPageView() {
   if (DASH_PAGE === "act") return repsPage();
   if (DASH_PAGE === "vente") return ventesPageDash();
   if (DASH_PAGE === "depenses") return depensesPage();
+  if (DASH_PAGE === "typesRep") return typesRepPage();
   const D = dashData();
   const byEch = (x, y) => (x.echeance || "9999") < (y.echeance || "9999") ? -1 : (x.echeance || "9999") > (y.echeance || "9999") ? 1 : 0;
   const srt2 = (arr) => arr.slice().sort(byEch);
@@ -8542,6 +8551,147 @@ function dashPageView() {
   const pg = PAGES[PAGES[DASH_PAGE] ? DASH_PAGE : "act"];
   const body = pg.items.length ? '<div class="card-grid">' + pg.items.map((x) => pg.r(x)).join("") + "</div>" : '<p class="m">Aucun élément pour le moment.</p>';
   return `<div style="margin:4px 0 10px"><button class="btn small ghost" onclick="go('dashboard')">← Tableau de bord</button></div><h1>` + pg.t + ' <span class="m" style="font-size:16px">· ' + pg.items.length + "</span></h1>" + body;
+}
+/* Statistiques « Réparations par type » : un graphique global (une courbe par type) + un graphique par type, filtrables par période. */
+var TYPESREP_PERIODE = "mois";
+function typesRepPeriodes() {
+  return [["semaine", "Cette semaine"], ["mois", "Ce mois"], ["3mois", "3 derniers mois"], ["annee", "Cette année"], ["all", "Tout (all time)"]];
+}
+function typesRepPad(n) {
+  return String(n).padStart(2, "0");
+}
+function typesRepIso(d) {
+  return d.getFullYear() + "-" + typesRepPad(d.getMonth() + 1) + "-" + typesRepPad(d.getDate());
+}
+/* Construit la liste ordonnée des « cases » de temps (jour/semaine/mois) pour la période choisie,
+   avec une étiquette lisible et une fonction qui range une date (echeance) dans la bonne case. */
+function typesRepBuckets(periode) {
+  const today = /* @__PURE__ */ new Date();
+  today.setHours(0, 0, 0, 0);
+  if (periode === "semaine") {
+    const keys = [], labels = {};
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(d.getDate() - i);
+      const k = typesRepIso(d);
+      keys.push(k);
+      labels[k] = d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "");
+    }
+    return { keys, label: (k) => labels[k] || k, keyOf: (ds) => String(ds).slice(0, 10) };
+  }
+  if (periode === "mois") {
+    const y = today.getFullYear(), m = today.getMonth();
+    const dernier = new Date(y, m + 1, 0).getDate();
+    const keys = [], labels = {};
+    for (let jour = 1; jour <= dernier; jour++) {
+      const k = y + "-" + typesRepPad(m + 1) + "-" + typesRepPad(jour);
+      keys.push(k);
+      labels[k] = String(jour);
+    }
+    return { keys, label: (k) => labels[k] || k, keyOf: (ds) => String(ds).slice(0, 10) };
+  }
+  if (periode === "3mois") {
+    const lundiDe = (d0) => {
+      const d = new Date(d0);
+      const jr = d.getDay();
+      d.setDate(d.getDate() + (jr === 0 ? -6 : 1 - jr));
+      return d;
+    };
+    const start = lundiDe(new Date(today.getFullYear(), today.getMonth() - 3, today.getDate()));
+    const keys = [], labels = {};
+    let cur = new Date(start);
+    while (cur <= today) {
+      const k = typesRepIso(cur);
+      keys.push(k);
+      labels[k] = typesRepPad(cur.getDate()) + "/" + typesRepPad(cur.getMonth() + 1);
+      cur.setDate(cur.getDate() + 7);
+    }
+    const keyOf = (ds) => typesRepIso(lundiDe(new Date(String(ds).slice(0, 10) + "T00:00")));
+    return { keys, label: (k) => labels[k] || k, keyOf };
+  }
+  if (periode === "annee") {
+    const y = today.getFullYear();
+    const keys = [], labels = {};
+    for (let m = 0; m < 12; m++) {
+      const k = y + "-" + typesRepPad(m + 1);
+      keys.push(k);
+      labels[k] = new Date(y, m, 1).toLocaleDateString("fr-FR", { month: "short" }).replace(".", "");
+    }
+    return { keys, label: (k) => labels[k] || k, keyOf: (ds) => String(ds).slice(0, 7) };
+  }
+  const faites = (S.dossiers || []).filter((d) => d.statut === "Remis" && d.echeance);
+  if (!faites.length) return { keys: [], label: () => "", keyOf: (ds) => String(ds).slice(0, 7) };
+  const minKey = faites.map((d) => String(d.echeance).slice(0, 7)).sort()[0];
+  let [y, m] = minKey.split("-").map(Number);
+  const endY = today.getFullYear(), endM = today.getMonth() + 1;
+  const keys = [], labels = {};
+  while (y < endY || y === endY && m <= endM) {
+    const k = y + "-" + typesRepPad(m);
+    keys.push(k);
+    labels[k] = new Date(y, m - 1, 1).toLocaleDateString("fr-FR", { month: "short", year: "2-digit" }).replace(".", "");
+    m++;
+    if (m > 12) {
+      m = 1;
+      y++;
+    }
+  }
+  return { keys, label: (k) => labels[k] || k, keyOf: (ds) => String(ds).slice(0, 7) };
+}
+/* Réparations « faites » = remises au client, rangées par type (catalogue) sur la période choisie. */
+function typesRepData(periode) {
+  const buckets = typesRepBuckets(periode);
+  const faites = (S.dossiers || []).filter((d) => d.statut === "Remis" && d.echeance);
+  const inRange = faites.filter((d) => buckets.keys.indexOf(buckets.keyOf(d.echeance)) > -1);
+  const byType = {};
+  inRange.forEach((d) => {
+    const ty = typeRepDossier(d) || "Autre / non classé";
+    byType[ty] = byType[ty] || {};
+    const k = buckets.keyOf(d.echeance);
+    byType[ty][k] = (byType[ty][k] || 0) + 1;
+  });
+  const total = (t, o) => t + Object.values(o).reduce((s, v) => s + v, 0);
+  const typeNames = Object.keys(byType).sort((a, b) => total(0, byType[b]) - total(0, byType[a]));
+  return { buckets, byType, typeNames, total: inRange.length };
+}
+var TYPESREP_PALETTE = ["#1f4d3f", "#b3261e", "#b86e00", "#2f6fed", "#8e44ad", "#17a398", "#d81b60", "#6d4c41", "#546e7a", "#c0ca33"];
+function typesRepColor(i) {
+  return TYPESREP_PALETTE[i % TYPESREP_PALETTE.length];
+}
+/* Petit graphique SVG « courbes », une polyline par série, sans dépendance externe. */
+function svgMultiLine(buckets, series) {
+  const W = 640, H = 220, padL = 32, padR = 10, padT = 10, padB = 22;
+  const n = buckets.keys.length;
+  if (!n) return '<p class="m">Pas de données pour cette période.</p>';
+  const maxY = Math.max(1, ...series.flatMap((s) => s.values));
+  const x = (i) => n <= 1 ? padL : padL + i * (W - padL - padR) / (n - 1);
+  const y = (v) => H - padB - v / maxY * (H - padT - padB);
+  const gridVals = [0, Math.round(maxY / 2), maxY];
+  const grid = gridVals.map((v) => '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '" stroke="var(--line)" stroke-width="1"></line><text x="2" y="' + (y(v) + 4).toFixed(1) + '" font-size="10" fill="#8a8f87">' + v + "</text>").join("");
+  const labelEvery = Math.max(1, Math.ceil(n / 8));
+  const xLabels = buckets.keys.map((k, i) => i % labelEvery === 0 || i === n - 1 ? '<text x="' + x(i).toFixed(1) + '" y="' + (H - 4) + '" font-size="10" fill="#8a8f87" text-anchor="middle">' + esc(buckets.label(k)) + "</text>" : "").join("");
+  const lines = series.map((s) => {
+    const pts = s.values.map((v, i) => x(i).toFixed(1) + "," + y(v).toFixed(1)).join(" ");
+    const dots = s.values.map((v, i) => v > 0 ? '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(v).toFixed(1) + '" r="2.6" fill="' + s.color + '"></circle>' : "").join("");
+    return '<polyline points="' + pts + '" fill="none" stroke="' + s.color + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"></polyline>' + dots;
+  }).join("");
+  return '<svg viewBox="0 0 ' + W + " " + H + '" style="width:100%;height:auto;display:block">' + grid + lines + xLabels + "</svg>";
+}
+function typesRepPeriodeChange(v) {
+  TYPESREP_PERIODE = v;
+  render();
+}
+function typesRepPage() {
+  const { buckets, byType, typeNames, total } = typesRepData(TYPESREP_PERIODE);
+  const series = typeNames.map((ty, i) => ({ name: ty, color: typesRepColor(i), values: buckets.keys.map((k) => byType[ty][k] || 0) }));
+  const legend = series.map((s) => '<span style="display:inline-flex;align-items:center;gap:6px;margin-right:14px;margin-bottom:6px"><span style="width:10px;height:10px;border-radius:50%;background:' + s.color + ';display:inline-block"></span>' + esc(s.name) + " · " + s.values.reduce((t, v) => t + v, 0) + "</span>").join("");
+  const periodeSel = '<select onchange="typesRepPeriodeChange(this.value)">' + typesRepPeriodes().map(([k, lbl]) => '<option value="' + k + '"' + (k === TYPESREP_PERIODE ? " selected" : "") + ">" + lbl + "</option>").join("") + "</select>";
+  const globalChart = '<div class="card chart-card"><div class="chart-title">Toutes les réparations (une courbe par type)</div>' + (total ? svgMultiLine(buckets, series) : '<p class="m">Aucune réparation faite sur cette période.</p>') + (legend ? '<div style="margin-top:10px">' + legend + "</div>" : "") + "</div>";
+  const perType = typeNames.map((ty, i) => {
+    const vals = buckets.keys.map((k) => byType[ty][k] || 0);
+    const n = vals.reduce((t, v) => t + v, 0);
+    return '<div class="card chart-card"><div class="chart-title">' + esc(ty) + "</div>" + svgMultiLine(buckets, [{ name: ty, color: typesRepColor(i), values: vals }]) + '<div class="m" style="margin-top:6px">' + n + " réparation(s) sur la période</div></div>";
+  }).join("");
+  return `<div style="margin:4px 0 10px"><button class="btn small ghost" onclick="go('dashboard')">← Tableau de bord</button></div><h1>Réparations par type</h1><div class="row" style="align-items:center;gap:10px;margin:4px 0 10px"><label class="m" style="margin:0">Période</label>` + periodeSel + "</div>" + globalChart + (typeNames.length ? '<h2 style="margin-top:16px">Détail par type</h2><div class="dash-charts">' + perType + "</div>" : "");
 }
 /* FRP Bypass : entrées enregistrées dans ce navigateur (localStorage) */
 /* Menu Outils (réparateur) : FRP Bypass + Liens externes */
