@@ -57,7 +57,7 @@ input,select,textarea{width:100%;font:inherit;color:var(--ink);-webkit-text-fill
 .gs-empty{padding:14px}
 /* Le panneau de suggestions pousse le contenu qui suit (il ne flotte plus par-dessus).
    Il apparaît instantanément : c'est la carte englobante (.cat-add-wrap) qui porte à elle
-   seule le mouvement fluide, via dsgCardResizeDebounce. Deux animations de hauteur en
+   seule le mouvement fluide, via dsgCardFlipApply. Deux animations de hauteur en
    parallèle (celle du panneau + celle de la carte) se désynchronisaient et provoquaient
    un faux temps de latence à l'ouverture puis un saut visible une fois le panneau fini. */
 .dsg-panel{display:grid;grid-template-rows:0fr;background:var(--surf);border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -16109,23 +16109,28 @@ function devSearchMatches(q) {
   return (S.appBase || []).filter((b) => [b.type, b.marque, b.modele].filter(Boolean).join(" ").toLowerCase().indexOf(n) > -1).sort((a, b) => [a.type, a.marque, a.modele].join(" ").localeCompare([b.type, b.marque, b.modele].join(" "), "fr")).slice(0, 8);
 }
 /* Quand la barre de recherche vit dans la carte « Ajouter une réparation », évite que le bas
-   de la carte saute à chaque frappe : on bloque sa hauteur à chaque frappe, puis on l'anime
-   tout de suite (aucune latence) vers sa nouvelle hauteur naturelle. */
+   de la carte saute à chaque frappe : technique FLIP synchrone (on mesure la hauteur avant,
+   on modifie le contenu, on mesure la hauteur après, puis on anime de l'une vers l'autre en
+   forçant un reflow entre les deux). Tout se passe dans le même tick, donc aucune attente avant
+   que le mouvement démarre. */
 var DSG_RESIZE_GEN = 0;
-function dsgCardAnimateTo(card, cible) {
+function dsgCardFlipStart(card) {
+  return card ? card.getBoundingClientRect().height : null;
+}
+function dsgCardFlipApply(card, before) {
+  if (!card || before == null) return;
+  const after = card.scrollHeight;
   const gen = ++DSG_RESIZE_GEN;
   card.dataset.resizeGen = String(gen);
-  requestAnimationFrame(() => {
-    if (card.dataset.resizeGen !== String(gen)) return;
-    card.style.height = cible + "px";
-  });
+  card.style.height = before + "px";
+  void card.offsetHeight;
+  card.style.height = after + "px";
   let fini = false;
   const finir = () => {
     if (fini || card.dataset.resizeGen !== String(gen)) return;
     fini = true;
     card.removeEventListener("transitionend", surFin);
     card.style.height = "";
-    delete card.dataset.resizing;
   };
   const surFin = (e) => {
     if (e.target === card && e.propertyName === "height") finir();
@@ -16133,25 +16138,12 @@ function dsgCardAnimateTo(card, cible) {
   card.addEventListener("transitionend", surFin);
   setTimeout(finir, 450);
 }
-function dsgCardResizeDebounce(card) {
-  if (!card) return;
-  if (card.dataset.resizing !== "1") {
-    card.style.height = card.getBoundingClientRect().height + "px";
-    card.dataset.resizing = "1";
-  }
-  // On attend que le contenu (mis à jour juste après cet appel) soit en place avant de mesurer,
-  // puis on anime tout de suite vers la nouvelle hauteur, sans aucune latence, que ça grandisse
-  // ou que ça rétrécisse.
-  requestAnimationFrame(() => {
-    dsgCardAnimateTo(card, card.scrollHeight);
-  });
-}
 function devSearchFilter(id) {
   const input = $("dsg-in-" + id), panel = $("dsg-panel-" + id);
   if (!input || !panel) return;
   const fieldWrap = $("dsg-wrap-" + id);
   const card = fieldWrap && fieldWrap.closest(".cat-add-wrap");
-  if (card) dsgCardResizeDebounce(card);
+  const before = card ? dsgCardFlipStart(card) : null;
   if (id === "catnew") {
     CAT_NEW_SEARCH_DRAFT = input.value;
     CAT_SEARCH = input.value;
@@ -16162,12 +16154,14 @@ function devSearchFilter(id) {
   if (!q.trim()) {
     panel.innerHTML = "";
     panel.classList.remove("open");
+    if (card) dsgCardFlipApply(card, before);
     return;
   }
   const matches = devSearchMatches(q);
   const itemsHtml = matches.length ? matches.map((b) => '<div class="dsg-item" onclick="devSearchPick(\'' + id + "','" + b.id + '\')">' + esc([b.type, b.marque, b.modele].filter(Boolean).join(" · ")) + "</div>").join("") : '<div class="dsg-empty">Aucun appareil trouvé.</div>';
   panel.innerHTML = '<div class="dsg-panel-inner">' + itemsHtml + "</div>";
   panel.classList.add("open");
+  if (card) dsgCardFlipApply(card, before);
 }
 function devSearchClose(id) {
   const panel = $("dsg-panel-" + id);
