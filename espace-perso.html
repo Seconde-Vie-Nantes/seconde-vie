@@ -14300,7 +14300,16 @@ function catNewPickerHtml() {
   const gams = gammesFor(CAT_NEW.app, CAT_NEW.cat);
   const mods = gams.length ? CAT_NEW.gam ? modelsFor(CAT_NEW.app, CAT_NEW.cat, CAT_NEW.gam) : [] : modelsFor(CAT_NEW.app, CAT_NEW.cat);
   const montreMod = CAT_NEW.app && CAT_NEW.cat && (!gams.length || CAT_NEW.gam);
-  return '<label>Type d’appareil *</label><select onchange="setCatNew(\'app\',this.value)">' + optList(APPS, CAT_NEW.app, "Type d’appareil…") + "</select>" + (CAT_NEW.app ? '<div class="two" style="margin-top:8px"><div><label>Marque *</label><select onchange="setCatNew(\'cat\',this.value)">' + optList(brands, CAT_NEW.cat, "Marque…") + "</select></div>" + (gams.length ? '<div><label>Gamme *</label><select onchange="setCatNew(\'gam\',this.value)">' + optList(gams, CAT_NEW.gam || "", "Gamme…") + "</select></div>" : '<div><label>Modèle *</label><select onchange="setCatNew(\'mod\',this.value)">' + optList(mods, CAT_NEW.mod, "Modèle…") + "</select></div>") + "</div>" : "") + (montreMod && gams.length ? '<div style="margin-top:8px"><label>Modèle *</label><select onchange="setCatNew(\'mod\',this.value)">' + modOpts(mods, CAT_NEW.gam, CAT_NEW.mod) + "</select></div>" : "");
+  return appSearchHtml("catNewDl", "catnew", "catNewSearchPick(this)") + '<label>Type d’appareil *</label><select onchange="setCatNew(\'app\',this.value)">' + optList(APPS, CAT_NEW.app, "Type d’appareil…") + "</select>" + (CAT_NEW.app ? '<div class="two" style="margin-top:8px"><div><label>Marque *</label><select onchange="setCatNew(\'cat\',this.value)">' + optList(brands, CAT_NEW.cat, "Marque…") + "</select></div>" + (gams.length ? '<div><label>Gamme *</label><select onchange="setCatNew(\'gam\',this.value)">' + optList(gams, CAT_NEW.gam || "", "Gamme…") + "</select></div>" : '<div><label>Modèle *</label><select onchange="setCatNew(\'mod\',this.value)">' + optList(mods, CAT_NEW.mod, "Modèle…") + "</select></div>") + "</div>" : "") + (montreMod && gams.length ? '<div style="margin-top:8px"><label>Modèle *</label><select onchange="setCatNew(\'mod\',this.value)">' + modOpts(mods, CAT_NEW.gam, CAT_NEW.mod) + "</select></div>" : "");
+}
+function catNewSearchPick(input) {
+  const b = (S.appBase || []).find((x) => [x.type, x.marque, x.modele].filter(Boolean).join(" · ") === input.value);
+  if (!b) return;
+  CAT_NEW.app = b.type;
+  CAT_NEW.cat = b.marque;
+  CAT_NEW.gam = "";
+  CAT_NEW.mod = b.modele;
+  render();
 }
 function optList(arr, sel, ph) {
   return '<option value="">' + ph + "</option>" + arr.map(function(v) {
