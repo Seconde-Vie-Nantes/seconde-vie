@@ -7747,10 +7747,22 @@ async function depParsePdfFile(file) {
   });
   return { numero, date, items };
 }
+/* Les lignes d'envoi (frais de port) sont déjà TTC sur les factures fournisseur : pas de TVA à rajouter dessus */
+function depEstEnvoi(nom) {
+  const n = String(nom || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return /envoi|livraison|frais de port|shipping|\bport\b/.test(n);
+}
+function depMontantTtc(it) {
+  return depEstEnvoi(it.nom) ? +it.total || 0 : (+it.total || 0) * (1 + TVA);
+}
 function depPdfPreviewHtml() {
   const r = DEP_PDF_PREVIEW;
-  const li = (it) => '<div class="row" style="align-items:center;gap:8px;padding:4px 0"><div style="flex:1;min-width:0"><div class="t" style="font-size:14px">' + esc(it.nom) + '</div><div class="m">SKU ' + esc(it.sku) + " · " + it.qte + " × " + eur(it.pu) + "/u HT · total " + eur(it.total) + " HT (" + eur(Math.round(it.total * (1 + TVA) * 100) / 100) + " TTC)</div></div></div>";
-  const totalTtc = r.items.reduce((t, it) => t + it.total * (1 + TVA), 0);
+  const li = (it) => {
+    const envoi = depEstEnvoi(it.nom);
+    const detail = envoi ? it.qte + " × " + eur(it.pu) + "/u · total " + eur(it.total) + " TTC (déjà TTC, TVA non applicable)" : it.qte + " × " + eur(it.pu) + "/u HT · total " + eur(it.total) + " HT (" + eur(Math.round(depMontantTtc(it) * 100) / 100) + " TTC)";
+    return '<div class="row" style="align-items:center;gap:8px;padding:4px 0"><div style="flex:1;min-width:0"><div class="t" style="font-size:14px">' + esc(it.nom) + '</div><div class="m">SKU ' + esc(it.sku) + " · " + detail + "</div></div></div>";
+  };
+  const totalTtc = r.items.reduce((t, it) => t + depMontantTtc(it), 0);
   return '<div class="card" style="margin-top:10px;border:2px solid var(--brand)"><div class="t">Facture' + (r.numero ? " " + esc(r.numero) : "") + (r.date ? " du " + fr(r.date) : "") + " : " + r.items.length + " ligne(s)</div>" + r.items.map(li).join("") + '<div class="m" style="margin-top:8px">Total : ' + eur(Math.round(totalTtc * 100) / 100) + ' TTC</div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="depPdfConfirmer()">Créer ' + r.items.length + ' dépense(s)</button><button class="btn ghost" onclick="DEP_PDF_PREVIEW=null;render()">Annuler</button></div></div>';
 }
 const FACTURE_BUCKET = "photos";
@@ -7771,7 +7783,7 @@ async function depPdfConfirmer() {
   const facture_path = await depFactureUpload(r.file, r.numero);
   let ok = 0, ko = 0;
   for (const it of r.items) {
-    const montant = Math.round(it.total * (1 + TVA) * 100) / 100;
+    const montant = Math.round(depMontantTtc(it) * 100) / 100;
     const libelle = (it.qte > 1 ? it.qte + " x " : "") + it.nom + " (SKU " + it.sku + ")" + (r.numero ? " · facture " + r.numero : "");
     const row = { date: r.date || todayIso(), libelle, montant, categorie: "Pièces" };
     if (facture_path) row.facture_path = facture_path;
