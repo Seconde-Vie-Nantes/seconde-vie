@@ -7435,7 +7435,7 @@ function dashData() {
   const achatL = achatLignes();
   const appResL = (S.stockApp || []).filter((x) => (+x.res || 0) > 0);
   const pieceResL = S.pieces.filter((p) => p.statut === "Réservée");
-  const aAttente = S.dossiers.filter((d) => { const p = payInfo(d); return p.prix != null && p.reste > 0; });
+  const aAttente = S.dossiers.filter((d) => { if (d.statut === "Devis en cours") return false; const p = payInfo(d); return p.prix != null && p.reste > 0; });
   const vAttente = (S.ventes || []).filter((v) => !v.potentielle && soldeVente(v) > 0);
   const termineImpaye = aAttente.filter((d) => d.statut === "Terminé");
   return {
