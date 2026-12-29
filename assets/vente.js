@@ -555,7 +555,22 @@ function renderManageList(){
   }).join('');
 }
 
-function onSearch(v){q=(v||'').toLowerCase();if(q){filter='all';brandFilter='all';var cats=document.querySelectorAll('.cat');for(var i=0;i<cats.length;i++)cats[i].classList.toggle('is-active',cats[i].dataset.f==='all');}render();}
+function onSearch(v){
+  var wasEmpty=!q;
+  q=(v||'').toLowerCase();
+  if(q){
+    filter='all';brandFilter='all';
+    var cats=document.querySelectorAll('.cat');
+    for(var i=0;i<cats.length;i++)cats[i].classList.toggle('is-active',cats[i].dataset.f==='all');
+    /* La grille filtrée est dans #boutique-complete, plus bas que le hero et les rayons :
+       sans ça, la recherche semble ne rien faire tant qu'on n'a pas défilé jusque-là. */
+    if(wasEmpty){
+      var target=document.getElementById('boutique-complete');
+      if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
+    }
+  }
+  render();
+}
 
 /* ════════════ FORMULAIRE ════════════ */
 function openAdd(){editId=null;fillForm(null);document.getElementById('formTitle').textContent='Nouvel article';hideCode();openOverlay('formOverlay');}
