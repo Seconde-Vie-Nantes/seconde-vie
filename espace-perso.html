@@ -13661,14 +13661,19 @@ async function abColImg(key, input) {
 }
 function baseModelePhoto(base, coul) {
   const ph = (S.photos || []).filter((x) => x.appareil_base_id === base.id).slice().sort((a, b) => photoOrdre(a) - photoOrdre(b));
-  let p = coul ? ph.find((x) => x.couleur && nz(x.couleur) === nz(coul)) : null;
-  /* Sans couleur demandée : la première couleur de la fiche qui a une photo, puis la suivante */
-  for (const c of abCoulParse(base.couleur)) {
-    if (p) break;
-    p = ph.find((x) => x.couleur && nz(x.couleur) === nz(c.nom)) || null;
+  if (coul) {
+    const p = ph.find((x) => x.couleur && nz(x.couleur) === nz(coul));
+    if (p) return photoUrl(p);
   }
-  p = p || ph.find((x) => !x.couleur) || ph[0];
-  return p ? photoUrl(p) : "";
+  /* Pas de couleur précise demandée (ou pas de photo pour elle) : la photo par défaut du modèle d’abord,
+     sinon la première couleur de la fiche qui a une photo, puis la suivante */
+  const def = ph.find((x) => !x.couleur);
+  if (def) return photoUrl(def);
+  for (const c of abCoulParse(base.couleur)) {
+    const p = ph.find((x) => x.couleur && nz(x.couleur) === nz(c.nom));
+    if (p) return photoUrl(p);
+  }
+  return ph[0] ? photoUrl(ph[0]) : "";
 }
 var AB_NC = {};
 function abNCget(id) {
@@ -15209,10 +15214,10 @@ function modelePhoto(d) {
   const memes = modeleKey(d.modele) ? (S.appBase || []).filter((b) => b.type === d.type && modeleKey(b.modele) === modeleKey(d.modele)) : [];
   /* 1. La couleur de l’appareil */
   if (d.couleur) for (const b of memes) { const u = photoBaseCouleur(b, d.couleur); if (u) return u; }
-  /* 2. Sinon la première couleur de la fiche qui a une photo, puis la suivante… */
-  for (const b of memes) for (const c of abCoulParse(b.couleur)) { const u = photoBaseCouleur(b, c.nom); if (u) return u; }
-  /* 3. Sinon n’importe quelle photo de la fiche */
+  /* 2. Sinon la photo par défaut du modèle */
   for (const b of memes) { const u = photoBaseCouleur(b, null); if (u) return u; }
+  /* 3. Sinon la première couleur de la fiche qui a une photo, puis la suivante… */
+  for (const b of memes) for (const c of abCoulParse(b.couleur)) { const u = photoBaseCouleur(b, c.nom); if (u) return u; }
   /* 4. Sinon la photo de l’appareil dans l’espace client */
   if (d.id) { const ph = photosFor("device", d.id); if (ph.length) return photoUrl(ph[0]); }
   const base = memes[0] || null;
