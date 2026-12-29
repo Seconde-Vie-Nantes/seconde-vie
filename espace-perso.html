@@ -391,9 +391,11 @@ body.lg .cli-head{padding:0 14px 4px}
    flux normal, donc pousse la suite vers le bas sans jamais la recouvrir), ancré en haut à
    gauche. min-height garde toujours 44px même replié pour ne pas rogner le bouton (il est en
    position:absolute, donc ne compte pas dans la hauteur du contenu une fois le form retiré). */
-.cat-add-wrap{position:relative;flex:none;width:44px;min-height:44px;display:grid;grid-template-rows:0fr;border:1px solid var(--line);border-radius:12px;background:var(--surf);overflow:hidden;transition:width .35s cubic-bezier(.4,0,.2,1),grid-template-rows .35s cubic-bezier(.4,0,.2,1),border-radius .35s cubic-bezier(.4,0,.2,1)}
-.cat-add-wrap.open{width:100%;grid-template-rows:1fr;border-radius:16px}
-.cat-add-wrap .cat-add-btn{position:absolute;top:0;left:0;z-index:2}
+.cat-add-wrap{position:relative;flex:none;width:44px;min-height:44px;display:grid;grid-template-rows:0fr;border:1px solid var(--line);border-radius:12px;background:var(--surf);overflow:hidden;transition:width .35s cubic-bezier(.4,0,.2,1),grid-template-rows .35s cubic-bezier(.4,0,.2,1),border-radius .35s cubic-bezier(.4,0,.2,1),border-color .35s cubic-bezier(.4,0,.2,1)}
+.cat-add-wrap.open{width:100%;grid-template-rows:1fr;border-radius:16px;border-color:var(--brand)}
+.cat-add-wrap .cat-add-btn{position:absolute;top:0;left:0;z-index:2;transition:background-color .3s ease,color .3s ease;transform:none !important}
+.cat-add-wrap .cat-add-btn:hover,.cat-add-wrap .cat-add-btn:active,.cat-add-wrap .cat-add-btn:focus{transform:none !important}
+.cat-add-wrap.open .cat-add-btn{background:transparent;color:var(--brand)}
 .cat-add-inner{min-height:0;overflow:hidden}
 .cat-add-pad{padding:54px 16px 16px}
 @media (prefers-reduced-motion: reduce){.cat-add-wrap{transition:none}}
