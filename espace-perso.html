@@ -387,6 +387,13 @@ body.lg .cli-head{padding:0 14px 4px}
 .ab-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
 .ab-scroll > .row{min-width:680px}
 .sq{display:flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;margin:0;padding:0;line-height:1}
+/* Carte « Ajouter une réparation » : le bouton + s'agrandit en carte, ancré en haut à gauche */
+.cat-add-wrap{position:relative;flex:none;width:44px;display:grid;grid-template-rows:0fr;border:1px solid var(--line);border-radius:12px;background:var(--surf);overflow:hidden;transition:width .35s cubic-bezier(.4,0,.2,1),grid-template-rows .35s cubic-bezier(.4,0,.2,1),border-radius .35s cubic-bezier(.4,0,.2,1)}
+.cat-add-wrap.open{width:100%;grid-template-rows:1fr;border-radius:16px}
+.cat-add-wrap .cat-add-btn{position:absolute;top:0;left:0;z-index:2}
+.cat-add-inner{min-height:0;overflow:hidden}
+.cat-add-pad{padding:54px 16px 16px}
+@media (prefers-reduced-motion: reduce){.cat-add-wrap{transition:none}}
 .filtre-pill{display:inline-flex;align-items:center;height:44px;box-sizing:border-box;padding:0 4px 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--surf);gap:4px}
 .filtre-pill.on{border-color:var(--brand);background:rgba(34,112,63,.08)}
 .filtre-pill label{display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;white-space:nowrap}
@@ -14332,9 +14339,34 @@ function catResetFiltres() {
   CAT = { app: "", cat: "", mod: "", nat: "", ty: "", verif: "" };
   render();
 }
+/* Le bouton « + » se transforme en carte d'ajout (agrandissement ancré en haut à gauche) :
+   à l'ouverture, on rend d'abord replié puis on ajoute la classe "open" pour déclencher la
+   transition CSS ; à la fermeture, on retire "open" (le contenu rétrécit) et on ne retire
+   vraiment le formulaire qu'une fois la transition terminée (avec un filet de sécurité). */
 function catAddToggle() {
-  CAT_ADD_OPEN = !CAT_ADD_OPEN;
-  if (CAT_ADD_OPEN) {
+  const opening = !CAT_ADD_OPEN;
+  const wrap = $("catAddWrap");
+  if (!opening && wrap) {
+    if (wrap.dataset.closing === "1") return;
+    wrap.dataset.closing = "1";
+    wrap.classList.remove("open");
+    let done = false;
+    const finir = () => {
+      if (done) return;
+      done = true;
+      wrap.removeEventListener("transitionend", surFin);
+      delete wrap.dataset.closing;
+      CAT_ADD_OPEN = false;
+      render();
+    };
+    const surFin = (e) => {
+      if (e.target === wrap && e.propertyName === "grid-template-rows") finir();
+    };
+    wrap.addEventListener("transitionend", surFin);
+    setTimeout(finir, 420);
+    return;
+  }
+  if (opening) {
     CAT_NEW = { app: CAT.app || "", cat: CAT.cat || "", gam: CAT.gam || "", mod: CAT.mod || "" };
     CAT_NEW_QUAL = [];
     CAT_NEW_QUAL_ADD = false;
@@ -14343,7 +14375,16 @@ function catAddToggle() {
     CAT_NEW_PIECES = [];
     CAT_NEW_PIECE_SEARCH = false;
   }
+  CAT_ADD_OPEN = opening;
   render();
+  if (opening) {
+    const w2 = $("catAddWrap");
+    if (w2) {
+      w2.classList.remove("open");
+      void w2.offsetWidth;
+      requestAnimationFrame(() => requestAnimationFrame(() => w2.classList.add("open")));
+    }
+  }
 }
 var CAT_NEW_QUAL = [], CAT_NEW_QUAL_ADD = false;
 function catNewQualRefresh() {
@@ -14566,7 +14607,7 @@ function catBodyHtml() {
     nom: (a, b) => a.reparation.localeCompare(b.reparation, "fr"),
     appareil: (a, b) => String(a.appareil).localeCompare(String(b.appareil), "fr") || String(a.categorie).localeCompare(String(b.categorie), "fr") || String(a.modele).localeCompare(String(b.modele), "fr") || a.reparation.localeCompare(b.reparation, "fr")
   };
-  if (CAT_ADD_OPEN) return addCatForm();
+  if (CAT_ADD_OPEN) return "";
   const list = rows.filter((r) => inApp(r) && (!CAT.cat || r.categorie === CAT.cat) && (!CAT.mod || r.modele === CAT.mod) && (!CAT.nat || r.nature === CAT.nat) && (!CAT.ty || r.type_rep === CAT.ty) && (!CAT.verif || (CAT.verif === "oui" ? !!r.a_verifier : !r.a_verifier)) && catSearchMatch(r, CAT_SEARCH)).sort(tris[CAT_SORT] || tris.recent);
   const aucune = CAT.mod || CAT.cat || CAT.app || CAT.nat || CAT.ty || CAT.verif || CAT_SEARCH ? "Aucune réparation pour ce choix." : "Aucune réparation pour le moment.";
   return list.length ? list.map((r) => catRow(r)).join("") : '<p class="m">' + aucune + "</p>";
@@ -14589,7 +14630,9 @@ function catalogueView() {
   const mods = gams.length ? CAT.gam ? modelsFor(CAT.app, CAT.cat, CAT.gam) : [] : modelsFor(CAT.app, CAT.cat);
   const montreMod = CAT.app && CAT.cat && (!gams.length || CAT.gam);
   const filtres = '<div class="stk-filt" style="margin-top:8px"><select onchange="setCat(\'app\',this.value)">' + optList(APPS, CAT.app, "Type d’appareil…") + "</select>" + (CAT.app ? '<select onchange="setCat(\'cat\',this.value)">' + optList(brands, CAT.cat, "Marque…") + "</select>" : "") + (CAT.app && gams.length ? '<select onchange="setCat(\'gam\',this.value)">' + optList(gams, CAT.gam || "", "Gamme…") + "</select>" : "") + (montreMod ? '<select onchange="setCat(\'mod\',this.value)">' + (gams.length ? modOpts(mods, CAT.gam, CAT.mod) : optList(mods, CAT.mod, "Modèle…")) + "</select>" : "") + '<select onchange="setCat(\'nat\',this.value)">' + optList(NATURES_REP, CAT.nat, "Nature…") + '</select><select onchange="setCat(\'ty\',this.value)">' + optList(typeRepListe(), CAT.ty, "Type de réparation…") + '</select><select onchange="setCat(\'verif\',this.value)">' + selOpts([["", "Vérifié / non vérifié…"], ["oui", "Non vérifié"], ["non", "Vérifié"]], CAT.verif) + '</select><select onchange="catSortInput(this.value)">' + selOpts([["recent", "Trier : plus récentes"], ["ancien", "Trier : plus anciennes"], ["nom", "Trier : nom (A→Z)"], ["appareil", "Trier : appareil"]], CAT_SORT) + "</select></div>";
-  const barre = '<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn sq" title="' + (CAT_ADD_OPEN ? "Fermer le formulaire" : "Ajouter une réparation") + '" aria-label="' + (CAT_ADD_OPEN ? "Fermer le formulaire" : "Ajouter une réparation") + '" onclick="catAddToggle()"><span class="ic' + (CAT_ADD_OPEN ? " minus" : "") + '"></span></button>' + (CAT_ADD_OPEN ? "" : '<input style="flex:1;min-width:0;margin:0" placeholder="Rechercher un appareil ou une réparation…" value="' + esc(CAT_SEARCH) + '" oninput="catSearchInput(this.value)">') + "</div>" + (CAT_ADD_OPEN ? "" : '<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn ghost sq" title="Supprimer les filtres" aria-label="Supprimer les filtres" onclick="catResetFiltres()">' + ICON_FILTER + "</button>" + filtres.replace('<div class="stk-filt" style="margin-top:8px">', '<div class="stk-filt" style="margin:0;flex:1">') + "</div>");
+  const catAddBtn = '<button class="btn sq cat-add-btn" title="' + (CAT_ADD_OPEN ? "Fermer le formulaire" : "Ajouter une réparation") + '" aria-label="' + (CAT_ADD_OPEN ? "Fermer le formulaire" : "Ajouter une réparation") + '" onclick="catAddToggle()"><span class="ic' + (CAT_ADD_OPEN ? " minus" : "") + '"></span></button>';
+  const catAddWrap = '<div id="catAddWrap" class="cat-add-wrap' + (CAT_ADD_OPEN ? " open" : "") + '">' + catAddBtn + '<div class="cat-add-inner"><div class="cat-add-pad">' + (CAT_ADD_OPEN ? addCatForm() : "") + "</div></div></div>";
+  const barre = '<div style="display:flex;gap:8px;align-items:flex-start;margin-top:8px">' + catAddWrap + (CAT_ADD_OPEN ? "" : '<input style="flex:1;min-width:0;margin:0" placeholder="Rechercher un appareil ou une réparation…" value="' + esc(CAT_SEARCH) + '" oninput="catSearchInput(this.value)">') + "</div>" + (CAT_ADD_OPEN ? "" : '<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn ghost sq" title="Supprimer les filtres" aria-label="Supprimer les filtres" onclick="catResetFiltres()">' + ICON_FILTER + "</button>" + filtres.replace('<div class="stk-filt" style="margin-top:8px">', '<div class="stk-filt" style="margin:0;flex:1">') + "</div>");
   const majBtn = ROLE === "rep" && !CAT_ADD_OPEN ? '<button class="btn ghost small" style="margin-top:8px" onclick="catMettreAJourNoms()">Mettre à jour les noms</button>' : "";
   return "<h1>Nos prestations</h1>" + barre + majBtn + '<div style="margin-top:10px" id="catBody">' + catBodyHtml() + "</div>";
 }
@@ -15011,9 +15054,11 @@ function addCatForm() {
   const qmode = "<label>Qualités</label><select id=\"cQMode\" onchange=\"catNewQModeToggle(this.value)\"><option value=\"simple\"" + (CAT_NEW_QMODE === "simple" ? " selected" : "") + ">Une qualité</option><option value=\"multi\"" + (CAT_NEW_QMODE === "multi" ? " selected" : "") + ">Plusieurs qualités</option></select>";
   const simpleBox = '<div id="cSimpleBox" style="display:' + (CAT_NEW_QMODE === "multi" ? "none" : "block") + '"><div class="two" style="margin-top:8px"><div><label>Prix (€)</label><input id="cP" inputmode="decimal" placeholder="à définir"></div><div><label>Durée de réparation</label><input id="cD" placeholder="Ex. 1h"></div></div><div id="cPiecesBox">' + catNewPiecesBlocHtml() + "</div></div>";
   const multiBox = '<div id="cMultiBox" style="display:' + (CAT_NEW_QMODE === "multi" ? "block" : "none") + '"><div id="cQualBox">' + catNewQualBlocHtml() + "</div></div>";
-  return '<div class="card" style="margin-top:10px"><div class="t">Ajouter une réparation</div>' + catNewPickerHtml() + (pretAAjouter ? natureFieldsHtml("c", "", "", "") + qmode + simpleBox + multiBox + '<button class="btn" style="margin-top:8px" onclick="addCat()">Ajouter</button><div class="err" id="cRErr"></div>' : '<p class="m" style="margin-top:8px">Choisis d’abord l’appareil, la marque et le modèle concernés.</p>') + "</div>";
+  return '<div class="t">Ajouter une réparation</div>' + catNewPickerHtml() + (pretAAjouter ? natureFieldsHtml("c", "", "", "") + qmode + simpleBox + multiBox + '<button class="btn" id="cAddBtn" style="margin-top:8px" onclick="addCat()">Ajouter</button><div class="err" id="cRErr"></div>' : '<p class="m" style="margin-top:8px">Choisis d’abord l’appareil, la marque et le modèle concernés.</p>');
 }
+var CAT_ADD_BUSY = false;
 async function addCat() {
+  if (CAT_ADD_BUSY) return;
   const err = $("cRErr");
   err.textContent = "";
   const n = natureCollecter("c", err, CAT_NEW.mod);
@@ -15035,9 +15080,20 @@ async function addCat() {
     }
     pr = raw === "" ? null : raw;
   }
+  CAT_ADD_BUSY = true;
+  const btn = $("cAddBtn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Ajout en cours…";
+  }
   const { error } = await SB.from("catalogue").insert({ appareil: CAT_NEW.app, categorie: CAT_NEW.cat, modele: CAT_NEW.mod, reparation: n.rep, prix: pr, duree: durNorm(du), joy: false, type_rep: n.ty || null, nature: n.nat, titre: n.titre || null, qualites: hasQual ? CAT_NEW_QUAL : null, pieces_auto: !hasQual && CAT_NEW_PIECES.length ? CAT_NEW_PIECES : null });
+  CAT_ADD_BUSY = false;
   if (error) {
     err.textContent = msgErr(error);
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Ajouter";
+    }
     return;
   }
   CAT_NEW_QUAL = [];
