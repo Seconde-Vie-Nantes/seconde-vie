@@ -14373,6 +14373,7 @@ function catAddToggle() {
   }
   if (opening) {
     CAT_NEW = { app: CAT.app || "", cat: CAT.cat || "", gam: CAT.gam || "", mod: CAT.mod || "" };
+    CAT_NEW_PICK_EDIT = false;
     CAT_NEW_QUAL = [];
     CAT_NEW_QUAL_ADD = false;
     CAT_NEW_QUAL_EDIT = null;
@@ -14493,15 +14494,24 @@ function setCatNew(k, v) {
   if (k === "gam") CAT_NEW.mod = "";
   render();
 }
+var CAT_NEW_PICK_EDIT = false;
+function catNewEditToggle() {
+  CAT_NEW_PICK_EDIT = !CAT_NEW_PICK_EDIT;
+  render();
+}
 function catNewPickerHtml() {
-  const initLabel = [CAT_NEW.app, CAT_NEW.cat, CAT_NEW.mod].filter(Boolean).join(" · ");
-  return devSearchHtml("catnew", "catNewApply", "", initLabel);
+  const nom = [CAT_NEW.app, CAT_NEW.cat, CAT_NEW.mod].filter(Boolean).join(" · ");
+  if (CAT_NEW.app && CAT_NEW.cat && CAT_NEW.mod && !CAT_NEW_PICK_EDIT) {
+    return '<div class="row" style="align-items:center;gap:8px"><div class="t" style="flex:1;min-width:0">' + esc(nom) + '</div><button class="btn ghost sq" title="Modifier l’appareil" aria-label="Modifier l’appareil" onclick="catNewEditToggle()">' + ICON_EDIT + "</button></div>";
+  }
+  return devSearchHtml("catnew", "catNewApply", "", nom);
 }
 function catNewApply(b) {
   CAT_NEW.app = b.type;
   CAT_NEW.cat = b.marque;
   CAT_NEW.gam = "";
   CAT_NEW.mod = b.modele;
+  CAT_NEW_PICK_EDIT = false;
   render();
 }
 function optList(arr, sel, ph) {
