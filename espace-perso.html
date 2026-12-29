@@ -7791,7 +7791,13 @@ async function depParsePdfFile(file) {
     const total = parseFloat(m[5].replace(/\./g, "").replace(",", ".")) || parseFloat(m[5].replace(",", "."));
     if (qte > 0 && total > 0) items.push({ sku, nom, qte, pu, total });
   });
-  return { numero, date, items };
+  let totalFacture = null;
+  const totalPatterns = [/total\s*ttc\s*:?\s*([\d.,]+)\s*€/i, /montant\s*total\s*:?\s*([\d.,]+)\s*€/i, /total\s*à\s*payer\s*:?\s*([\d.,]+)\s*€/i, /net\s*à\s*payer\s*:?\s*([\d.,]+)\s*€/i, /total\s*:?\s*([\d.,]+)\s*€/i];
+  for (const re2 of totalPatterns) {
+    const m2 = full.match(re2);
+    if (m2) { totalFacture = parseFloat(m2[1].replace(/\./g, "").replace(",", ".")) || parseFloat(m2[1].replace(",", ".")); break; }
+  }
+  return { numero, date, items, totalFacture };
 }
 /* Les lignes d'envoi (frais de port) sont déjà TTC sur les factures fournisseur : pas de TVA à rajouter dessus */
 function depEstEnvoi(nom) {
@@ -7811,7 +7817,10 @@ function depPdfPreviewHtml() {
   };
   const card = (r, idx) => {
     const totalTtc = r.items.reduce((t, it) => t + depMontantTtc(it), 0);
-    return '<div class="card" style="margin-top:10px;border:2px solid var(--brand)"><div class="t">' + esc(r.fileName || "Facture") + (r.numero ? " · n° " + esc(r.numero) : "") + (r.date ? " du " + fr(r.date) : "") + " : " + r.items.length + " ligne(s)</div>" + r.items.map(li).join("") + '<div class="m" style="margin-top:8px">Total : ' + eur(Math.round(totalTtc * 100) / 100) + ' TTC</div><div style="margin-top:10px"><button class="btn ghost small" onclick="depPdfRetirer(' + idx + ')">Retirer cette facture de l’import</button></div></div>';
+    const totalFactureTxt = r.totalFacture != null ? " · Total facture : " + eur(r.totalFacture) : "";
+    const ecart = r.totalFacture != null && Math.abs(r.totalFacture - totalTtc) > 0.02;
+    const ecartTxt = ecart ? ' — <span style="color:var(--bad)">⚠️ diffère du total des lignes reconnues (' + eur(Math.round(totalTtc * 100) / 100) + ' TTC) : vérifie qu’aucune ligne n’a été oubliée</span>' : "";
+    return '<div class="card" style="margin-top:10px;border:2px solid var(--brand)"><div class="t">' + esc(r.fileName || "Facture") + (r.numero ? " · n° " + esc(r.numero) : "") + (r.date ? " du " + fr(r.date) : "") + " : " + r.items.length + " ligne(s)" + totalFactureTxt + "</div>" + r.items.map(li).join("") + '<div class="m" style="margin-top:8px">Total des lignes reconnues : ' + eur(Math.round(totalTtc * 100) / 100) + " TTC" + ecartTxt + '</div><div style="margin-top:10px"><button class="btn ghost small" onclick="depPdfRetirer(' + idx + ')">Retirer cette facture de l’import</button></div></div>';
   };
   const nbLignes = list.reduce((t, r) => t + r.items.length, 0);
   return list.map(card).join("") + '<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn" onclick="depPdfConfirmer()">Créer ' + nbLignes + " dépense(s) pour " + list.length + ' facture(s)</button><button class="btn ghost" onclick="DEP_PDF_PREVIEW=null;render()">Tout annuler</button></div>';
