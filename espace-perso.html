@@ -12395,6 +12395,7 @@ async function acheterReserver(id, idx) {
 async function rdvFait(id) {
   const v = (S.ventes || []).find((x) => x.id === id);
   if (!v) return;
+  if (soldeVente(v) > 0 && !confirm("Aucun paiement n’est enregistré pour cette vente (" + eur(soldeVente(v)) + " resteraient dus). Marquer quand même comme effectuée ?")) return;
   const { error } = await SB.from("ventes").update({ archivee: true, date_effectue: v.date_rdv || todayIso(), client_affiche: venteClient(v) }).eq("id", id);
   if (error) {
     toast(msgErr(error));
