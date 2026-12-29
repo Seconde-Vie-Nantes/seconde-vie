@@ -55,6 +55,11 @@ input,select,textarea{width:100%;font:inherit;color:var(--ink);-webkit-text-fill
 .gs-item .t{font-size:14px}
 .gs-item .m{font-size:12px}
 .gs-empty{padding:14px}
+.dsg-panel{position:absolute;left:0;right:0;top:100%;margin-top:2px;background:var(--surf);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.16);max-height:260px;overflow:auto;z-index:40;display:none}
+.dsg-panel.open{display:block}
+.dsg-item{padding:9px 14px;cursor:pointer;font-size:14px}
+.dsg-item:hover,.dsg-item:active{background:var(--bg)}
+.dsg-empty{padding:9px 14px;color:var(--mut);font-size:13px}
 .qr-overlay{position:fixed;inset:0;z-index:90;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
 .qr-box{position:relative;width:min(85vw,360px);aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:#111}
 .qr-box video{width:100%;height:100%;object-fit:cover}
@@ -10299,7 +10304,7 @@ const REP = {
     return `<h1>Clients</h1>
     <div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap;margin-top:4px">
       <button class="btn sq" id="cliAddB" title="${CLI_ADD ? "Fermer le formulaire" : "Créer un compte client"}" aria-label="${CLI_ADD ? "Fermer le formulaire" : "Créer un compte client"}" onclick="cliAddToggle()"><span class="ic${CLI_ADD ? " minus" : ""}"></span></button>
-      <div style="position:relative;flex:1;min-width:0"><span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);pointer-events:none;color:#8a8f87;display:flex">${ICON_SEARCH}</span><input id="cliQ" placeholder="Rechercher un client" oninput="$('cliL').innerHTML=cliHtml(nz(this.value))" style="margin:0;padding-left:34px;width:100%;height:44px;box-sizing:border-box"></div>
+      <div style="position:relative;flex:1;min-width:0"><span style="position:absolute;left:10px;top:0;bottom:0;display:flex;align-items:center;pointer-events:none;color:#8a8f87">${ICON_SEARCH}</span><input id="cliQ" placeholder="Rechercher un client" oninput="$('cliL').innerHTML=cliHtml(nz(this.value))" style="margin:0;padding-left:34px;width:100%;height:44px;box-sizing:border-box"></div>
     </div>
     <div id="addBox" class="${CLI_ADD ? "open" : ""}"><div class="addbox-in card">
       <div class="row" style="gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:140px"><input id="cP" placeholder="Prénom *" oninput="lettersOnly(this)"></div><div style="flex:1;min-width:140px"><input id="cN" placeholder="Nom" oninput="lettersOnly(this)"></div><div style="flex:1;min-width:140px"><input id="cT" inputmode="tel" maxlength="20" placeholder="Téléphone" oninput="telOnly(this)"></div></div>
@@ -10348,7 +10353,7 @@ const REP = {
     <div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap;margin-top:4px">
       <button class="btn sq" id="stkAddB" title="${STK_ADD ? "Fermer le formulaire" : "Ajouter une pièce"}" aria-label="${STK_ADD ? "Fermer le formulaire" : "Ajouter une pièce"}" onclick="stkAddToggle()"><span class="ic${STK_ADD ? " minus" : ""}"></span></button>
       <label class="btn ghost sq" title="Importer une commande (.csv)" aria-label="Importer une commande (.csv)" style="cursor:pointer;position:relative">${ICON_UPLOAD}<input type="file" accept=".csv,text/csv,text/plain,text/comma-separated-values,application/csv,application/vnd.ms-excel" onchange="stkImportCsv(this)" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></label>
-      <div style="position:relative;flex:1;min-width:0"><span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);pointer-events:none;color:#8a8f87;display:flex">${ICON_SEARCH}</span><input id="sQ" title="Rechercher (SKU, pièce, type ou modèle)" aria-label="Rechercher (SKU, pièce, type ou modèle)" value="${esc(STK_Q)}" oninput="STK_Q=this.value;$('stkL').innerHTML=stkHtml(STK_Q)" style="margin:0;padding-left:34px;width:100%"></div>
+      <div style="position:relative;flex:1;min-width:0"><span style="position:absolute;left:10px;top:0;bottom:0;display:flex;align-items:center;pointer-events:none;color:#8a8f87">${ICON_SEARCH}</span><input id="sQ" title="Rechercher (SKU, pièce, type ou modèle)" aria-label="Rechercher (SKU, pièce, type ou modèle)" value="${esc(STK_Q)}" oninput="STK_Q=this.value;$('stkL').innerHTML=stkHtml(STK_Q)" style="margin:0;padding-left:34px;width:100%"></div>
       <button class="btn ghost sq" id="stkQrB" title="Scanner un code barre" aria-label="Scanner un code barre" onclick="stkQrOpen()">${ICON_QR}</button>
     </div>
     ${STK_CSV_PREVIEW ? stkCsvPreviewHtml() : ""}
@@ -14048,9 +14053,7 @@ function pretCouleurs() {
   const b = $("prA").value;
   $("prC").innerHTML = pretCouleurOpts(b, "");
 }
-function prASearchPick(input) {
-  const b = (S.appBase || []).find((x) => [x.type, x.marque, x.modele].filter(Boolean).join(" · ") === input.value);
-  if (!b) return;
+function prAApply(b) {
   const sel = $("prA");
   if (!sel) return;
   sel.value = b.id;
@@ -14066,8 +14069,7 @@ function cliPretFormHtml(cid, p) {
         <div style="width:56px;flex:none"></div>
       </div>
       <label>Appareil prêté *</label>
-      <div style="position:relative"><span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);pointer-events:none;color:#8a8f87;display:flex">${ICON_SEARCH}</span><input list="prADl" value="${esc(base ? [base.type, base.marque, base.modele].filter(Boolean).join(" · ") : "")}" placeholder="Rechercher un appareil (type, marque, modèle)…" autocomplete="off" oninput="prASearchPick(this)" style="margin-bottom:6px;padding-left:34px;width:100%;box-sizing:border-box"></div>
-      <datalist id="prADl">${appBaseCombos().map((c) => '<option value="' + esc(c) + '">').join("")}</datalist>
+      ${devSearchHtml("prA", "prAApply", "", base ? [base.type, base.marque, base.modele].filter(Boolean).join(" · ") : "")}
       <select id="prA" onchange="pretCouleurs()">${pretBaseOpts(baseId)}</select>
       <label>Couleur</label><select id="prC">${pretCouleurOpts(baseId, p ? p.couleur : "")}</select>
       <label>Date de récupération *</label><div class="date-wrap"><input id="prD" type="date" value="${p && p.date_retour ? esc(p.date_retour) : ""}"><button type="button" class="date-x" title="Effacer" onclick="dateClear('prD')">×</button></div>
@@ -14300,11 +14302,9 @@ function catNewPickerHtml() {
   const gams = gammesFor(CAT_NEW.app, CAT_NEW.cat);
   const mods = gams.length ? CAT_NEW.gam ? modelsFor(CAT_NEW.app, CAT_NEW.cat, CAT_NEW.gam) : [] : modelsFor(CAT_NEW.app, CAT_NEW.cat);
   const montreMod = CAT_NEW.app && CAT_NEW.cat && (!gams.length || CAT_NEW.gam);
-  return appSearchHtml("catNewDl", "catnew", "catNewSearchPick(this)") + '<label>Type d’appareil *</label><select onchange="setCatNew(\'app\',this.value)">' + optList(APPS, CAT_NEW.app, "Type d’appareil…") + "</select>" + (CAT_NEW.app ? '<div class="two" style="margin-top:8px"><div><label>Marque *</label><select onchange="setCatNew(\'cat\',this.value)">' + optList(brands, CAT_NEW.cat, "Marque…") + "</select></div>" + (gams.length ? '<div><label>Gamme *</label><select onchange="setCatNew(\'gam\',this.value)">' + optList(gams, CAT_NEW.gam || "", "Gamme…") + "</select></div>" : '<div><label>Modèle *</label><select onchange="setCatNew(\'mod\',this.value)">' + optList(mods, CAT_NEW.mod, "Modèle…") + "</select></div>") + "</div>" : "") + (montreMod && gams.length ? '<div style="margin-top:8px"><label>Modèle *</label><select onchange="setCatNew(\'mod\',this.value)">' + modOpts(mods, CAT_NEW.gam, CAT_NEW.mod) + "</select></div>" : "");
+  return devSearchHtml("catnew", "catNewApply", "") + '<label>Type d’appareil *</label><select onchange="setCatNew(\'app\',this.value)">' + optList(APPS, CAT_NEW.app, "Type d’appareil…") + "</select>" + (CAT_NEW.app ? '<div class="two" style="margin-top:8px"><div><label>Marque *</label><select onchange="setCatNew(\'cat\',this.value)">' + optList(brands, CAT_NEW.cat, "Marque…") + "</select></div>" + (gams.length ? '<div><label>Gamme *</label><select onchange="setCatNew(\'gam\',this.value)">' + optList(gams, CAT_NEW.gam || "", "Gamme…") + "</select></div>" : '<div><label>Modèle *</label><select onchange="setCatNew(\'mod\',this.value)">' + optList(mods, CAT_NEW.mod, "Modèle…") + "</select></div>") + "</div>" : "") + (montreMod && gams.length ? '<div style="margin-top:8px"><label>Modèle *</label><select onchange="setCatNew(\'mod\',this.value)">' + modOpts(mods, CAT_NEW.gam, CAT_NEW.mod) + "</select></div>" : "");
 }
-function catNewSearchPick(input) {
-  const b = (S.appBase || []).find((x) => [x.type, x.marque, x.modele].filter(Boolean).join(" · ") === input.value);
-  if (!b) return;
+function catNewApply(b) {
   CAT_NEW.app = b.type;
   CAT_NEW.cat = b.marque;
   CAT_NEW.gam = "";
@@ -14438,7 +14438,7 @@ function catalogueView() {
   const gams = gammesFor(CAT.app, CAT.cat);
   const mods = gams.length ? CAT.gam ? modelsFor(CAT.app, CAT.cat, CAT.gam) : [] : modelsFor(CAT.app, CAT.cat);
   const montreMod = CAT.app && CAT.cat && (!gams.length || CAT.gam);
-  const filtres = '<div class="stk-filt" style="margin-top:8px"><select onchange="setCat(\'app\',this.value)">' + optList(APPS, CAT.app, "Type d’appareil…") + "</select>" + (CAT.app ? '<select onchange="setCat(\'cat\',this.value)">' + optList(brands, CAT.cat, "Marque…") + "</select>" : "") + (CAT.app && gams.length ? '<select onchange="setCat(\'gam\',this.value)">' + optList(gams, CAT.gam || "", "Gamme…") + "</select>" : "") + (montreMod ? '<select onchange="setCat(\'mod\',this.value)">' + (gams.length ? modOpts(mods, CAT.gam, CAT.mod) : optList(mods, CAT.mod, "Modèle…")) + "</select>" : "") + '<select onchange="setCat(\'nat\',this.value)">' + optList(NATURES_REP, CAT.nat, "Nature…") + '</select><select onchange="setCat(\'ty\',this.value)">' + optList(TYPES_REP, CAT.ty, "Type de réparation…") + '</select><select onchange="setCat(\'verif\',this.value)">' + selOpts([["", "Vérifié / non vérifié…"], ["oui", "À vérifier"], ["non", "Vérifié"]], CAT.verif) + '</select><select onchange="catSortInput(this.value)">' + selOpts([["recent", "Trier : plus récentes"], ["ancien", "Trier : plus anciennes"], ["nom", "Trier : nom (A→Z)"], ["appareil", "Trier : appareil"]], CAT_SORT) + "</select></div>";
+  const filtres = '<div class="stk-filt" style="margin-top:8px"><select onchange="setCat(\'app\',this.value)">' + optList(APPS, CAT.app, "Type d’appareil…") + "</select>" + (CAT.app ? '<select onchange="setCat(\'cat\',this.value)">' + optList(brands, CAT.cat, "Marque…") + "</select>" : "") + (CAT.app && gams.length ? '<select onchange="setCat(\'gam\',this.value)">' + optList(gams, CAT.gam || "", "Gamme…") + "</select>" : "") + (montreMod ? '<select onchange="setCat(\'mod\',this.value)">' + (gams.length ? modOpts(mods, CAT.gam, CAT.mod) : optList(mods, CAT.mod, "Modèle…")) + "</select>" : "") + '<select onchange="setCat(\'nat\',this.value)">' + optList(NATURES_REP, CAT.nat, "Nature…") + '</select><select onchange="setCat(\'ty\',this.value)">' + optList(typeRepListe(), CAT.ty, "Type de réparation…") + '</select><select onchange="setCat(\'verif\',this.value)">' + selOpts([["", "Vérifié / non vérifié…"], ["oui", "Non vérifié"], ["non", "Vérifié"]], CAT.verif) + '</select><select onchange="catSortInput(this.value)">' + selOpts([["recent", "Trier : plus récentes"], ["ancien", "Trier : plus anciennes"], ["nom", "Trier : nom (A→Z)"], ["appareil", "Trier : appareil"]], CAT_SORT) + "</select></div>";
   const barre = '<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn sq" title="' + (CAT_ADD_OPEN ? "Fermer le formulaire" : "Ajouter une réparation") + '" aria-label="' + (CAT_ADD_OPEN ? "Fermer le formulaire" : "Ajouter une réparation") + '" onclick="catAddToggle()"><span class="ic' + (CAT_ADD_OPEN ? " minus" : "") + '"></span></button><input style="flex:1;min-width:0;margin:0" placeholder="Rechercher un appareil ou une réparation…" value="' + esc(CAT_SEARCH) + '" oninput="catSearchInput(this.value)"></div><div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn ghost sq" title="Supprimer les filtres" aria-label="Supprimer les filtres" onclick="catResetFiltres()">' + ICON_FILTER + "</button>" + filtres.replace('<div class="stk-filt" style="margin-top:8px">', '<div class="stk-filt" style="margin:0;flex:1">') + "</div>";
   const majBtn = ROLE === "rep" ? '<button class="btn ghost small" style="margin-top:8px" onclick="catMettreAJourNoms()">Mettre à jour les noms</button>' : "";
   return "<h1>Nos prestations</h1>" + barre + majBtn + '<div style="margin-top:10px" id="catBody">' + catBodyHtml() + "</div>";
@@ -14447,8 +14447,14 @@ function catalogueView() {
 const TYPES_REP = ["Écran", "Batterie", "Caméra", "Bouton", "Connecteur de charge", "Devis", "Autre"];
 // Types qui ne doivent pas apparaître dans Qualirépar.
 const TYPES_HORS_QUALI = ["Devis", "Autre"];
+/* Les types ajoutés via le « + » du formulaire restent disponibles ensuite : ils sont retrouvés parmi les type_rep déjà enregistrés dans le catalogue. */
+function typeRepListe() {
+  const base = TYPES_REP.filter((t) => t !== "Autre");
+  const extra = [...new Set((S.catalogue || []).map((r) => (r.type_rep || "").trim()).filter(Boolean))].filter((t) => base.indexOf(t) < 0 && t !== "Autre").sort((a, b) => a.localeCompare(b, "fr"));
+  return [...base, ...extra, "Autre"];
+}
 function typeRepOpts(sel) {
-  return '<option value="">Type…</option>' + TYPES_REP.map((t) => '<option value="' + esc(t) + '"' + (t === sel ? " selected" : "") + ">" + esc(t) + "</option>").join("");
+  return '<option value="">Type…</option>' + typeRepListe().map((t) => '<option value="' + esc(t) + '"' + (t === sel ? " selected" : "") + ">" + esc(t) + "</option>").join("");
 }
 // Nature de la réparation : sert à construire automatiquement son nom (ex. « Remplacement batterie »).
 const NATURES_REP = ["Réparation", "Remplacement", "Mod", "Autre"];
@@ -14779,7 +14785,7 @@ function natureToggle(prefix) {
 }
 function natureFieldsHtml(prefix, nat, ty, titre) {
   const autre = nat === "Autre";
-  return '<label>Nature *</label><select id="' + prefix + 'Nat" onchange="natureToggle(\'' + prefix + '\')">' + natureOpts(nat) + '</select><div id="' + prefix + 'TypeBox" style="display:' + (autre ? "none" : "block") + '"><label>Type de réparation *</label><select id="' + prefix + 'Ty" aria-label="Type de réparation">' + typeRepOpts(ty) + "</select></div><label id=\"" + prefix + 'NoteLbl">' + (autre ? "Titre *" : "Titre (remplace le type dans le nom, facultatif)") + '</label><input id="' + prefix + 'Note" value="' + esc(titre || "") + '" placeholder="Ex. ressort pile">';
+  return '<label>Nature *</label><select id="' + prefix + 'Nat" onchange="natureToggle(\'' + prefix + '\')">' + natureOpts(nat) + '</select><div id="' + prefix + 'TypeBox" style="display:' + (autre ? "none" : "block") + '"><label>Type de réparation *</label>' + abSelHtml(prefix + "Ty", ty, typeRepListe(), "— Type de réparation —", "Nouveau type de réparation", true) + "</div><label id=\"" + prefix + 'NoteLbl">' + (autre ? "Titre *" : "Titre (remplace le type dans le nom, facultatif)") + '</label><input id="' + prefix + 'Note" value="' + esc(titre || "") + '" placeholder="Ex. ressort pile">';
 }
 function natureCollecter(prefix, err, modele) {
   const nat = $(prefix + "Nat").value;
@@ -14795,7 +14801,7 @@ function natureCollecter(prefix, err, modele) {
     }
     return { nat, ty: "", titre, rep: nat + " " + titre.toLowerCase() + (modele ? " " + modele : "") };
   }
-  const ty = $(prefix + "Ty").value;
+  const ty = abSelVal(prefix + "Ty").trim();
   if (!ty) {
     err.textContent = "Choisis le type de réparation.";
     return null;
@@ -14889,6 +14895,7 @@ async function addCat() {
   CAT_NEW_QMODE = "simple";
   CAT_NEW_PIECES = [];
   CAT_NEW_PIECE_SEARCH = false;
+  CAT_ADD_OPEN = false;
   toast("Réparation ajoutée");
   await reload();
 }
@@ -15067,9 +15074,7 @@ function cliDevHtml(me) {
   const ds = S.devices.filter((d) => d.client_id === me.id);
   return ds.map(cliDevCard).join("") + cliAchatsAppHtml(me) || '<p class="m">Aucun appareil pour le moment.</p>';
 }
-function dvSearchPick(input) {
-  const b = (S.appBase || []).find((x) => [x.type, x.marque, x.modele].filter(Boolean).join(" · ") === input.value);
-  if (!b) return;
+function dvApply(b, id) {
   AB_MM.dvT = false;
   AB_MM.dvMa = false;
   AB_MM.dvM = false;
@@ -15082,7 +15087,8 @@ function dvSearchPick(input) {
   abRefreshFor("dvMa");
   $("dvMS").value = b.modele;
   dvCoulRefresh();
-  input.value = "";
+  const input = $("dsg-in-" + id);
+  if (input) input.value = "";
 }
 function showDevForm(devId, cid) {
   const d = devId ? S.devices.find((x) => x.id === devId) : null;
@@ -15096,7 +15102,7 @@ function showDevForm(devId, cid) {
   AB_MM.dvMa = false;
   AB_MM.dvM = false;
   DEV_TEL_LAST = tv === "Téléphone";
-  box.innerHTML = '<div class="card" style="margin:8px 0 0">' + '<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><span class="t" style="white-space:nowrap">Ajouter un appareil client</span>' + appSearchHtml("dvDl", "", "dvSearchPick(this)") + '</div>' + '<div class="row" style="gap:10px;flex-wrap:wrap;margin-top:4px">' + '<div style="flex:1;min-width:150px"><label>Type *</label>' + abSelHtml("dvT", tv, abTypes(), "— Choisir un type —", "Nouveau type", true) + '</div>' + '<div style="flex:1;min-width:150px"><label>Marque *</label>' + abSelHtml("dvMa", mq, tv ? abMarquesFor(tv) : [], "— Choisir une marque —", "Nouvelle marque", !!tv) + '</div>' + '<div style="flex:1;min-width:150px"><label>Modèle *</label>' + abSelHtml("dvM", mv, tv && mq ? abModelesFor(tv, mq) : [], "— Choisir un modèle —", "Nouveau modèle", !!(tv && mq)) + '</div>' + '<div style="flex:1;min-width:150px"><label>Couleur</label><select id="dvCS" onchange="dvCoulPick()"></select><input id="dvC" value="' + v(d && d.couleur) + '" placeholder="Ex. Bleu" style="display:none;margin-top:6px"></div>' + '</div>' + '<div id="dvIdRow">' + devIdRowHtml(tv, imv, snv, d && d.etat || "") + '</div><div id="dvCode"></div><button class="btn" onclick="saveDev(' + (devId ? "'" + devId + "'" : "null") + ",'" + owner + `')">` + (d ? "Enregistrer les modifications" : "Enregistrer l’appareil") + '</button><button class="btn ghost" onclick="render()">Annuler</button><div class="err" id="dvErr"></div></div>';
+  box.innerHTML = '<div class="card" style="margin:8px 0 0">' + '<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><span class="t" style="white-space:nowrap">Ajouter un appareil client</span>' + devSearchHtml("dv", "dvApply", "") + '</div>' + '<div class="row" style="gap:10px;flex-wrap:wrap;margin-top:4px">' + '<div style="flex:1;min-width:150px"><label>Type *</label>' + abSelHtml("dvT", tv, abTypes(), "— Choisir un type —", "Nouveau type", true) + '</div>' + '<div style="flex:1;min-width:150px"><label>Marque *</label>' + abSelHtml("dvMa", mq, tv ? abMarquesFor(tv) : [], "— Choisir une marque —", "Nouvelle marque", !!tv) + '</div>' + '<div style="flex:1;min-width:150px"><label>Modèle *</label>' + abSelHtml("dvM", mv, tv && mq ? abModelesFor(tv, mq) : [], "— Choisir un modèle —", "Nouveau modèle", !!(tv && mq)) + '</div>' + '<div style="flex:1;min-width:150px"><label>Couleur</label><select id="dvCS" onchange="dvCoulPick()"></select><input id="dvC" value="' + v(d && d.couleur) + '" placeholder="Ex. Bleu" style="display:none;margin-top:6px"></div>' + '</div>' + '<div id="dvIdRow">' + devIdRowHtml(tv, imv, snv, d && d.etat || "") + '</div><div id="dvCode"></div><button class="btn" onclick="saveDev(' + (devId ? "'" + devId + "'" : "null") + ",'" + owner + `')">` + (d ? "Enregistrer les modifications" : "Enregistrer l’appareil") + '</button><button class="btn ghost" onclick="render()">Annuler</button><div class="err" id="dvErr"></div></div>';
   devCodeFields(d);
   dvCoulRefresh();
   /* La liste des couleurs suit le type, la marque et le modèle choisis */
@@ -15859,16 +15865,56 @@ function modelsFor(app, cat, gam) {
   }
   return srt([...new Set(deBase())]);
 }
-function appBaseCombos() {
-  return [...new Set((S.appBase || []).map((x) => [x.type, x.marque, x.modele].filter(Boolean).join(" · ")))].sort((a, b) => a.localeCompare(b, "fr"));
+/* Barre de recherche d'appareil avec menu déroulant (type, marque, modèle), façon Google : saisir filtre la liste en direct, cliquer choisit. */
+function devSearchHtml(id, applyFn, arg, initLabel) {
+  return '<div class="dsg-wrap" id="dsg-wrap-' + id + '" data-apply="' + esc(applyFn) + '" data-arg="' + esc(arg || "") + '" style="position:relative;flex:1;min-width:0"><span style="position:absolute;left:10px;top:0;bottom:0;display:flex;align-items:center;pointer-events:none;color:#8a8f87">' + ICON_SEARCH + '</span><input id="dsg-in-' + id + '" autocomplete="off" value="' + esc(initLabel || "") + '" placeholder="Rechercher un appareil (type, marque, modèle)…" oninput="devSearchFilter(\'' + id + '\')" onfocus="devSearchFilter(\'' + id + '\')" style="margin-bottom:6px;padding-left:34px;width:100%;box-sizing:border-box"><div id="dsg-panel-' + id + '" class="dsg-panel"></div></div>';
 }
-function appSearchHtml(dlId, key, handler) {
-  return '<div style="position:relative;flex:1;min-width:0"><span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);pointer-events:none;color:#8a8f87;display:flex">' + ICON_SEARCH + '</span><input list="' + dlId + '" placeholder="Rechercher un appareil (type, marque, modèle)…" oninput="' + (handler || "pkSearchPick(this)") + '" data-pk-key="' + key + '" style="margin-bottom:6px;padding-left:34px;width:100%;box-sizing:border-box"></div><datalist id="' + dlId + '">' + appBaseCombos().map((c) => '<option value="' + esc(c) + '">').join("") + "</datalist>";
+function devSearchMatches(q) {
+  const n = String(q || "").trim().toLowerCase();
+  if (!n) return [];
+  return (S.appBase || []).filter((b) => [b.type, b.marque, b.modele].filter(Boolean).join(" ").toLowerCase().indexOf(n) > -1).sort((a, b) => [a.type, a.marque, a.modele].join(" ").localeCompare([b.type, b.marque, b.modele].join(" "), "fr")).slice(0, 8);
 }
-function pkSearchPick(input) {
-  const key = input.getAttribute("data-pk-key");
-  const b = (S.appBase || []).find((x) => [x.type, x.marque, x.modele].filter(Boolean).join(" · ") === input.value);
-  if (!b || !key) return;
+function devSearchFilter(id) {
+  const input = $("dsg-in-" + id), panel = $("dsg-panel-" + id);
+  if (!input || !panel) return;
+  const q = input.value;
+  if (!q.trim()) {
+    panel.innerHTML = "";
+    panel.classList.remove("open");
+    return;
+  }
+  const matches = devSearchMatches(q);
+  panel.innerHTML = matches.length ? matches.map((b) => '<div class="dsg-item" onclick="devSearchPick(\'' + id + "','" + b.id + '\')">' + esc([b.type, b.marque, b.modele].filter(Boolean).join(" · ")) + "</div>").join("") : '<div class="dsg-empty">Aucun appareil trouvé.</div>';
+  panel.classList.add("open");
+}
+function devSearchClose(id) {
+  const panel = $("dsg-panel-" + id);
+  if (panel) {
+    panel.innerHTML = "";
+    panel.classList.remove("open");
+  }
+}
+function devSearchPick(id, baseId) {
+  const wrap = $("dsg-wrap-" + id);
+  const b = (S.appBase || []).find((x) => x.id === baseId);
+  if (!wrap || !b) return;
+  const applyFn = wrap.getAttribute("data-apply");
+  const arg = wrap.getAttribute("data-arg") || "";
+  const input = $("dsg-in-" + id);
+  if (input) input.value = [b.type, b.marque, b.modele].filter(Boolean).join(" · ");
+  devSearchClose(id);
+  if (typeof window[applyFn] !== "function") return;
+  if (arg) window[applyFn](arg, b, id);
+  else window[applyFn](b, id);
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest && e.target.closest(".dsg-wrap")) return;
+  document.querySelectorAll(".dsg-panel.open").forEach((p) => {
+    p.innerHTML = "";
+    p.classList.remove("open");
+  });
+});
+function pkApply(key, b) {
   pkSet(key, "app", b.type);
   pkSet(key, "cat", b.marque);
   pkMod(key, b.modele);
@@ -15881,7 +15927,7 @@ function pkHtml(key) {
   const mods = showMod ? modelsFor(st.app, st.cat, st.gam) : [];
   const modSel = `<select onchange="pkMod('` + key + `',this.value)">` + modOpts(mods, gams.length ? st.gam : "", "") + "</select>";
   const gamSel = `<select onchange="pkSet('` + key + `','gam',this.value)">` + optList(gams, st.gam || "", "Gamme…") + "</select>";
-  let h = appSearchHtml("pkDl-" + key, key);
+  let h = devSearchHtml(key, "pkApply", key);
   h += `<select onchange="pkSet('` + key + `','app',this.value)">` + optList(APPS, st.app, "Type d’appareil…") + "</select>";
   if (st.app) {
     h += `<div class="two" style="margin-top:6px"><select onchange="pkSet('` + key + `','cat',this.value)">` + optList(brands, st.cat, "Marque…") + "</select>" + (gams.length ? gamSel : key === "v" && VT_COMPAT ? "" : modSel) + "</div>";
@@ -15896,7 +15942,7 @@ function pkBaseHtml(key) {
   const types = abTypes().filter((t) => base.some((x) => x.type === t));
   const brands = st.app ? abMarquesFor(st.app) : [];
   const mods = st.app && st.cat ? abModelesFor(st.app, st.cat) : [];
-  return appSearchHtml("pkDl-" + key, key) + `<select onchange="pkSet('` + key + `','app',this.value)">` + optList(types, st.app, "Type d’appareil…") + '</select><div class="two" style="margin-top:6px"><select' + (st.app ? "" : " disabled") + ` onchange="pkSet('` + key + `','cat',this.value)">` + optList(brands, st.cat, "Marque…") + "</select><select" + (st.cat ? "" : " disabled") + ` onchange="pkMod('` + key + `',this.value)">` + optList(mods, "", "Modèle…") + "</select></div>";
+  return devSearchHtml(key, "pkApply", key) + `<select onchange="pkSet('` + key + `','app',this.value)">` + optList(types, st.app, "Type d’appareil…") + '</select><div class="two" style="margin-top:6px"><select' + (st.app ? "" : " disabled") + ` onchange="pkSet('` + key + `','cat',this.value)">` + optList(brands, st.cat, "Marque…") + "</select><select" + (st.cat ? "" : " disabled") + ` onchange="pkMod('` + key + `',this.value)">` + optList(mods, "", "Modèle…") + "</select></div>";
 }
 function pkSet(key, k, v) {
   const st = PKS[key] = PKS[key] || { app: "", cat: "" };
