@@ -16089,7 +16089,7 @@ function modelsFor(app, cat, gam) {
 }
 /* Barre de recherche d'appareil avec menu déroulant (type, marque, modèle), façon Google : saisir filtre la liste en direct, cliquer choisit. */
 function devSearchHtml(id, applyFn, arg, initLabel) {
-  return '<div class="dsg-wrap" id="dsg-wrap-' + id + '" data-apply="' + esc(applyFn) + '" data-arg="' + esc(arg || "") + '" style="position:relative;flex:1;min-width:0"><span style="position:absolute;left:10px;top:0;bottom:0;display:flex;align-items:center;pointer-events:none;color:#8a8f87">' + ICON_SEARCH + '</span><input id="dsg-in-' + id + '" autocomplete="off" value="' + esc(initLabel || "") + '" placeholder="Rechercher un appareil (type, marque, modèle)…" oninput="devSearchFilter(\'' + id + '\')" onfocus="devSearchFilter(\'' + id + '\')" style="margin-bottom:6px;padding-left:34px;width:100%;box-sizing:border-box"><div id="dsg-panel-' + id + '" class="dsg-panel"></div></div>';
+  return '<div class="dsg-wrap" id="dsg-wrap-' + id + '" data-apply="' + esc(applyFn) + '" data-arg="' + esc(arg || "") + '" style="flex:1;min-width:0"><div style="position:relative"><span style="position:absolute;left:10px;top:0;bottom:0;display:flex;align-items:center;pointer-events:none;color:#8a8f87">' + ICON_SEARCH + '</span><input id="dsg-in-' + id + '" autocomplete="off" value="' + esc(initLabel || "") + '" placeholder="Rechercher un appareil (type, marque, modèle)…" oninput="devSearchFilter(\'' + id + '\')" onfocus="devSearchFilter(\'' + id + '\')" style="margin-bottom:6px;padding-left:34px;width:100%;box-sizing:border-box"></div><div id="dsg-panel-' + id + '" class="dsg-panel"></div></div>';
 }
 function devSearchMatches(q) {
   const n = String(q || "").trim().toLowerCase();
