@@ -14370,6 +14370,7 @@ function catAddToggle() {
       wrap.removeEventListener("transitionend", surFin);
       delete wrap.dataset.closing;
       CAT_ADD_OPEN = false;
+      CAT_SEARCH = CAT_SEARCH_BEFORE_ADD;
       render();
     };
     const surFin = (e) => {
@@ -14380,6 +14381,7 @@ function catAddToggle() {
     return;
   }
   if (opening) {
+    CAT_SEARCH_BEFORE_ADD = CAT_SEARCH;
     CAT_NEW = { app: CAT.app || "", cat: CAT.cat || "", gam: CAT.gam || "", mod: CAT.mod || "" };
     CAT_NEW_PICK_EDIT = false;
     CAT_NEW_QUAL = [];
@@ -14388,6 +14390,7 @@ function catAddToggle() {
     CAT_NEW_QMODE = "simple";
     CAT_NEW_PIECES = [];
     CAT_NEW_PIECE_SEARCH = false;
+    if (CAT_NEW_SEARCH_DRAFT && !CAT_NEW.mod) CAT_SEARCH = CAT_NEW_SEARCH_DRAFT;
   }
   CAT_ADD_OPEN = opening;
   render();
@@ -14503,6 +14506,8 @@ function setCatNew(k, v) {
   render();
 }
 var CAT_NEW_PICK_EDIT = false;
+var CAT_NEW_SEARCH_DRAFT = "";
+var CAT_SEARCH_BEFORE_ADD = "";
 function catNewEditToggle() {
   CAT_NEW_PICK_EDIT = !CAT_NEW_PICK_EDIT;
   render();
@@ -14512,7 +14517,7 @@ function catNewPickerHtml() {
   if (CAT_NEW.app && CAT_NEW.cat && CAT_NEW.mod && !CAT_NEW_PICK_EDIT) {
     return '<div class="row" style="align-items:center;gap:8px"><div class="t" style="flex:1;min-width:0">' + esc(nom) + '</div><button class="btn ghost sq" title="Modifier l’appareil" aria-label="Modifier l’appareil" onclick="catNewEditToggle()">' + ICON_EDIT + "</button></div>";
   }
-  return devSearchHtml("catnew", "catNewApply", "", nom);
+  return devSearchHtml("catnew", "catNewApply", "", nom || CAT_NEW_SEARCH_DRAFT);
 }
 function catNewApply(b) {
   CAT_NEW.app = b.type;
@@ -14520,6 +14525,7 @@ function catNewApply(b) {
   CAT_NEW.gam = "";
   CAT_NEW.mod = b.modele;
   CAT_NEW_PICK_EDIT = false;
+  CAT_NEW_SEARCH_DRAFT = "";
   render();
 }
 function optList(arr, sel, ph) {
@@ -15121,6 +15127,8 @@ async function addCat() {
   CAT_NEW_PIECES = [];
   CAT_NEW_PIECE_SEARCH = false;
   CAT_ADD_OPEN = false;
+  CAT_NEW_SEARCH_DRAFT = "";
+  CAT_SEARCH = CAT_SEARCH_BEFORE_ADD;
   toast("Réparation ajoutée");
   await reload();
 }
@@ -16138,6 +16146,12 @@ function devSearchFilter(id) {
   const fieldWrap = $("dsg-wrap-" + id);
   const card = fieldWrap && fieldWrap.closest(".cat-add-wrap");
   if (card) dsgCardResizeDebounce(card);
+  if (id === "catnew") {
+    CAT_NEW_SEARCH_DRAFT = input.value;
+    CAT_SEARCH = input.value;
+    const body = $("catBody");
+    if (body) body.innerHTML = catBodyHtml();
+  }
   const q = input.value;
   if (!q.trim()) {
     panel.innerHTML = "";
