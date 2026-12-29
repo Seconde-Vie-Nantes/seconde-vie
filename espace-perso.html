@@ -7680,32 +7680,78 @@ function loadPdfJs() {
   });
   return PDFJS_READY;
 }
-function depImportPdf(input) {
-  const file = input.files && input.files[0];
-  if (!file) return;
+function depFichiersSansDoublonNom(files) {
+  const vus = /* @__PURE__ */ new Set();
+  const uniques = [], ignores = [];
+  files.forEach((f) => {
+    const cle = f.name.trim().toLowerCase();
+    if (vus.has(cle)) { ignores.push(f.name); return; }
+    vus.add(cle);
+    uniques.push(f);
+  });
+  return { uniques, ignores };
+}
+function depItemsIdentiques(a, b) {
+  if (a.length !== b.length) return false;
+  const norm = (it) => [it.sku, it.qte, it.pu, it.total].join("|");
+  const sa = a.map(norm).sort(), sb = b.map(norm).sort();
+  return sa.every((v, i) => v === sb[i]);
+}
+function depDoublonContenuPopup(paires) {
+  const li = (p) => "<li style=\"margin:4px 0\">" + esc(p[0].fileName) + (p[0].numero ? " (n° " + esc(p[0].numero) + ")" : "") + " et " + esc(p[1].fileName) + (p[1].numero ? " (n° " + esc(p[1].numero) + ")" : "") + "</li>";
+  showModal('<div class="t">\u26A0\uFE0F Contenu identique détecté</div><p class="m" style="margin-top:6px">Ces factures ont exactement les mêmes lignes (mêmes SKU, quantités et montants) — vérifie qu’il ne s’agit pas deux fois de la même facture avant de valider l’import :</p><ul style="margin:8px 0 14px 18px">' + paires.map(li).join("") + '</ul><button class="btn" onclick="closeModal()">Compris</button>');
+}
+async function depImportPdf(input) {
+  const choisis = Array.from(input.files || []);
+  if (!choisis.length) return;
   input.value = "";
+  const { uniques, ignores } = depFichiersSansDoublonNom(choisis);
   DEP_PDF_BUSY = true;
   render();
-  depParsePdfFile(file).then((r) => {
-    DEP_PDF_BUSY = false;
-    if (!r.items.length) {
-      toast("Aucune ligne de produit reconnue dans ce PDF.");
-      render();
-      return;
+  const previews = [];
+  const messages = [];
+  if (ignores.length) messages.push(ignores.length + " fichier(s) ignoré(s) (nom en double dans la sélection : " + ignores.join(", ") + ").");
+  const numerosExistants = depFacturesListe().map((f) => (f.numero || "").toLowerCase()).filter(Boolean);
+  for (const file of uniques) {
+    let r;
+    try {
+      r = await depParsePdfFile(file);
+    } catch (e) {
+      messages.push("Lecture de « " + file.name + " » impossible : " + (e && e.message ? e.message : e));
+      continue;
     }
-    if (r.numero && depFacturesListe().some((f) => f.numero && f.numero.toLowerCase() === r.numero.toLowerCase())) {
-      toast("Facture n° " + r.numero + " déjà importée : import annulé pour éviter un doublon.");
-      render();
-      return;
+    if (!r.items.length) {
+      messages.push("Aucune ligne de produit reconnue dans « " + file.name + " ».");
+      continue;
+    }
+    if (r.numero && numerosExistants.includes(r.numero.toLowerCase())) {
+      messages.push("Facture n° " + r.numero + " (" + file.name + ") déjà importée : ignorée.");
+      continue;
+    }
+    if (r.numero && previews.some((p) => (p.numero || "").toLowerCase() === r.numero.toLowerCase())) {
+      messages.push("Facture n° " + r.numero + " (" + file.name + ") en double dans cette sélection : ignorée.");
+      continue;
     }
     r.file = file;
-    DEP_PDF_PREVIEW = r;
+    r.fileName = file.name;
+    previews.push(r);
+  }
+  DEP_PDF_BUSY = false;
+  if (!previews.length) {
+    toast(messages.length ? messages.join(" ") : "Aucune ligne de produit reconnue dans ces PDF.");
     render();
-  }).catch((e) => {
-    DEP_PDF_BUSY = false;
-    toast("Lecture de la facture impossible : " + (e && e.message ? e.message : e));
-    render();
-  });
+    return;
+  }
+  const doublonsContenu = [];
+  for (let i = 0; i < previews.length; i++) {
+    for (let j = i + 1; j < previews.length; j++) {
+      if (depItemsIdentiques(previews[i].items, previews[j].items)) doublonsContenu.push([previews[i], previews[j]]);
+    }
+  }
+  DEP_PDF_PREVIEW = previews;
+  render();
+  if (messages.length) toast(messages.join(" "));
+  if (doublonsContenu.length) depDoublonContenuPopup(doublonsContenu);
 }
 async function depParsePdfFile(file) {
   const pdfjsLib = await loadPdfJs();
@@ -7756,14 +7802,25 @@ function depMontantTtc(it) {
   return depEstEnvoi(it.nom) ? +it.total || 0 : (+it.total || 0) * (1 + TVA);
 }
 function depPdfPreviewHtml() {
-  const r = DEP_PDF_PREVIEW;
+  const list = DEP_PDF_PREVIEW || [];
+  if (!list.length) return "";
   const li = (it) => {
     const envoi = depEstEnvoi(it.nom);
     const detail = envoi ? it.qte + " × " + eur(it.pu) + "/u · total " + eur(it.total) + " TTC (déjà TTC, TVA non applicable)" : it.qte + " × " + eur(it.pu) + "/u HT · total " + eur(it.total) + " HT (" + eur(Math.round(depMontantTtc(it) * 100) / 100) + " TTC)";
     return '<div class="row" style="align-items:center;gap:8px;padding:4px 0"><div style="flex:1;min-width:0"><div class="t" style="font-size:14px">' + esc(it.nom) + '</div><div class="m">SKU ' + esc(it.sku) + " · " + detail + "</div></div></div>";
   };
-  const totalTtc = r.items.reduce((t, it) => t + depMontantTtc(it), 0);
-  return '<div class="card" style="margin-top:10px;border:2px solid var(--brand)"><div class="t">Facture' + (r.numero ? " " + esc(r.numero) : "") + (r.date ? " du " + fr(r.date) : "") + " : " + r.items.length + " ligne(s)</div>" + r.items.map(li).join("") + '<div class="m" style="margin-top:8px">Total : ' + eur(Math.round(totalTtc * 100) / 100) + ' TTC</div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="depPdfConfirmer()">Créer ' + r.items.length + ' dépense(s)</button><button class="btn ghost" onclick="DEP_PDF_PREVIEW=null;render()">Annuler</button></div></div>';
+  const card = (r, idx) => {
+    const totalTtc = r.items.reduce((t, it) => t + depMontantTtc(it), 0);
+    return '<div class="card" style="margin-top:10px;border:2px solid var(--brand)"><div class="t">' + esc(r.fileName || "Facture") + (r.numero ? " · n° " + esc(r.numero) : "") + (r.date ? " du " + fr(r.date) : "") + " : " + r.items.length + " ligne(s)</div>" + r.items.map(li).join("") + '<div class="m" style="margin-top:8px">Total : ' + eur(Math.round(totalTtc * 100) / 100) + ' TTC</div><div style="margin-top:10px"><button class="btn ghost small" onclick="depPdfRetirer(' + idx + ')">Retirer cette facture de l’import</button></div></div>';
+  };
+  const nbLignes = list.reduce((t, r) => t + r.items.length, 0);
+  return list.map(card).join("") + '<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn" onclick="depPdfConfirmer()">Créer ' + nbLignes + " dépense(s) pour " + list.length + ' facture(s)</button><button class="btn ghost" onclick="DEP_PDF_PREVIEW=null;render()">Tout annuler</button></div>';
+}
+function depPdfRetirer(idx) {
+  if (!DEP_PDF_PREVIEW) return;
+  DEP_PDF_PREVIEW.splice(idx, 1);
+  if (!DEP_PDF_PREVIEW.length) DEP_PDF_PREVIEW = null;
+  render();
 }
 const FACTURE_BUCKET = "photos";
 function facturePublicUrl(path) {
@@ -7778,21 +7835,23 @@ async function depFactureUpload(file, numero) {
   return path;
 }
 async function depPdfConfirmer() {
-  const r = DEP_PDF_PREVIEW;
-  if (!r) return;
-  const facture_path = await depFactureUpload(r.file, r.numero);
+  const list = DEP_PDF_PREVIEW;
+  if (!list || !list.length) return;
   let ok = 0, ko = 0;
-  for (const it of r.items) {
-    const montant = Math.round(depMontantTtc(it) * 100) / 100;
-    const libelle = (it.qte > 1 ? it.qte + " x " : "") + it.nom + " (SKU " + it.sku + ")" + (r.numero ? " · facture " + r.numero : "");
-    const row = { date: r.date || todayIso(), libelle, montant, categorie: "Pièces" };
-    if (facture_path) row.facture_path = facture_path;
-    const { error } = await SB.from("depenses").insert(row);
-    if (error) ko++; else ok++;
+  for (const r of list) {
+    const facture_path = await depFactureUpload(r.file, r.numero || (r.fileName || "").replace(/\.pdf$/i, ""));
+    for (const it of r.items) {
+      const montant = Math.round(depMontantTtc(it) * 100) / 100;
+      const libelle = (it.qte > 1 ? it.qte + " x " : "") + it.nom + " (SKU " + it.sku + ")" + (r.numero ? " · facture " + r.numero : "");
+      const row = { date: r.date || todayIso(), libelle, montant, categorie: "Pièces" };
+      if (facture_path) row.facture_path = facture_path;
+      const { error } = await SB.from("depenses").insert(row);
+      if (error) ko++; else ok++;
+    }
   }
   DEP_PDF_PREVIEW = null;
   await loadAll();
-  flash(ok + " dépense(s) créée(s)" + (ko ? ", " + ko + " erreur(s)" : ""));
+  flash(ok + " dépense(s) créée(s) sur " + list.length + " facture(s)" + (ko ? ", " + ko + " erreur(s)" : ""));
   render();
 }
 function openFacture(url) {
@@ -7930,12 +7989,12 @@ function depensesPage() {
   const rowView = (x) => '<div class="card"><div class="row" style="align-items:center"><div><div class="t">' + esc(x.libelle) + '</div><div class="m">' + fr(x.date) + (x.categorie ? " · " + esc(x.categorie) : "") + (x.rembourse ? ' · <span class="chip ok">Remboursée</span>' : "") + '</div></div><div style="text-align:right"><div class="t"' + (x.rembourse ? ' style="text-decoration:line-through;opacity:.55"' : "") + '>' + eur(x.montant) + ' TTC</div><div class="m">' + eur(htOf(x.montant)) + ` HT</div></div><div style="display:flex;align-items:center;gap:10px;margin-left:auto">` + (x.rembourse ? `<button class="btn ghost small" title="Annuler le remboursement" onclick="annulerRembourseDepense('` + x.id + `')">Annuler le remboursement</button>` : `<button class="btn ghost small" title="Marquer comme remboursée : la somme ne sera plus comptée comme une dépense" onclick="rembourserDepense('` + x.id + `')">Rembourser</button>`) + factureBtn(x) + `<button class="btn ghost sq" title="Modifier" aria-label="Modifier" onclick="depEditToggle('` + x.id + `')">` + ICON_EDIT + `</button><button class="btn ghost sq" title="Supprimer" aria-label="Supprimer" style="color:var(--bad);border-color:var(--bad)" onclick="deleteDepense('` + x.id + `')">` + ICON_TRASH + `</button></div></div></div>`;
   const rows = list.length ? list.map((x) => DEP_EDIT === x.id ? rowEdit(x) : rowView(x)).join("") : '<p class="m">Aucune dépense enregistrée.</p>';
   const retour = VIEW === "dashpage" ? '<div style="margin:4px 0 10px"><button class="btn small ghost" onclick="go(\'dashboard\')">← Tableau de bord</button></div>' : "";
-  const pdfBtn = '<label class="btn ghost small" title="Importer une facture (.pdf)" style="cursor:pointer;position:relative;display:inline-flex;margin-top:10px">' + (DEP_PDF_BUSY ? "Lecture…" : "Importer une facture (.pdf)") + (DEP_PDF_BUSY ? "" : '<input type="file" accept="application/pdf" onchange="depImportPdf(this)" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">') + "</label>";
+  const pdfBtn = '<label class="btn ghost small" title="Importer une ou plusieurs factures (.pdf)" style="cursor:pointer;position:relative;display:inline-flex;margin-top:10px">' + (DEP_PDF_BUSY ? "Lecture…" : "Importer des factures (.pdf)") + (DEP_PDF_BUSY ? "" : '<input type="file" accept="application/pdf" multiple onchange="depImportPdf(this)" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">') + "</label>";
   const nbFactures = depFacturesListe().length;
   const factBtn = '<button class="btn ghost small" style="margin-top:10px;margin-left:8px" onclick="depFactToggle()">' + (DEP_FACT_OPEN ? "Masquer les factures importées" : "Gérer les factures importées") + " (" + nbFactures + ")</button>";
   const factPanel = DEP_FACT_OPEN ? '<div style="margin-top:8px">' + depFacturesHtml() + "</div>" : "";
   const filtres = '<div style="display:flex;gap:8px;align-items:center;margin-top:10px"><button class="btn ghost sq" title="Supprimer les filtres" aria-label="Supprimer les filtres" onclick="depResetFiltres()">' + ICON_FILTER + '</button><div class="stk-filt" style="margin:0;flex:1"><select onchange="depSet(\'cat\',this.value)">' + selOpts([["", "Toutes catégories"]].concat(cats.map((c) => [c, c])), DEP_F.cat) + '</select><div class="date-wrap"><input type="date" value="' + esc(DEP_F.from) + '" onchange="depSet(\'from\',this.value)" placeholder="Du"><button type="button" class="date-x" title="Effacer" onclick="depSet(\'from\',\'\')">×</button></div><div class="date-wrap"><input type="date" value="' + esc(DEP_F.to) + '" onchange="depSet(\'to\',this.value)" placeholder="Au"><button type="button" class="date-x" title="Effacer" onclick="depSet(\'to\',\'\')">×</button></div><select onchange="depSortSet(this.value)">' + selOpts([["recent", "Trier : plus récentes"], ["ancien", "Trier : plus anciennes"], ["montant_desc", "Trier : montant décroissant"], ["montant_asc", "Trier : montant croissant"]], DEP_SORT) + "</select></div></div>";
-  return retour + `<h1>Dépenses</h1><div class="two" style="margin-bottom:10px">` + bloc("Ce mois", sumT(moisList)) + bloc("Total", sumT(all)) + '</div>' + (DEP_PDF_PREVIEW ? depPdfPreviewHtml() : "") + '<div class="card">' + depEntete() + (DEP_OPEN ? '<label>Date</label><div class="date-wrap"><input id="depDate" type="date" value="' + todayIso() + `"><button type="button" class="date-x" title="Effacer" onclick="dateClear('depDate')">×</button></div><div class="two"><div><label>Montant HT (€)</label><input id="depHT" inputmode="decimal" placeholder="0" oninput="depCalc('ht')"></div><div><label>Montant TTC (€) · TVA 20 %</label><input id="depTTC" inputmode="decimal" placeholder="0" oninput="depCalc('ttc')"></div></div><label>Libellé</label><input id="depLib" placeholder="Ex. Écran PS5 fournisseur"><label>Catégorie</label><select id="depCat">` + cats.map((c) => "<option>" + c + "</option>").join("") + '</select><div id="depErr" class="err"></div><button class="btn" onclick="addDepense()">Ajouter la dépense</button>' : "") + pdfBtn + factBtn + factPanel + "</div>" + filtres + '<h2 style="margin-top:14px">Historique</h2>' + rows;
+  return retour + `<h1>Dépenses</h1><div class="two" style="margin-bottom:10px">` + bloc("Ce mois", sumT(moisList)) + bloc("Total", sumT(all)) + '</div>' + (DEP_PDF_PREVIEW && DEP_PDF_PREVIEW.length ? depPdfPreviewHtml() : "") + '<div class="card">' + depEntete() + (DEP_OPEN ? '<label>Date</label><div class="date-wrap"><input id="depDate" type="date" value="' + todayIso() + `"><button type="button" class="date-x" title="Effacer" onclick="dateClear('depDate')">×</button></div><div class="two"><div><label>Montant HT (€)</label><input id="depHT" inputmode="decimal" placeholder="0" oninput="depCalc('ht')"></div><div><label>Montant TTC (€) · TVA 20 %</label><input id="depTTC" inputmode="decimal" placeholder="0" oninput="depCalc('ttc')"></div></div><label>Libellé</label><input id="depLib" placeholder="Ex. Écran PS5 fournisseur"><label>Catégorie</label><select id="depCat">` + cats.map((c) => "<option>" + c + "</option>").join("") + '</select><div id="depErr" class="err"></div><button class="btn" onclick="addDepense()">Ajouter la dépense</button>' : "") + pdfBtn + factBtn + factPanel + "</div>" + filtres + '<h2 style="margin-top:14px">Historique</h2>' + rows;
 }
 async function addDepense() {
   const err = $("depErr");
