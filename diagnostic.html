@@ -394,7 +394,7 @@ function recapHtml() {
     const sugg = suggestions();
     const autres = autresPropositions();
     const aucuneBase = !D.appareil && !D.modele;
-    proposHtml = '<div class="card"><h1>Nos propositions</h1><p class="sub">Voici ce qui correspond le mieux ; sélectionne une réparation si l’une d’elles te convient, sinon passe directement à l’envoi.</p>' +
+    proposHtml = '<div class="card"><h1>Nos propositions</h1>' +
       (sugg.length ? sugg.map(suggItemHtml).join("")
         : '<p class="sub">' + (aucuneBase ? "Tu n’as pas précisé de modèle : le réparateur étudiera ta demande au cas par cas." : "Aucune correspondance exacte trouvée dans notre catalogue pour ce souci : pas d’inquiétude, le réparateur regardera ta demande au cas par cas.") + "</p>") +
       (autres.length ? '<p class="sub" style="margin-top:14px;font-weight:600">Autres réparations pour ce modèle</p>' + autres.map(suggItemHtml).join("") : "") +
