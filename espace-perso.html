@@ -11960,17 +11960,49 @@ function appGradeCellHtml(b, coulEnc, coul, grade) {
     '<span class="app-grade-prix-wrap"><input class="app-grade-prix" inputmode="decimal" placeholder="Prix" value="' + esc(prix) + '" onclick="event.stopPropagation()" onchange="appGradePrix(\'' + b.id + "','" + coulEnc + "','" + grade + '\',this.value)"><span class="app-grade-euro">€</span></span>' +
     (row ? '<button class="btn ghost sq" title="Détails (état, photos…)" aria-label="Détails (état, photos…)" onclick="event.stopPropagation();editAppareil(\'' + row.id + '\')">' + (pub ? "🛒" : ICON_EDIT) + "</button>" : "") + "</div></div>";
 }
-async function appGradePrix(baseId, coulEnc, grade, val) {
-  const row = appRowsFor(baseId).find((r) => (r.couleur || "") === (coulEnc ? decodeURIComponent(coulEnc) : "") && r.grade === grade);
-  if (!row) {
-    toast("Indique d’abord une quantité pour ce grade.");
+async function appCreateGradeRow(baseId, coul, grade, extra) {
+  const b = (S.appBase || []).find((x) => x.id === baseId);
+  if (!b) return null;
+  const tmpl = appRowsFor(baseId).find((r) => r.grade === grade);
+  const nom = [b.type, b.marque, b.modele, coul].filter(Boolean).join(" · ") + " · Grade " + grade;
+  const payload = Object.assign({
+    nom,
+    appareil: b.type,
+    categorie: b.marque,
+    modele: b.modele,
+    appareil_base_id: baseId,
+    couleur: coul || null,
+    qte: 0,
+    res: 0,
+    grade,
+    etat_vente: tmpl ? tmpl.etat_vente : grade2etat(grade),
+    prix_vente: tmpl ? tmpl.prix_vente : null,
+    prix_neuf: tmpl ? tmpl.prix_neuf : null,
+    description: tmpl ? tmpl.description : null,
+    en_boutique: tmpl ? !!tmpl.en_boutique : false
+  }, extra || {});
+  const { data, error } = await SB.from("stock_appareils").insert(payload).select().single();
+  if (error) {
+    toast(msgErr(error));
     render();
-    return;
+    return null;
   }
+  S.stockApp = (S.stockApp || []).concat([data]);
+  return data;
+}
+async function appGradePrix(baseId, coulEnc, grade, val) {
+  const coul = coulEnc ? decodeURIComponent(coulEnc) : "";
+  const row = appRowsFor(baseId).find((r) => (r.couleur || "") === coul && r.grade === grade);
   const v = String(val || "").trim().replace(",", ".");
   const prix = v === "" ? null : +v;
   if (prix != null && (isNaN(prix) || prix < 0)) {
     toast("Prix invalide.");
+    render();
+    return;
+  }
+  if (!row) {
+    if (prix == null) return;
+    await appCreateGradeRow(baseId, coul, grade, { prix_vente: prix });
     render();
     return;
   }
@@ -12041,31 +12073,7 @@ async function appGradeQte(baseId, coulEnc, grade, val) {
     return;
   }
   if (qte <= 0) return;
-  const tmpl = appRowsFor(baseId).find((r) => r.grade === grade);
-  const nom = [b.type, b.marque, b.modele, coul].filter(Boolean).join(" · ") + " · Grade " + grade;
-  const payload = {
-    nom,
-    appareil: b.type,
-    categorie: b.marque,
-    modele: b.modele,
-    appareil_base_id: baseId,
-    couleur: coul || null,
-    qte,
-    res: 0,
-    grade,
-    etat_vente: tmpl ? tmpl.etat_vente : grade2etat(grade),
-    prix_vente: tmpl ? tmpl.prix_vente : null,
-    prix_neuf: tmpl ? tmpl.prix_neuf : null,
-    description: tmpl ? tmpl.description : null,
-    en_boutique: tmpl ? !!tmpl.en_boutique : false
-  };
-  const { data, error } = await SB.from("stock_appareils").insert(payload).select().single();
-  if (error) {
-    toast(msgErr(error));
-    render();
-    return;
-  }
-  S.stockApp = (S.stockApp || []).concat([data]);
+  await appCreateGradeRow(baseId, coul, grade, { qte });
   render();
 }
 function coulSelOpts(list, cur) {
