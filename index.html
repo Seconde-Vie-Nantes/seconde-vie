@@ -88,7 +88,6 @@
   .rep-filter-chip button:hover{background:rgba(0,0,0,.18)}
   .rep-result{cursor:pointer}
   .rep-detail-img{width:100%;border-radius:var(--radius-sm);margin-bottom:1rem;display:block;max-height:280px;object-fit:contain;background:var(--mist)}
-  .rep-detail-noimg{width:100%;border-radius:var(--radius-sm);margin-bottom:1rem;background:var(--mist);display:flex;align-items:center;justify-content:center;height:140px;color:var(--mid);font-size:.85rem}
   .rep-detail-thumbs{display:flex;gap:8px;margin:-.6rem 0 1rem;overflow-x:auto}
   .rep-detail-thumb{width:56px;height:56px;flex:none;object-fit:cover;border-radius:10px;cursor:pointer;opacity:.55;border:2px solid transparent}
   .rep-detail-thumb.is-on{opacity:1;border-color:var(--ink)}
@@ -710,10 +709,6 @@
   });
 
   // ---- détail / photo de la pièce ----
-  function noImgBlock(){
-    return '<div class="rep-detail-noimg">Pas de photo disponible</div>';
-  }
-
   // Galerie photo d'une prestation : prend r.images (tableau, le format
   // actuel) en priorité, sinon se replie sur l'ancien champ r.image unique
   // ou la photo de la première qualité, pour rester compatible avec les
@@ -724,7 +719,7 @@
       : (r.image ? [r.image]
       : ((r.qualites && r.qualites[0] && r.qualites[0].image) ? [r.qualites[0].image] : []));
     REP_GALLERY_IMGS = imgs;
-    if(!imgs.length) return noImgBlock();
+    if(!imgs.length) return '';
     var html = '<img class="rep-detail-img" id="repDetailMainImg" data-idx="0" src="'+esc(imgs[0])+'" alt="">';
     if(imgs.length>1){
       html += '<div class="rep-detail-thumbs">'+imgs.map(function(u,i){
