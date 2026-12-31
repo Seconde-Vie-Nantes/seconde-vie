@@ -206,8 +206,11 @@ function render(r){
   } else {
     info += topSummaryHtml(r);
   }
+  // Mène au formulaire de demande de réparation (diagnostic.html) : le
+  // client y crée son compte, décrit sa panne et choisit comment être
+  // recontacté pour confirmer le prix et le délai.
   info += '<div class="presta-cta">'
-    + '<a class="btn" href="diagnostic.html">Demander un diagnostic</a>'
+    + '<a class="btn" href="diagnostic.html">📅 Fixer cette réparation — créer mon compte et être recontacté</a>'
     + '<a class="btn btn-ghost" href="tel:0666960291">📞 06 66 96 02 91</a>'
     + '</div>';
 
