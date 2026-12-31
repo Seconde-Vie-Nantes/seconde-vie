@@ -17,9 +17,11 @@
 <script src="assets/liquid-glass.js?v=80" defer></script>
 <style>
   .rep-hero{position:relative;min-height:440px;display:flex;align-items:center;justify-content:center;background:#1a1a1a}
-  /* Bande grise pile sous le bandeau du haut, de la même hauteur que lui
-     (72px, cf. .site-head-in), dans le gris de la maquette squelette. */
-  .rep-top-band{height:72px;background:#1a1a1a}
+  /* Bande grise superposée PILE derrière le bandeau du haut (même hauteur,
+     72px), pas une bande qui pousse le contenu en dessous : position
+     absolute + z-index sous le bandeau (sticky, z-index:100), donc aucun
+     espace ajouté et la hero garde sa place d'origine juste après. */
+  .rep-top-band{position:absolute;top:0;left:0;right:0;height:72px;background:#1a1a1a;z-index:1;pointer-events:none}
   .rep-hero img.rep-hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;filter:brightness(.55)}
   .rep-hero-content{position:relative;z-index:1;width:100%;max-width:640px;padding:0 1.2rem;text-align:center}
   .rep-hero h1{color:#fff;font-family:'Fraunces',serif;font-size:2.1rem;margin:0 0 .3rem;text-shadow:0 2px 16px rgba(0,0,0,.4)}
