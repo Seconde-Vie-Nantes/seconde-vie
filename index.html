@@ -24,12 +24,11 @@
      sous le bandeau garde exactement la même hauteur qu'avant. Ciblé via
      "#skeleton ~" pour ne pas toucher la version du squelette de
      chargement, qui n'a pas le même bandeau au-dessus d'elle. */
-  /* Le fond blanc de <body> (assets/style.css) apparaît brièvement
-     au-dessus du bandeau lors d'un rebond de scroll en haut de page sur
-     iOS (overscroll) : on le remplace ici par le même gris que celui
-     utilisé pour simuler la photo dans la maquette squelette (#1a1a1a),
-     sans toucher au bandeau lui-même. */
-  body{background:#1a1a1a}
+  /* <body> reste blanc partout (assets/style.css) : seul <html>, dont le
+     fond n'apparaît que dans la zone de rebond de scroll (overscroll) tout
+     en haut/en bas de la page sur iOS — pile sous le bandeau au repos —
+     prend le gris de la maquette squelette (#1a1a1a). */
+  html{background:#1a1a1a}
   .rep-hero img.rep-hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;filter:brightness(.55)}
   .rep-hero-content{position:relative;z-index:1;width:100%;max-width:640px;padding:0 1.2rem;text-align:center}
   .rep-hero h1{color:#fff;font-family:'Fraunces',serif;font-size:2.1rem;margin:0 0 .3rem;text-shadow:0 2px 16px rgba(0,0,0,.4)}
