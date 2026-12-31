@@ -14886,8 +14886,28 @@ function catQualMin(list) {
   const prices = (list || []).map((q) => parseFloat(q.prix)).filter((p) => !isNaN(p));
   return prices.length ? Math.min(...prices) : null;
 }
+/* Ordre d'affichage choisi à la main (flèches ▲▼ en édition), plus de tri
+   automatique par prix : l'ordre du tableau qualites fait foi, et c'est
+   aussi cet ordre que le site public reprend tel quel. */
 function catQualSorted(r) {
-  return (r.qualites || []).slice().sort((a, b) => (parseFloat(a.prix) || 0) - (parseFloat(b.prix) || 0));
+  return (r.qualites || []).slice();
+}
+async function catQualMove(id, qid, dir) {
+  const r = S.catalogue.find((x) => x.id === id);
+  if (!r) return;
+  const list = (r.qualites || []).slice();
+  const i = list.findIndex((q) => q.id === qid);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  const tmp = list[i];
+  list[i] = list[j];
+  list[j] = tmp;
+  const { error } = await SB.from("catalogue").update({ qualites: list }).eq("id", id);
+  if (error) {
+    toast(msgErr(error));
+    return;
+  }
+  await reload();
 }
 var CAT_QUAL_ADD = {};
 function catQualAddToggle(id) {
@@ -14999,14 +15019,15 @@ function catQualBlocHtml(r, edit) {
       const s = (S.stock || []).find((x) => x.sku === q.sku);
       return '<span class="chip">' + esc(q.label) + " – " + eur(q.prix) + (q.duree ? " · " + esc(q.duree) : "") + (s ? " · " + esc(s.nom) : "") + "</span>";
     };
-    return '<div style="margin-top:10px"><div class="m" style="margin-bottom:6px">Qualités disponibles (du moins cher au plus cher)</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + sorted.map(puce).join("") + "</div></div>";
+    return '<div style="margin-top:10px"><div class="m" style="margin-bottom:6px">Qualités disponibles</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + sorted.map(puce).join("") + "</div></div>";
   }
-  const ligne = (q) => {
+  const ligne = (q, i, arr) => {
     if (CAT_QUAL_EDIT[r.id] === q.id) return catQualEditForm(r, q);
     const s = (S.stock || []).find((x) => x.sku === q.sku);
-    return '<div class="card" style="margin:6px 0;padding:10px 12px"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><div class="t" style="font-size:14px">' + esc(q.label) + " · " + eur(q.prix) + (q.duree ? " · " + esc(q.duree) : "") + '</div><div class="m">' + (q.qte > 1 ? q.qte + " × · " : "") + esc(s ? s.nom : q.sku) + ' · <span class="code">' + esc(q.sku) + '</span></div></div><div style="display:flex;align-items:center;gap:8px"><button class="btn ghost sq" title="Modifier cette qualité" aria-label="Modifier cette qualité" onclick="catQualEditToggle(\'' + r.id + "','" + q.id + "')\">" + ICON_EDIT + '</button><button class="btn ghost sq" title="Retirer cette qualité" aria-label="Retirer cette qualité" style="color:var(--bad);border-color:var(--bad)" onclick="catQualSupprimer(\'' + r.id + "','" + q.id + "')\">" + ICON_TRASH + "</button></div></div></div>";
+    const move = '<button class="btn ghost sq" title="Monter" aria-label="Monter" style="padding:0;font-size:14px"' + (i === 0 ? " disabled" : "") + ' onclick="catQualMove(\'' + r.id + "','" + q.id + "',-1)\">▲</button><button class=\"btn ghost sq\" title=\"Descendre\" aria-label=\"Descendre\" style=\"padding:0;font-size:14px\"" + (i === arr.length - 1 ? " disabled" : "") + ' onclick="catQualMove(\'' + r.id + "','" + q.id + "',1)\">▼</button>";
+    return '<div class="card" style="margin:6px 0;padding:10px 12px"><div class="row" style="align-items:center"><div style="display:flex;flex-direction:column;gap:2px">' + move + '</div><div style="flex:1;min-width:0"><div class="t" style="font-size:14px">' + esc(q.label) + " · " + eur(q.prix) + (q.duree ? " · " + esc(q.duree) : "") + '</div><div class="m">' + (q.qte > 1 ? q.qte + " × · " : "") + esc(s ? s.nom : q.sku) + ' · <span class="code">' + esc(q.sku) + '</span></div></div><div style="display:flex;align-items:center;gap:8px"><button class="btn ghost sq" title="Modifier cette qualité" aria-label="Modifier cette qualité" onclick="catQualEditToggle(\'' + r.id + "','" + q.id + "')\">" + ICON_EDIT + '</button><button class="btn ghost sq" title="Retirer cette qualité" aria-label="Retirer cette qualité" style="color:var(--bad);border-color:var(--bad)" onclick="catQualSupprimer(\'' + r.id + "','" + q.id + "')\">" + ICON_TRASH + "</button></div></div></div>";
   };
-  return '<div style="margin-top:12px"><label>Qualités de pièce (le prix affiché dans la liste est le minimum ; triées ici du moins cher au plus cher)</label>' + (sorted.length ? sorted.map(ligne).join("") : '<p class="m">Aucune qualité pour le moment : la réparation garde un prix et une pièce uniques.</p>') + (CAT_QUAL_ADD[r.id] ? catQualAjouterForm(r.id) : '<button class="chip" style="margin-top:6px" onclick="catQualAddToggle(\'' + r.id + "')\">+ Ajouter une qualité</button>") + "</div>";
+  return '<div style="margin-top:12px"><label>Qualités de pièce (le prix affiché dans la liste est le minimum ; ▲▼ pour changer l\'ordre d\'affichage)</label>' + (sorted.length ? sorted.map(ligne).join("") : '<p class="m">Aucune qualité pour le moment : la réparation garde un prix et une pièce uniques.</p>') + (CAT_QUAL_ADD[r.id] ? catQualAjouterForm(r.id) : '<button class="chip" style="margin-top:6px" onclick="catQualAddToggle(\'' + r.id + "')\">+ Ajouter une qualité</button>") + "</div>";
 }
 function catEditQModeToggle(id, v) {
   if ($("catSimpleBox" + id)) $("catSimpleBox" + id).style.display = v === "simple" ? "block" : "none";
