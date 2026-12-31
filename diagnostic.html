@@ -117,7 +117,7 @@ function priceLabel(r) {
 
 /* ---------- Catégories de souci : mots-clés utilisés pour retrouver les prestations qui correspondent ---------- */
 const CATEGORIES = [
-  { id: "ecran", label: "Écran", icon: "🖥️", kw: ["ecran", "lcd", "vitre", "tactile", "dalle"] },
+  { id: "ecran", label: "Écran", icon: "🖥️", kw: ["ecran", "lcd", "tactile", "dalle"] },
   { id: "vitre_arriere", label: "Vitre arrière / dos", icon: "🔲", kw: ["arriere", "dos", "coque"] },
   { id: "batterie", label: "Batterie", icon: "🔋", kw: ["batterie", "gauge"] },
   { id: "charge", label: "Chargement / port de charge", icon: "🔌", kw: ["charge", "connecteur", "usb", "jack", "port"] },
@@ -315,25 +315,44 @@ function contactHtml() {
 function pickContactPref(v) { D.contact_pref = v; if (v !== "appel") D.contact_creneau = ""; render(); }
 
 /* ---------- Étape 5 : propositions + récap + envoi ---------- */
-function suggestions() {
-  const kw = D.categories.flatMap((cid) => (CATEGORIES.find((c) => c.id === cid) || {}).kw || []);
+function baseAppareilModele() {
   let base = PRESTATIONS;
   if (D.appareil) base = base.filter((r) => targetLabel(r) === D.appareil);
   if (D.modeleExact && D.modele) base = base.filter((r) => r.modele === D.modele);
   else if (D.modele) base = base.filter((r) => normalize(r.modele).indexOf(normalize(D.modele)) !== -1);
+  return base;
+}
+// Suggestions "exactes" : uniquement les réparations qui correspondent au(x)
+// souci(s) choisi(s) (mots-clés des catégories). Pas de repli silencieux sur
+// n'importe quelle réparation du modèle : ça créait des propositions hors
+// sujet (ex. vitre arrière proposée pour un souci "Écran").
+function suggestions() {
+  const kw = D.categories.flatMap((cid) => (CATEGORIES.find((c) => c.id === cid) || {}).kw || []);
+  const base = baseAppareilModele();
   if (!kw.length) return base.slice(0, 6);
   return base.map((r) => ({ r, s: tokens(r.reparation || r.titre || "").filter((t) => kw.some((k) => t.indexOf(k) === 0 || k.indexOf(t) === 0)).length }))
     .filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 6).map((x) => x.r);
 }
+// Autres réparations disponibles pour le même modèle, qui ne correspondent
+// pas au souci choisi (donc pas dans "suggestions()") : proposées à part,
+// clairement labellisées, plutôt que mélangées aux suggestions exactes.
+function autresPropositions() {
+  const sugg = suggestions();
+  const ids = new Set(sugg.map((r) => r.id));
+  return baseAppareilModele().filter((r) => !ids.has(r.id)).slice(0, 4);
+}
 function recapHtml() {
   const sugg = suggestions();
+  const autres = autresPropositions();
   const chosen = D.prestation_choisie;
   const catLabels = D.categories.map((id) => (CATEGORIES.find((c) => c.id === id) || {}).label).filter(Boolean).join(", ") || "—";
+  const suggItemHtml = (r) => {
+    const on = chosen && chosen.id === r.id;
+    return '<div class="sugg' + (on ? " on" : "") + '" onclick="pickSuggestion(\'' + r.id + '\')"><div><div class="nm">' + esc(r.reparation || r.titre || "") + '</div><div class="mt">' + esc([targetLabel(r), r.modele].filter(Boolean).join(" · ")) + "</div></div><div class=\"pr\">" + esc(priceLabel(r)) + "</div></div>";
+  };
   return '<div class="card"><h1>Nos propositions</h1><p class="sub">Voici ce qui correspond le mieux ; sélectionne une réparation si l’une d’elles te convient, sinon passe directement à l’envoi.</p>' +
-    (sugg.length ? sugg.map((r) => {
-      const on = chosen && chosen.id === r.id;
-      return '<div class="sugg' + (on ? " on" : "") + '" onclick="pickSuggestion(\'' + r.id + '\')"><div><div class="nm">' + esc(r.reparation || r.titre || "") + '</div><div class="mt">' + esc([targetLabel(r), r.modele].filter(Boolean).join(" · ")) + "</div></div><div class=\"pr\">" + esc(priceLabel(r)) + "</div></div>";
-    }).join("") : '<p class="sub">Aucune correspondance exacte trouvée dans notre catalogue : pas d’inquiétude, le réparateur regardera ta demande au cas par cas.</p>') +
+    (sugg.length ? sugg.map(suggItemHtml).join("") : '<p class="sub">Aucune correspondance exacte trouvée dans notre catalogue pour ce souci : pas d’inquiétude, le réparateur regardera ta demande au cas par cas.</p>') +
+    (autres.length ? '<p class="sub" style="margin-top:14px;font-weight:600">Autres réparations pour ce modèle</p>' + autres.map(suggItemHtml).join("") : "") +
     '<button class="skip" onclick="D.prestation_choisie=null;render()" style="margin-top:6px">Ne pas présélectionner / voir sur place</button>' +
     "</div>" +
     '<div class="card"><h1>Récapitulatif</h1>' +
