@@ -39,9 +39,6 @@ textarea{height:auto;line-height:1.5;resize:vertical;min-height:80px;padding:13p
 .btn.white{background:#fff;color:var(--ink);border:1px solid var(--line);margin-top:10px}
 .err{color:var(--bad);font-size:14px;margin-top:10px;min-height:18px}
 .skip{display:block;text-align:center;margin-top:16px;color:var(--mut);text-decoration:underline;font-size:14px;cursor:pointer;background:none;border:0;width:100%}
-.tabs{display:flex;gap:8px;margin-bottom:16px}
-.tabs button{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px;font:inherit;font-weight:600;color:var(--mut);cursor:pointer}
-.tabs button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 
 /* Barre de progression */
 .prog-wrap{max-width:560px;margin:0 auto;padding:0 18px}
@@ -61,6 +58,9 @@ textarea{height:auto;line-height:1.5;resize:vertical;min-height:80px;padding:13p
 .model-picked{display:flex;align-items:center;justify-content:space-between;background:#eef5f1;border:1px solid var(--brand);border-radius:12px;padding:12px 14px;margin-top:10px;font-weight:600;color:var(--brand)}
 .model-picked button{border:0;background:none;color:var(--brand);font-weight:700;cursor:pointer;font-size:18px}
 .adv-toggle{font-size:13px;color:var(--mut);text-decoration:underline;background:none;border:0;cursor:pointer;margin-top:10px;padding:0}
+.top-switch{display:inline-block;margin-bottom:14px;background:none;border:1px solid var(--line);border-radius:999px;padding:7px 15px;font:inherit;font-size:13px;font-weight:600;color:var(--brand);cursor:pointer}
+.top-switch:hover{background:#eef5f1}
+.choice-btns{display:flex;flex-direction:column;gap:10px;margin-top:16px}
 
 /* Catégories de souci (cases à cocher) */
 .cat-list{display:flex;flex-direction:column;gap:8px;margin-top:4px}
@@ -131,7 +131,7 @@ const CATEGORIES = [
 const STEPS = ["compte", "appareil", "souci", "contact", "recap"];
 let STEP = 0;
 let ME = null, CLIENT = null;
-let AUTH_MODE = "signup"; // "login" | "signup"
+let AUTH_MODE = "choice"; // "choice" | "login" | "signup"
 let D = {
   appareil: "",
   modele: "",
@@ -167,13 +167,22 @@ function render() {
   $("root").innerHTML = fn ? fn() : "";
 }
 
-/* ---------- Étape 0 : compte (connexion ou inscription) ---------- */
+/* ---------- Étape 0 : compte (choix, puis connexion ou inscription) ---------- */
 function compteHtml() {
+  if (AUTH_MODE === "choice") {
+    return '<div class="card">' +
+      "<h1>Faisons connaissance</h1>" +
+      '<p class="sub">Un compte te permet de suivre ta demande et ta réparation ensuite, depuis ton espace client.</p>' +
+      '<div class="choice-btns">' +
+      '<button class="btn" onclick="AUTH_MODE=\'login\';render()">J’ai un compte</button>' +
+      '<button class="btn white" onclick="AUTH_MODE=\'signup\';render()">Je n’ai pas de compte</button>' +
+      "</div></div>";
+  }
   const login = AUTH_MODE === "login";
   return '<div class="card">' +
-    "<h1>Faisons connaissance</h1>" +
-    '<p class="sub">Un compte te permet de suivre ta demande et ta réparation ensuite, depuis ton espace client.</p>' +
-    '<div class="tabs"><button class="' + (!login ? "on" : "") + '" onclick="AUTH_MODE=\'signup\';render()">Je n’ai pas de compte</button><button class="' + (login ? "on" : "") + '" onclick="AUTH_MODE=\'login\';render()">J’ai déjà un compte</button></div>' +
+    '<button type="button" class="top-switch" onclick="AUTH_MODE=\'' + (login ? "signup" : "login") + '\';render()">' + (login ? "Je n’ai pas de compte" : "J’ai déjà un compte") + "</button>" +
+    "<h1>" + (login ? "Connexion" : "Créer un compte") + "</h1>" +
+    '<p class="sub">' + (login ? "Connecte-toi pour continuer ta demande." : "Un compte te permet de suivre ta demande et ta réparation ensuite, depuis ton espace client.") + "</p>" +
     (login ? loginFieldsHtml() : signupFieldsHtml()) +
     '<div class="err" id="cErr"></div>' +
     '<button class="btn" onclick="doCompte()">' + (login ? "Me connecter" : "Créer mon compte") + "</button>" +
