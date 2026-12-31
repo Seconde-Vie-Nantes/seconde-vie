@@ -862,13 +862,18 @@
     var r = PRESTATIONS_BY_ID[id];
     if(!r) return;
     var body = '';
-    body += topSummaryHtml(r);
-    body += galleryHtml(r);
+    // Quand il y a plusieurs qualités, le détail (prix + qualité de chacune)
+    // remplace le résumé "à partir de X €" en haut de la fiche, au lieu de
+    // n'apparaître qu'en bas : une seule prestation à plusieurs prix n'a pas
+    // besoin d'un résumé en plus du détail.
     if(r.qualites && r.qualites.length){
       body += r.qualites.map(function(q){
         return '<div class="rep-detail-row"><div class="rep-detail-qual">'+esc(q.label||'')+(q.duree?' · '+esc(q.duree):'')+'</div><div class="rep-detail-price">'+esc(eur(q.prix)||'Sur devis')+'</div></div>';
       }).join('');
+    } else {
+      body += topSummaryHtml(r);
     }
+    body += galleryHtml(r);
     body += avisSectionHtml(r);
     document.getElementById('repDetailTitle').innerHTML = titleLinesHtml(r);
     document.getElementById('repDetailBody').innerHTML = body;
