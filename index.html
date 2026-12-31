@@ -42,6 +42,7 @@
   .rep-result-meta{font-size:.78rem;color:var(--mid)}
   .rep-result-price{font-weight:700;font-size:.92rem;white-space:nowrap}
   .rep-results-empty{padding:1rem 1.1rem;color:var(--mid);font-size:.88rem}
+  .rep-results-label{padding:.7rem 1.1rem .3rem;font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mid)}
   .rep-device-bar-wrap{position:relative;margin-top:2rem;margin-bottom:3rem}
   .rep-device-bar{display:flex;align-items:center;gap:0;background:#fff;border:1.5px solid var(--mist);border-radius:999px;overflow:hidden;box-shadow:0 2px 10px rgba(26,36,16,.06);transition:border-color .15s,box-shadow .15s}
   .rep-device-bar:focus-within,.rep-device-bar.is-active{border-color:var(--ink);box-shadow:0 6px 20px rgba(26,36,16,.12)}
@@ -300,25 +301,74 @@
     return matched + bonus;
   }
 
+  // reprend la même logique que matchScore (tous les mots tapés doivent se
+  // retrouver), appliquée cette fois à un appareil (type + marque + modèle)
+  // plutôt qu'à une prestation précise.
+  function deviceMatchScore(b, qTokens, qPhrase){
+    if(!qTokens.length) return 0;
+    var hay = [b.type, b.marque, b.modele].filter(Boolean).join(' ');
+    var hayTokens = tokens(hay);
+    var matched = 0;
+    for(var i=0;i<qTokens.length;i++){
+      var qt = qTokens[i];
+      if(hayTokens.some(function(ht){return ht===qt || ht.indexOf(qt)===0;})) matched++;
+    }
+    if(matched < qTokens.length) return 0;
+    var bonus = normalize(hay).indexOf(qPhrase) > -1 ? 1 : 0;
+    return matched + bonus;
+  }
+
+  window.repPickDeviceFromSearch = function(modele){
+    var box = document.getElementById('repResults');
+    if(box){ box.classList.remove('is-open'); box.innerHTML=''; }
+    deviceMenuPickModel(modele);
+  };
+
   function renderResults(q){
     var box = document.getElementById('repResults');
     var qTokens = tokens(q);
     var qPhrase = normalize(q);
     if(!qTokens.length){ box.classList.remove('is-open'); box.innerHTML=''; return; }
+
+    // appareils correspondants (type + marque + modèle), avec le nombre de
+    // prestations dispo pour chacun — permet de taper juste un modèle et de
+    // tomber directement sur l'appareil, même sans connaître une réparation précise.
+    var deviceScored = deviceSource().map(function(b){return {b:b, s:deviceMatchScore(b,qTokens,qPhrase)};})
+      .filter(function(x){return x.s>0;})
+      .sort(function(a,b){return b.s-a.s;})
+      .slice(0,5);
+
     var scored = PRESTATIONS.map(function(r){return {r:r, s:matchScore(r,qTokens,qPhrase)};})
       .filter(function(x){return x.s>0;})
       .sort(function(a,b){return b.s-a.s;})
       .slice(0,10);
-    if(!scored.length){
-      box.innerHTML = '<div class="rep-results-empty">Aucune réparation trouvée pour « '+esc(q)+' ».</div>';
+
+    if(!deviceScored.length && !scored.length){
+      box.innerHTML = '<div class="rep-results-empty">Aucun résultat pour « '+esc(q)+' ».</div>';
       box.classList.add('is-open');
       return;
     }
-    box.innerHTML = scored.map(function(x){
-      var r=x.r;
-      var meta=[targetLabel(r),r.modele].filter(Boolean).join(' · ');
-      return '<div class="rep-result" onclick="repShowDetail(\''+esc(r.id)+'\')"><div class="rep-result-left"><div class="rep-result-name">'+esc(r.reparation||r.titre||'')+'</div><div class="rep-result-meta">'+esc(meta)+'</div></div><div class="rep-result-price">'+esc(priceLabel(r))+'</div></div>';
-    }).join('');
+
+    var html = '';
+    if(deviceScored.length){
+      html += '<div class="rep-results-label">Appareils</div>';
+      html += deviceScored.map(function(x){
+        var b = x.b;
+        var n = prestationsCountFor(b.type, b.marque, b.modele);
+        var ct = n ? (n+' prestation'+(n>1?'s':'')) : 'Aucune prestation pour le moment';
+        var meta = [b.type, b.marque].filter(Boolean).join(' · ');
+        return '<div class="rep-result" onclick="repPickDeviceFromSearch(\''+esc(b.modele)+'\')"><div class="rep-result-left"><div class="rep-result-name">'+esc(b.modele||'')+'</div><div class="rep-result-meta">'+esc(meta)+'</div></div><div class="rep-result-price">'+esc(ct)+'</div></div>';
+      }).join('');
+    }
+    if(scored.length){
+      if(deviceScored.length) html += '<div class="rep-results-label">Réparations</div>';
+      html += scored.map(function(x){
+        var r=x.r;
+        var meta=[targetLabel(r),r.modele].filter(Boolean).join(' · ');
+        return '<div class="rep-result" onclick="repShowDetail(\''+esc(r.id)+'\')"><div class="rep-result-left"><div class="rep-result-name">'+esc(r.reparation||r.titre||'')+'</div><div class="rep-result-meta">'+esc(meta)+'</div></div><div class="rep-result-price">'+esc(priceLabel(r))+'</div></div>';
+      }).join('');
+    }
+    box.innerHTML = html;
     box.classList.add('is-open');
   }
 
