@@ -315,7 +315,7 @@ function contactHtml() {
   const pref = D.contact_pref;
   return '<div class="card"><h1>Comment te recontacter ?</h1><p class="sub">Pour discuter du prix et du délai avant de confirmer la réparation.</p>' +
     '<div class="radio-list">' +
-    ["appel", "sms", "email"].map((v) => '<label class="radio-item' + (pref === v ? " on" : "") + '"><input type="radio" name="pref" value="' + v + '" ' + (pref === v ? "checked" : "") + ' onchange="pickContactPref(\'' + v + '\')"><span>' + { appel: "📞 Par appel", sms: "💬 Par SMS", email: "✉️ Par email" }[v] + "</span></label>").join("") +
+    ["appel", "sms", "email", "peu_importe"].map((v) => '<label class="radio-item' + (pref === v ? " on" : "") + '"><input type="radio" name="pref" value="' + v + '" ' + (pref === v ? "checked" : "") + ' onchange="pickContactPref(\'' + v + '\')"><span>' + { appel: "📞 Par appel", sms: "💬 Par SMS", email: "✉️ Par email", peu_importe: "🤷 Peu importe" }[v] + "</span></label>").join("") +
     "</div>" +
     (pref === "appel" ? '<label>À quel moment préfères-tu être appelé(e) ?</label><div class="radio-list">' + ["matin", "apres_midi", "soir"].map((v) => '<label class="radio-item' + (D.contact_creneau === v ? " on" : "") + '"><input type="radio" name="creneau" value="' + v + '" ' + (D.contact_creneau === v ? "checked" : "") + ' onchange="D.contact_creneau=\'' + v + '\';render()"><span>' + { matin: "🌅 Matin (10h à 12h)", apres_midi: "🌤️ Après-midi (12h à 17h)", soir: "🌙 Soir (17h à 20h)" }[v] + "</span></label>").join("") + "</div>" : "") +
     '<button class="btn" onclick="next()">Continuer</button>' +
@@ -369,7 +369,7 @@ function recapHtml() {
     '<div class="recap-row"><span class="l">Modèle</span><span class="v">' + esc(D.modele || "—") + '</span></div>' +
     '<div class="recap-row"><span class="l">Souci</span><span class="v">' + esc(catLabels) + '</span></div>' +
     (D.description_libre ? '<div class="recap-row"><span class="l">Précisions</span><span class="v">' + esc(D.description_libre) + '</span></div>' : "") +
-    '<div class="recap-row"><span class="l">Contact</span><span class="v">' + esc({ appel: "Appel" + (D.contact_creneau ? " (" + { matin: "matin, 10h à 12h", apres_midi: "après-midi, 12h à 17h", soir: "soir, 17h à 20h" }[D.contact_creneau] + ")" : ""), sms: "SMS", email: "Email" }[D.contact_pref] || "—") + "</span></div>" +
+    '<div class="recap-row"><span class="l">Contact</span><span class="v">' + esc({ appel: "Appel" + (D.contact_creneau ? " (" + { matin: "matin, 10h à 12h", apres_midi: "après-midi, 12h à 17h", soir: "soir, 17h à 20h" }[D.contact_creneau] + ")" : ""), sms: "SMS", email: "Email", peu_importe: "Peu importe" }[D.contact_pref] || "—") + "</span></div>" +
     (chosen ? '<div class="recap-row"><span class="l">Réparation choisie</span><span class="v">' + esc(chosen.reparation || chosen.titre || "") + "</span></div>" : "") +
     '<div class="err" id="sendErr"></div>' +
     '<button class="btn" id="sendBtn" onclick="envoyerDemande()">Envoyer ma demande</button></div>';
@@ -417,7 +417,7 @@ async function envoyerDemande() {
   if (error) { err.textContent = error.message || "Envoi impossible."; btn.disabled = false; btn.textContent = "Envoyer ma demande"; return; }
   STEP = STEPS.length;
   $("progWrap").innerHTML = "";
-  $("root").innerHTML = '<div class="card"><h1>Merci !</h1><p class="sub">Ta demande est bien arrivée. On te recontacte très vite' + (D.contact_pref ? " par " + { appel: "téléphone", sms: "SMS", email: "email" }[D.contact_pref] : "") + ".</p>" +
+  $("root").innerHTML = '<div class="card"><h1>Merci !</h1><p class="sub">Ta demande est bien arrivée. On te recontacte très vite' + (D.contact_pref && D.contact_pref !== "peu_importe" ? " par " + { appel: "téléphone", sms: "SMS", email: "email" }[D.contact_pref] : "") + ".</p>" +
     '<a class="btn" href="espace-perso.html">Aller à mon espace</a></div>';
 }
 

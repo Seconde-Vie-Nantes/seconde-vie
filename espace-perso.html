@@ -9316,7 +9316,8 @@ function qrcodeHtml() {
 
 /* Formulaires : demandes de réparation envoyées par les clients depuis diagnostic.html */
 const DEM_CAT_LABELS = { ecran: "Écran", batterie: "Batterie", charge: "Chargement", boutons: "Boutons", camera: "Caméra", audio: "Son", allumage: "Ne s’allume plus", autre: "Autre" };
-const DEM_CONTACT_LABELS = { appel: "📞 Appel", sms: "💬 SMS", email: "✉️ Email" };
+const DEM_CONTACT_LABELS = { appel: "📞 Appel", sms: "💬 SMS", email: "✉️ Email", peu_importe: "🤷 Peu importe" };
+const DEM_CRENEAU_LABELS = { matin: "le matin (10h-12h)", apres_midi: "l'après-midi (12h-17h)", soir: "le soir (17h-20h)" };
 var DEM_FILTER = "nouveau";
 function frDT(iso) {
   if (!iso) return "–";
@@ -9347,7 +9348,7 @@ function demCard(d) {
   const nom = [c.prenom, c.nom].filter(Boolean).join(" ") || "Client";
   const cats = (d.categories || []).map((cid) => DEM_CAT_LABELS[cid] || cid).join(", ");
   const statutChip = { nouveau: '<span class="chip" style="background:#fde3c2;color:#8a5a00">Nouveau</span>', contacte: '<span class="chip" style="background:#dbe7ff;color:#1d4fa0">Contacté</span>', traite: '<span class="chip ok">Traité</span>' }[d.statut] || "";
-  const contact = d.contact_pref ? (DEM_CONTACT_LABELS[d.contact_pref] || d.contact_pref) + (d.contact_creneau ? " · " + (d.contact_creneau === "matin" ? "le matin" : "le soir") : "") : "Non précisé";
+  const contact = d.contact_pref ? (DEM_CONTACT_LABELS[d.contact_pref] || d.contact_pref) + (d.contact_creneau ? " · " + (DEM_CRENEAU_LABELS[d.contact_creneau] || d.contact_creneau) : "") : "Non précisé";
   const telHref = c.tel ? '<a class="btn ghost small" href="tel:' + esc(c.tel.replace(/\s+/g, "")) + '">📞 Appeler ' + esc(c.tel) + "</a>" : "";
   const mailHref = c.mail ? '<a class="btn ghost small" href="mailto:' + esc(c.mail) + '">✉️ Écrire</a>' : "";
   const devHref = d.device_id && d.client_id ? '<button class="btn ghost small" onclick="gsOpenClient(\'' + d.client_id + '\')">📱 Voir l’appareil du client</button>' : "";
@@ -18846,7 +18847,7 @@ function clDeskView(me) {
 function cliDemandeCard(d) {
   const cats = (d.categories || []).map((cid) => DEM_CAT_LABELS[cid] || cid).join(", ");
   const statutChip = { nouveau: '<span class="chip" style="background:#fde3c2;color:#8a5a00">En attente de contact</span>', contacte: '<span class="chip" style="background:#dbe7ff;color:#1d4fa0">Contacté</span>', traite: '<span class="chip ok">Traité</span>' }[d.statut] || "";
-  const contact = d.contact_pref ? (DEM_CONTACT_LABELS[d.contact_pref] || d.contact_pref) + (d.contact_creneau ? " · " + (d.contact_creneau === "matin" ? "le matin" : "le soir") : "") : "Non précisé";
+  const contact = d.contact_pref ? (DEM_CONTACT_LABELS[d.contact_pref] || d.contact_pref) + (d.contact_creneau ? " · " + (DEM_CRENEAU_LABELS[d.contact_creneau] || d.contact_creneau) : "") : "Non précisé";
   const presta = d.prestation_choisie ? '<div class="m" style="margin-top:4px"><b>Réparation souhaitée :</b> ' + esc(d.prestation_choisie.reparation || "") + (d.prestation_choisie.prix ? " · " + esc(d.prestation_choisie.prix) : "") + "</div>" : "";
   return '<div class="card"><div class="row" style="align-items:center;justify-content:space-between"><div class="t">' + esc([d.appareil, d.modele].filter(Boolean).join(" · ") || "Appareil non précisé") + "</div>" + statutChip + "</div>" +
     (cats ? '<div class="m">Souci : ' + esc(cats) + "</div>" : "") +
