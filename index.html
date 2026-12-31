@@ -263,6 +263,7 @@
       <li>Le site est actuellement en cours de construction, merci de votre indulgence 🚧</li>
       <li>Les données du site peuvent être erronées.</li>
       <li>Certains prix peuvent être légèrement différents du prix annoncé par le réparateur.</li>
+      <li>Certaines réparations peuvent être manquantes ou non réalisables.</li>
       <li>Si vous avez un doute, n'hésitez pas à nous contacter par mail.</li>
     </ul>
     <p class="info-popup-sign">Cordialement,<br>L'équipe Seconde Vie</p>
@@ -271,7 +272,7 @@
 </div></div>
 <script>
 (function(){
-  var INFO_POPUP_KEY = 'sv_info_popup_v2';
+  var INFO_POPUP_KEY = 'sv_info_popup_v3';
   window.closeInfoPopup = function(){
     try{ localStorage.setItem(INFO_POPUP_KEY, '1'); }catch(e){}
     closeOverlay('infoPopupOverlay');
