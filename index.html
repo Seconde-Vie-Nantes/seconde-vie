@@ -272,20 +272,15 @@
 </div></div>
 <script>
 (function(){
-  var INFO_POPUP_KEY = 'sv_info_popup_v3';
   window.closeInfoPopup = function(){
-    try{ localStorage.setItem(INFO_POPUP_KEY, '1'); }catch(e){}
     closeOverlay('infoPopupOverlay');
   };
-  function maybeShow(){
-    var seen = true;
-    try{ seen = !!localStorage.getItem(INFO_POPUP_KEY); }catch(e){}
-    if(!seen) openOverlay('infoPopupOverlay');
-  }
+  function showPopup(){ openOverlay('infoPopupOverlay'); }
   // Petit délai pour laisser le squelette de chargement disparaître avant
-  // d'afficher la popup par-dessus.
-  if(document.readyState === 'complete') setTimeout(maybeShow, 700);
-  else window.addEventListener('load', function(){ setTimeout(maybeShow, 700); });
+  // d'afficher la popup par-dessus. S'affiche à chaque chargement de la
+  // page (pas seulement à la première visite).
+  if(document.readyState === 'complete') setTimeout(showPopup, 700);
+  else window.addEventListener('load', function(){ setTimeout(showPopup, 700); });
 })();
 </script>
 
