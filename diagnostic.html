@@ -421,8 +421,9 @@ async function init() {
     if (CLIENT) STEP = 1;
   }
   try {
-    const r = await fetch("assets/prestations.json?v=1");
-    PRESTATIONS = (await r.json()) || [];
+    const { data: rows, error } = await SB.from("catalogue").select("id,appareil,cible,categorie,modele,reparation,prix,duree,joy,type_rep,nature,titre,qualites,images");
+    if (error) throw error;
+    PRESTATIONS = rows || [];
   } catch (e) { PRESTATIONS = []; }
   render();
 }
