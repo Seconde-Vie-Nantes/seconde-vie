@@ -356,7 +356,7 @@
         var b = x.b;
         var n = prestationsCountFor(b.type, b.marque, b.modele);
         var ct = n ? (n+' prestation'+(n>1?'s':'')) : 'Aucune prestation pour le moment';
-        var meta = [b.type, b.marque].filter(Boolean).join(' · ');
+        var meta = [deviceTypeLabel(b.type), b.marque].filter(Boolean).join(' · ');
         return '<div class="rep-result" onclick="repPickDeviceFromSearch(\''+esc(b.modele)+'\')"><div class="rep-result-left"><div class="rep-result-name">'+esc(b.modele||'')+'</div><div class="rep-result-meta">'+esc(meta)+'</div></div><div class="rep-result-price">'+esc(ct)+'</div></div>';
       }).join('');
     }
@@ -482,6 +482,25 @@
   var DEVICE_PATH = []; // ex: ["Téléphone"], ["Téléphone","Apple"]
   var DEVICE_FILTER_TXT = '';
 
+  // Ordre d'affichage voulu pour les types d'appareil, et libellé au pluriel ;
+  // on garde en interne (DEVICE_PATH, filtres…) la valeur brute de la base
+  // (singulier) pour ne rien casser dans le filtrage, seul l'affichage change.
+  var DEVICE_TYPE_ORDER = ['Téléphone','Manette','Tablette','PC portable','Console','Enceinte','MP4'];
+  var DEVICE_TYPE_LABEL = {
+    'Téléphone':'Téléphones',
+    'Manette':'Manettes',
+    'Tablette':'Tablettes',
+    'PC portable':'Ordinateurs',
+    'Console':'Consoles',
+    'Enceinte':'Enceintes',
+    'MP4':'MP4'
+  };
+  function deviceTypeLabel(t){ return DEVICE_TYPE_LABEL[t] || t; }
+  function deviceTypeRank(t){
+    var i = DEVICE_TYPE_ORDER.indexOf(t);
+    return i<0 ? DEVICE_TYPE_ORDER.length : i;
+  }
+
   // Base d'appareils : vient d'appareils_base (fiabilité/liste à jour), avec repli
   // sur les combinaisons distinctes de PRESTATIONS si jamais elle n'a pas pu charger.
   function deviceSource(){
@@ -511,18 +530,21 @@
         var ht = tokens([b.type,b.marque,b.modele].filter(Boolean).join(' '));
         return qt.every(function(q){return ht.some(function(h){return h.indexOf(q)===0;});});
       }).map(function(b){
-        return {label:[b.marque,b.modele].filter(Boolean).join(' · ')||'Autre', sub:b.type, count:prestationsCountFor(b.type,b.marque,b.modele), model:b.modele};
+        return {label:[b.marque,b.modele].filter(Boolean).join(' · ')||'Autre', sub:deviceTypeLabel(b.type), count:prestationsCountFor(b.type,b.marque,b.modele), model:b.modele};
       }).sort(function(a,b){return a.label.localeCompare(b.label,'fr');});
     }
-    // niveau 0 : types d'appareil
+    // niveau 0 : types d'appareil (ordre fixe, pas alphabétique)
     if(DEVICE_PATH.length===0){
       var counts = {};
       source.forEach(function(b){
         var k = b.type || 'Autre';
         counts[k] = (counts[k]||0)+1;
       });
-      return Object.keys(counts).sort(function(a,b){return a.localeCompare(b);}).map(function(k){
-        return {label:k, count:counts[k], unit:'modèle', next:[k]};
+      return Object.keys(counts).sort(function(a,b){
+        var d = deviceTypeRank(a)-deviceTypeRank(b);
+        return d!==0 ? d : a.localeCompare(b,'fr');
+      }).map(function(k){
+        return {label:deviceTypeLabel(k), count:counts[k], unit:'modèle', next:[k]};
       });
     }
     // niveau 1 : marques pour le type choisi
@@ -552,7 +574,8 @@
     var items = deviceLevelItems();
     var crumbs = '<div class="rep-device-crumbs"><button onclick="deviceMenuGoto(0)">Tous les appareils</button>';
     DEVICE_PATH.forEach(function(p,i){
-      crumbs += '<span class="sep">›</span><button onclick="deviceMenuGoto('+(i+1)+')">'+esc(p)+'</button>';
+      var txt = i===0 ? deviceTypeLabel(p) : p;
+      crumbs += '<span class="sep">›</span><button onclick="deviceMenuGoto('+(i+1)+')">'+esc(txt)+'</button>';
     });
     crumbs += '</div>';
     var listHtml = items.length ? items.map(function(it){
