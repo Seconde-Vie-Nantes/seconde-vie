@@ -93,6 +93,8 @@ nav button{flex:1;border:0;background:none;padding:10px 2px;font-family:inherit;
 .cat-photo-crop{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:0;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
 .cat-photo-crop svg{width:11px;height:11px}
 .cat-photo-add{width:56px;height:56px;border-radius:10px;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1;color:var(--mid);cursor:pointer;position:relative;flex:none}
+.cat-crop-modes{display:flex;gap:8px;margin:10px 0}
+.cat-crop-modes .btn.small{padding:.4rem .9rem;font-size:.85rem}
 .cat-crop-stage{position:relative;max-height:60vh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#111;border-radius:12px;touch-action:none}
 .cat-crop-stage img{max-width:100%;max-height:60vh;display:block;user-select:none;-webkit-user-drag:none}
 .cat-crop-rect{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.45);cursor:move;touch-action:none}
@@ -15156,20 +15158,34 @@ async function catPhotoDel(id, idx) {
 // pour que le glisser-déposer reste fluide pendant l'interaction.
 var CAT_CROP = null;
 function catCropOpen(id, file, opts) {
-  CAT_CROP = { id, url: URL.createObjectURL(file), replaceIndex: opts && opts.replaceIndex != null ? opts.replaceIndex : null, ancien: opts ? opts.ancien : null };
-  const html = '<div class="modal" id="catCropOv"><div class="card" style="max-width:480px;width:100%">' + '<div class="row" style="align-items:center"><div class="t" style="font-size:17px">' + (CAT_CROP.replaceIndex != null ? "Rogner à nouveau" : "Rogner la photo") + '</div><button type="button" class="chip" aria-label="Fermer" onclick="catCropCancel()">✕</button></div>' + '<div class="cat-crop-stage" id="catCropStage"><img id="catCropImg" src="' + CAT_CROP.url + '" draggable="false" alt="">' + '<div class="cat-crop-rect" id="catCropRect"><div class="cat-crop-h" data-h="nw"></div><div class="cat-crop-h" data-h="ne"></div><div class="cat-crop-h" data-h="sw"></div><div class="cat-crop-h" data-h="se"></div></div></div>' + '<p class="m" style="margin:8px 0 0">Fais glisser le cadre pour choisir la zone à garder, ou ses coins pour redimensionner.</p>' + '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn" onclick="catCropConfirm()">Rogner et enregistrer</button><button type="button" class="btn ghost" onclick="catCropCancel()">Annuler</button></div>' + '<div class="err" id="catCropErr"></div>' + "</div></div>";
+  // Carré par défaut (format le plus pratique pour une vignette de prestation),
+  // avec un bouton pour repasser en rognage libre si besoin.
+  CAT_CROP = { id, url: URL.createObjectURL(file), replaceIndex: opts && opts.replaceIndex != null ? opts.replaceIndex : null, ancien: opts ? opts.ancien : null, aspect: 1 };
+  const html = '<div class="modal" id="catCropOv"><div class="card" style="max-width:480px;width:100%">' + '<div class="row" style="align-items:center"><div class="t" style="font-size:17px">' + (CAT_CROP.replaceIndex != null ? "Rogner à nouveau" : "Rogner la photo") + '</div><button type="button" class="chip" aria-label="Fermer" onclick="catCropCancel()">✕</button></div>' + '<div class="cat-crop-modes"><button type="button" class="btn small" id="catCropModeSquare" onclick="catCropSetMode(\'square\')">Carré</button><button type="button" class="btn ghost small" id="catCropModeFree" onclick="catCropSetMode(\'free\')">Libre</button></div>' + '<div class="cat-crop-stage" id="catCropStage"><img id="catCropImg" src="' + CAT_CROP.url + '" draggable="false" alt="">' + '<div class="cat-crop-rect" id="catCropRect"><div class="cat-crop-h" data-h="nw"></div><div class="cat-crop-h" data-h="ne"></div><div class="cat-crop-h" data-h="sw"></div><div class="cat-crop-h" data-h="se"></div></div></div>' + '<p class="m" style="margin:8px 0 0">Fais glisser le cadre pour choisir la zone à garder, ou ses coins pour redimensionner.</p>' + '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn" onclick="catCropConfirm()">Rogner et enregistrer</button><button type="button" class="btn ghost" onclick="catCropCancel()">Annuler</button></div>' + '<div class="err" id="catCropErr"></div>' + "</div></div>";
   document.body.insertAdjacentHTML("beforeend", html);
   const img = $("catCropImg");
   const onReady = () => catCropInit();
   if (img.complete && img.naturalWidth) onReady();
   else img.onload = onReady;
 }
+function catCropSetMode(which) {
+  if (!CAT_CROP || !CAT_CROP.setAspect) return;
+  CAT_CROP.setAspect(which === "square" ? 1 : null);
+  const sq = $("catCropModeSquare"), fr = $("catCropModeFree");
+  if (sq) sq.classList.toggle("ghost", which !== "square");
+  if (fr) fr.classList.toggle("ghost", which !== "free");
+}
 function catCropInit() {
   const img = $("catCropImg"), rectEl = $("catCropRect");
   if (!img || !rectEl) return;
   const w = img.clientWidth, h = img.clientHeight;
   const minSize = 32;
-  const rect = { x: w * 0.1, y: h * 0.1, w: w * 0.8, h: h * 0.8 };
+  const squareRect = () => {
+    const side = Math.min(w, h) * 0.8;
+    return { x: (w - side) / 2, y: (h - side) / 2, w: side, h: side };
+  };
+  const freeRect = () => ({ x: w * 0.1, y: h * 0.1, w: w * 0.8, h: h * 0.8 });
+  let rect = CAT_CROP.aspect ? squareRect() : freeRect();
   const applyRect = () => {
     rectEl.style.left = rect.x + "px";
     rectEl.style.top = rect.y + "px";
@@ -15186,6 +15202,12 @@ function catCropInit() {
   };
   clamp();
   applyRect();
+  CAT_CROP.setAspect = (a) => {
+    CAT_CROP.aspect = a;
+    rect = a ? squareRect() : freeRect();
+    clamp();
+    applyRect();
+  };
   let mode = null, sx = 0, sy = 0, start = null;
   const ptOf = (e) => (e.touches && e.touches[0]) || e;
   const onMove = (e) => {
@@ -15196,6 +15218,19 @@ function catCropInit() {
     if (mode === "move") {
       rect.x = start.x + dx;
       rect.y = start.y + dy;
+    } else if (CAT_CROP.aspect) {
+      // Rognage carré : un seul coin pilote la taille (plus grand déplacement
+      // horizontal ou vertical), l'autre dimension suit pour garder un carré,
+      // en gardant le coin opposé immobile.
+      const d = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+      let nw = mode.indexOf("w") > -1 ? start.w - d : start.w + d;
+      const maxSide = Math.min(w, h);
+      if (nw < minSize) nw = minSize;
+      if (nw > maxSide) nw = maxSide;
+      rect.w = nw;
+      rect.h = nw;
+      rect.x = mode.indexOf("w") > -1 ? start.x + start.w - nw : start.x;
+      rect.y = mode.indexOf("n") > -1 ? start.y + start.h - nw : start.y;
     } else {
       if (mode.indexOf("w") > -1) {
         rect.x = start.x + dx;
