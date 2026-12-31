@@ -714,12 +714,14 @@
   // actuel) en priorité, sinon se replie sur l'ancien champ r.image unique
   // ou la photo de la première qualité, pour rester compatible avec les
   // anciennes fiches qui n'ont pas encore été mises à jour.
+  var REP_GALLERY_IMGS = [];
   function galleryHtml(r){
     var imgs = (r.images && r.images.length) ? r.images
       : (r.image ? [r.image]
       : ((r.qualites && r.qualites[0] && r.qualites[0].image) ? [r.qualites[0].image] : []));
+    REP_GALLERY_IMGS = imgs;
     if(!imgs.length) return noImgBlock();
-    var html = '<img class="rep-detail-img" id="repDetailMainImg" src="'+esc(imgs[0])+'" alt="">';
+    var html = '<img class="rep-detail-img" id="repDetailMainImg" data-idx="0" src="'+esc(imgs[0])+'" alt="">';
     if(imgs.length>1){
       html += '<div class="rep-detail-thumbs">'+imgs.map(function(u,i){
         return '<img class="rep-detail-thumb'+(i===0?' is-on':'')+'" src="'+esc(u)+'" alt="" onclick="repGalleryShow(this,\''+esc(u).replace(/'/g,'&#39;')+'\')">';
@@ -729,12 +731,47 @@
   }
   window.repGalleryShow = function(el, url){
     var main = document.getElementById('repDetailMainImg');
-    if(main) main.src = url;
+    if(main){
+      main.src = url;
+      var idx = REP_GALLERY_IMGS.indexOf(url);
+      if(idx>-1) main.dataset.idx = idx;
+    }
     var wrap = el.parentElement;
     if(wrap) Array.prototype.forEach.call(wrap.querySelectorAll('.rep-detail-thumb'), function(t){
       t.classList.toggle('is-on', t===el);
     });
   };
+  // Change de photo de +1/-1 (boucle au bout), utilisé par le glisser tactile
+  // sur la photo principale pour naviguer sans passer par les vignettes.
+  function repGalleryStep(delta){
+    var main = document.getElementById('repDetailMainImg');
+    if(!main || REP_GALLERY_IMGS.length<2) return;
+    var idx = ((+main.dataset.idx||0) + delta + REP_GALLERY_IMGS.length) % REP_GALLERY_IMGS.length;
+    main.dataset.idx = idx;
+    main.src = REP_GALLERY_IMGS[idx];
+    var wrap = document.querySelector('.rep-detail-thumbs');
+    if(wrap) Array.prototype.forEach.call(wrap.querySelectorAll('.rep-detail-thumb'), function(t,i){
+      t.classList.toggle('is-on', i===idx);
+    });
+  }
+  (function(){
+    var sx=0, sy=0, tracking=false;
+    var body = document.getElementById('repDetailBody');
+    if(!body) return;
+    body.addEventListener('touchstart', function(e){
+      var img = e.target.closest && e.target.closest('#repDetailMainImg');
+      if(!img || REP_GALLERY_IMGS.length<2){ tracking=false; return; }
+      var pt = e.touches[0];
+      sx = pt.clientX; sy = pt.clientY; tracking = true;
+    }, {passive:true});
+    body.addEventListener('touchend', function(e){
+      if(!tracking) return;
+      tracking = false;
+      var pt = e.changedTouches[0];
+      var dx = pt.clientX - sx, dy = pt.clientY - sy;
+      if(Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)*1.5) repGalleryStep(dx<0 ? 1 : -1);
+    }, {passive:true});
+  })();
 
   // ---- avis clients liés à une prestation ----
   // Pas de lien direct en base entre un avis et une prestation du catalogue (les
