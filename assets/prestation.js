@@ -45,28 +45,45 @@ function normalize(s){
     .replace(/[^a-z0-9]+/g,' ').trim();
 }
 
-/* ─── galerie photo (simplifiée : pas de swipe, juste vignettes) ─── */
+/* ─── galerie photo : flèches ← → (navigation) + vignettes cliquables ─── */
 var GALLERY = [];
+var GAL_IDX = 0;
 function galleryHtml(r){
   var imgs = (r.images && r.images.length) ? r.images
     : ((r.qualites && r.qualites[0] && r.qualites[0].image) ? [r.qualites[0].image] : []);
   GALLERY = imgs;
+  GAL_IDX = 0;
   if(!imgs.length) return '';
-  var html = '<img class="rep-detail-img" id="prestaMainImg" src="'+esc(imgs[0])+'" alt="'+esc(r.reparation||r.titre||'')+'">';
+  var html = '<div class="presta-media-img-wrap">';
+  html += '<img class="rep-detail-img" id="prestaMainImg" src="'+esc(imgs[0])+'" alt="'+esc(r.reparation||r.titre||'')+'">';
+  if(imgs.length>1){
+    html += '<button type="button" class="presta-gal-nav presta-gal-prev" onclick="prestaGalStep(-1)" aria-label="Photo précédente">‹</button>';
+    html += '<button type="button" class="presta-gal-nav presta-gal-next" onclick="prestaGalStep(1)" aria-label="Photo suivante">›</button>';
+  }
+  html += '</div>';
   if(imgs.length>1){
     html += '<div class="rep-detail-thumbs">'+imgs.map(function(u,i){
-      return '<img class="rep-detail-thumb'+(i===0?' is-on':'')+'" src="'+esc(u)+'" alt="" onclick="prestaShowImg(this,\''+esc(u).replace(/'/g,'&#39;')+'\')">';
+      return '<img class="rep-detail-thumb'+(i===0?' is-on':'')+'" src="'+esc(u)+'" alt="" onclick="prestaGalShow('+i+')">';
     }).join('')+'</div>';
   }
   return html;
 }
-window.prestaShowImg = function(el,url){
+function prestaGalRender(){
   var main = document.getElementById('prestaMainImg');
-  if(main) main.src = url;
-  var wrap = el.parentElement;
-  if(wrap) Array.prototype.forEach.call(wrap.querySelectorAll('.rep-detail-thumb'), function(t){
-    t.classList.toggle('is-on', t===el);
+  if(main) main.src = GALLERY[GAL_IDX];
+  var wrap = document.querySelector('.rep-detail-thumbs');
+  if(wrap) Array.prototype.forEach.call(wrap.querySelectorAll('.rep-detail-thumb'), function(t,i){
+    t.classList.toggle('is-on', i===GAL_IDX);
   });
+}
+window.prestaGalShow = function(i){
+  GAL_IDX = i;
+  prestaGalRender();
+};
+window.prestaGalStep = function(delta){
+  if(GALLERY.length < 2) return;
+  GAL_IDX = (GAL_IDX + delta + GALLERY.length) % GALLERY.length;
+  prestaGalRender();
 };
 
 /* ─── avis clients liés à cette prestation (même logique que index.html) ─── */
