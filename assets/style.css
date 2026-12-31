@@ -277,8 +277,12 @@ body.admin .fab{display:flex}
 
 /* Masqué par défaut : réservé aux réparateurs/partenaires, révélé en JS
    (assets/access-gate.js) une fois l'accès confirmé côté serveur. */
-.shop-gate{display:none}
-.shop-gate.is-visible{display:inline-flex}
+/* !important nécessaire : sans ça, la règle .icon-btn{display:inline-flex}
+   plus bas, à spécificité égale et déclarée après, regagnait la main sur
+   l'icône panier (qui cumule les classes icon-btn + shop-gate) et la
+   laissait visible malgré le masquage. */
+.shop-gate{display:none!important}
+.shop-gate.is-visible{display:inline-flex!important}
 
 .icon-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex-shrink:0;border-radius:50%;background:var(--surface);border:1px solid var(--line);color:var(--mid);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
 .icon-btn:hover{background:var(--leaf-deep);border-color:var(--leaf-deep);color:#fff}
