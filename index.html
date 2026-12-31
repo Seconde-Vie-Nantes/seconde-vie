@@ -260,6 +260,7 @@
   <div class="modal-body">
     <h2 class="info-popup-title">Information importante !</h2>
     <ul class="info-popup-list">
+      <li>Le site est actuellement en cours de construction, merci de votre indulgence 🚧</li>
       <li>Les données du site peuvent être erronées.</li>
       <li>Certains prix peuvent être légèrement différents du prix annoncé par le réparateur.</li>
       <li>Si vous avez un doute, n'hésitez pas à nous contacter par mail.</li>
@@ -270,7 +271,7 @@
 </div></div>
 <script>
 (function(){
-  var INFO_POPUP_KEY = 'sv_info_popup_v1';
+  var INFO_POPUP_KEY = 'sv_info_popup_v2';
   window.closeInfoPopup = function(){
     try{ localStorage.setItem(INFO_POPUP_KEY, '1'); }catch(e){}
     closeOverlay('infoPopupOverlay');
