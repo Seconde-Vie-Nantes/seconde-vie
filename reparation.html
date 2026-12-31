@@ -279,9 +279,10 @@
   function haystackFor(r){
     return [r.reparation, r.titre, r.modele, r.categorie, targetLabel(r), r.type_rep, r.nature].filter(Boolean).join(' ');
   }
-  function matchScore(r, qTokens){
+  function matchScore(r, qTokens, qPhrase){
     if(!qTokens.length) return 1;
-    var hayTokens = tokens(haystackFor(r));
+    var hay = haystackFor(r);
+    var hayTokens = tokens(hay);
     var matched = 0;
     for(var i=0;i<qTokens.length;i++){
       var qt = qTokens[i];
@@ -289,17 +290,22 @@
       var hit = hayTokens.some(function(ht){return ht===qt || ht.indexOf(qt)===0;});
       if(hit) matched++;
     }
-    // au moins un mot doit matcher ; plus il y en a, mieux c'est classé
-    // (ex. "réparation écran" : les mots sans rapport comme "réparation"
-    // n'empêchent pas de retrouver tous les résultats "écran")
-    return matched;
+    // TOUS les mots tapés doivent se retrouver (pas juste un seul), sinon
+    // "14 pro" remontait n'importe quelle réparation contenant "Pro" tout
+    // seul (une manette "Pro Switch", un "iPhone 12 Pro"…).
+    if(matched < qTokens.length) return 0;
+    // bonus de classement : les mots tapés apparaissent à la suite, dans le
+    // même ordre, dans le texte (ex. "14 pro" trouvé tel quel dans "iPhone 14 Pro")
+    var bonus = normalize(hay).indexOf(qPhrase) > -1 ? 1 : 0;
+    return matched + bonus;
   }
 
   function renderResults(q){
     var box = document.getElementById('repResults');
     var qTokens = tokens(q);
+    var qPhrase = normalize(q);
     if(!qTokens.length){ box.classList.remove('is-open'); box.innerHTML=''; return; }
-    var scored = PRESTATIONS.map(function(r){return {r:r, s:matchScore(r,qTokens)};})
+    var scored = PRESTATIONS.map(function(r){return {r:r, s:matchScore(r,qTokens,qPhrase)};})
       .filter(function(x){return x.s>0;})
       .sort(function(a,b){return b.s-a.s;})
       .slice(0,10);
