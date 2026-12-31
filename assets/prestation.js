@@ -54,11 +54,15 @@ function galleryHtml(r){
   GALLERY = imgs;
   GAL_IDX = 0;
   if(!imgs.length) return '';
-  var html = '<div class="presta-media-img-wrap">';
-  html += '<img class="rep-detail-img" id="prestaMainImg" src="'+esc(imgs[0])+'" alt="'+esc(r.reparation||r.titre||'')+'">';
+  // Même disposition que la fiche article de la boutique : boîte carrée
+  // (.article-media, assets/style.css), photo centrée en object-fit:contain,
+  // flèches ‹ › qui n'apparaissent qu'au survol sur PC (masquées sur tactile,
+  // où les vignettes en dessous servent de navigation).
+  var html = '<div class="article-media">';
+  html += '<img id="prestaMainImg" src="'+esc(imgs[0])+'" alt="'+esc(r.reparation||r.titre||'')+'">';
   if(imgs.length>1){
-    html += '<button type="button" class="presta-gal-nav presta-gal-prev" onclick="prestaGalStep(-1)" aria-label="Photo précédente">‹</button>';
-    html += '<button type="button" class="presta-gal-nav presta-gal-next" onclick="prestaGalStep(1)" aria-label="Photo suivante">›</button>';
+    html += '<button type="button" class="gal-nav gal-prev" onclick="prestaGalStep(-1)" aria-label="Photo précédente">‹</button>';
+    html += '<button type="button" class="gal-nav gal-next" onclick="prestaGalStep(1)" aria-label="Photo suivante">›</button>';
   }
   html += '</div>';
   if(imgs.length>1){
