@@ -73,6 +73,8 @@ textarea{height:auto;line-height:1.5;resize:vertical;min-height:80px;padding:13p
 .radio-item{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
 .radio-item input{width:20px;height:20px;flex:none}
 .radio-item.on{border-color:var(--brand);background:#eef5f1}
+.creneau-wrap{margin:8px 0 2px 18px;padding-left:12px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.creneau-label{font-size:13px;color:var(--mut);font-weight:600}
 
 /* Propositions de réparation */
 .sugg{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center}
@@ -117,21 +119,26 @@ function priceLabel(r) {
 
 /* ---------- Catégories de souci : mots-clés utilisés pour retrouver les prestations qui correspondent ---------- */
 const CATEGORIES = [
-  { id: "ecran", label: "Écran", icon: "🖥️", kw: ["ecran", "lcd", "tactile", "dalle"] },
-  { id: "vitre_arriere", label: "Vitre arrière / dos", icon: "🔲", kw: ["arriere", "dos", "coque"] },
-  { id: "batterie", label: "Batterie", icon: "🔋", kw: ["batterie", "gauge"] },
-  { id: "charge", label: "Chargement / port de charge", icon: "🔌", kw: ["charge", "connecteur", "usb", "jack", "port"] },
-  { id: "boutons", label: "Boutons / gâchettes", icon: "🔘", kw: ["bouton", "power", "volume", "gachette", "joystick", "touche"] },
-  { id: "camera", label: "Caméra / photo", icon: "📷", kw: ["camera", "objectif", "photo"] },
-  { id: "audio", label: "Son / micro / haut-parleur", icon: "🔊", kw: ["audio", "haut", "parleur", "micro", "ecouteur", "son"] },
-  { id: "allumage", label: "Ne s’allume plus / plante", icon: "⚡", kw: ["allume", "demarre", "plante", "boot"] },
-  { id: "autre", label: "Autre souci (à préciser)", icon: "✍️", kw: [] }
+  { id: "ecran", label: "Écran", kw: ["ecran", "lcd", "tactile", "dalle"] },
+  { id: "vitre_arriere", label: "Vitre arrière / dos", kw: ["arriere", "dos", "coque"] },
+  { id: "batterie", label: "Batterie", kw: ["batterie", "gauge"] },
+  { id: "charge", label: "Chargement / port de charge", kw: ["charge", "connecteur", "usb", "jack", "port"] },
+  { id: "boutons", label: "Boutons / gâchettes", kw: ["bouton", "power", "volume", "gachette", "joystick", "touche"] },
+  { id: "camera", label: "Caméra / photo", kw: ["camera", "objectif", "photo"] },
+  { id: "audio", label: "Son / micro / haut-parleur", kw: ["audio", "haut", "parleur", "micro", "ecouteur", "son"] },
+  { id: "allumage", label: "Ne s’allume plus / plante", kw: ["allume", "demarre", "plante", "boot"] },
+  { id: "autre", label: "Autre souci (à préciser)", kw: [] }
 ];
 /* ---------- État du formulaire ---------- */
-const STEPS = ["compte", "appareil", "souci", "contact", "recap"];
+// Parcours complet par défaut ; réduit à ["compte","contact","recap"] quand on
+// arrive avec une réparation déjà choisie (lien ?p=<id> depuis prestation.html,
+// voir init()) — appareil/modèle/souci n'ont plus besoin d'être redemandés.
+let STEPS = ["compte", "appareil", "souci", "contact", "recap"];
 let STEP = 0;
 let ME = null, CLIENT = null;
 let AUTH_MODE = "choice"; // "choice" | "login" | "signup"
+let PRESELECTED = false; // true si on arrive avec une réparation déjà choisie
+let PRESELECTED_ROW = null; // la ligne catalogue correspondante (pour savoir si elle a plusieurs qualités)
 let D = {
   appareil: "",
   modele: "",
@@ -142,10 +149,9 @@ let D = {
   contact_creneau: "",
   prestation_choisie: null
 };
-
-function stepIndexVisible() {
-  // la page "compte" ne compte pas dans la barre si on est déjà connecté
-  return ME ? STEP : STEP;
+function getParam(name) {
+  const m = new RegExp("[?&]" + name + "=([^&]*)").exec(location.search);
+  return m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : null;
 }
 function renderProg() {
   const box = $("progWrap");
@@ -158,7 +164,12 @@ function goStep(n) {
   render();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
-function next() { goStep(STEP + 1); }
+function next() {
+  goStep(STEP + 1);
+  // Dès l'arrivée sur la page récap, la demande est enregistrée automatiquement
+  // (voir envoyerDemande/finirEnvoi) : pas besoin d'attendre un clic.
+  if (STEPS[STEP] === "recap") { ENVOI_OK = false; envoyerDemande(); }
+}
 function skip() { next(); }
 
 function render() {
@@ -294,7 +305,7 @@ function confirmModele() { next(); }
 function souciHtml() {
   const autreOn = D.categories.includes("autre");
   return '<div class="card"><h1>Quel est le souci ?</h1><p class="sub">Coche une ou plusieurs catégories.</p>' +
-    '<div class="cat-list">' + CATEGORIES.map((c) => '<label class="cat-item' + (D.categories.includes(c.id) ? " on" : "") + '"><input type="checkbox" ' + (D.categories.includes(c.id) ? "checked" : "") + ' onchange="toggleCategorie(\'' + c.id + '\')"><span>' + c.icon + " " + esc(c.label) + "</span></label>").join("") + "</div>" +
+    '<div class="cat-list">' + CATEGORIES.map((c) => '<label class="cat-item' + (D.categories.includes(c.id) ? " on" : "") + '"><input type="checkbox" ' + (D.categories.includes(c.id) ? "checked" : "") + ' onchange="toggleCategorie(\'' + c.id + '\')"><span>' + esc(c.label) + "</span></label>").join("") + "</div>" +
     (autreOn ? '<label>Précise ton souci</label><textarea id="descLibre" placeholder="Décris le problème…">' + esc(D.description_libre) + "</textarea>" : "") +
     '<button class="btn" onclick="confirmSouci()">Continuer</button>' +
     '<button class="btn white" onclick="skip()">Ignorer</button></div>';
@@ -311,20 +322,31 @@ function confirmSouci() {
 }
 
 /* ---------- Étape 4 : préférence de contact ---------- */
+const CONTACT_MODE_LABELS = { appel: "Par appel", sms: "Par SMS", email: "Par email", peu_importe: "Peu importe" };
+const CRENEAU_LABELS = { matin: "Matin (10h à 12h)", apres_midi: "Après-midi (12h à 17h)", soir: "Soir (17h à 20h)" };
 function contactHtml() {
   const pref = D.contact_pref;
+  // Les horaires d'appel s'affichent juste en dessous de l'option « Par
+  // appel » elle-même (pas après toute la liste, ce qui les ferait
+  // apparaître sous SMS/Email/Peu importe aussi).
+  const creneauHtml = '<div class="creneau-wrap"><div class="creneau-label">À quel moment ?</div>' +
+    ["matin", "apres_midi", "soir"].map((v) => '<label class="radio-item' + (D.contact_creneau === v ? " on" : "") + '"><input type="radio" name="creneau" value="' + v + '" ' + (D.contact_creneau === v ? "checked" : "") + ' onchange="D.contact_creneau=\'' + v + '\';render()"><span>' + CRENEAU_LABELS[v] + "</span></label>").join("") +
+    "</div>";
+  const items = ["appel", "sms", "email", "peu_importe"].map((v) => {
+    const item = '<label class="radio-item' + (pref === v ? " on" : "") + '"><input type="radio" name="pref" value="' + v + '" ' + (pref === v ? "checked" : "") + ' onchange="pickContactPref(\'' + v + '\')"><span>' + CONTACT_MODE_LABELS[v] + "</span></label>";
+    return item + (v === "appel" && pref === "appel" ? creneauHtml : "");
+  }).join("");
   return '<div class="card"><h1>Comment te recontacter ?</h1><p class="sub">Pour discuter du prix et du délai avant de confirmer la réparation.</p>' +
-    '<div class="radio-list">' +
-    ["appel", "sms", "email", "peu_importe"].map((v) => '<label class="radio-item' + (pref === v ? " on" : "") + '"><input type="radio" name="pref" value="' + v + '" ' + (pref === v ? "checked" : "") + ' onchange="pickContactPref(\'' + v + '\')"><span>' + { appel: "📞 Par appel", sms: "💬 Par SMS", email: "✉️ Par email", peu_importe: "🤷 Peu importe" }[v] + "</span></label>").join("") +
-    "</div>" +
-    (pref === "appel" ? '<label>À quel moment préfères-tu être appelé(e) ?</label><div class="radio-list">' + ["matin", "apres_midi", "soir"].map((v) => '<label class="radio-item' + (D.contact_creneau === v ? " on" : "") + '"><input type="radio" name="creneau" value="' + v + '" ' + (D.contact_creneau === v ? "checked" : "") + ' onchange="D.contact_creneau=\'' + v + '\';render()"><span>' + { matin: "🌅 Matin (10h à 12h)", apres_midi: "🌤️ Après-midi (12h à 17h)", soir: "🌙 Soir (17h à 20h)" }[v] + "</span></label>").join("") + "</div>" : "") +
-    '<button class="btn" onclick="next()">Continuer</button>' +
-    '<button class="btn white" onclick="skip()">Ignorer</button></div>';
+    '<div class="radio-list">' + items + "</div>" +
+    '<button class="btn" onclick="next()">Continuer</button></div>';
 }
 function pickContactPref(v) { D.contact_pref = v; if (v !== "appel") D.contact_creneau = ""; render(); }
 
 /* ---------- Étape 5 : propositions + récap + envoi ---------- */
+// Pas de base du tout si on n'a ni appareil ni modèle : proposer 6
+// réparations au hasard dans tout le catalogue n'a aucun sens.
 function baseAppareilModele() {
+  if (!D.appareil && !D.modele) return [];
   let base = PRESTATIONS;
   if (D.appareil) base = base.filter((r) => targetLabel(r) === D.appareil);
   if (D.modeleExact && D.modele) base = base.filter((r) => r.modele === D.modele);
@@ -351,33 +373,54 @@ function autresPropositions() {
   return baseAppareilModele().filter((r) => !ids.has(r.id)).slice(0, 4);
 }
 function recapHtml() {
-  const sugg = suggestions();
-  const autres = autresPropositions();
   const chosen = D.prestation_choisie;
   const catLabels = D.categories.map((id) => (CATEGORIES.find((c) => c.id === id) || {}).label).filter(Boolean).join(", ") || "—";
   const suggItemHtml = (r) => {
     const on = chosen && chosen.id === r.id;
     return '<div class="sugg' + (on ? " on" : "") + '" onclick="pickSuggestion(\'' + r.id + '\')"><div><div class="nm">' + esc(r.reparation || r.titre || "") + '</div><div class="mt">' + esc([targetLabel(r), r.modele].filter(Boolean).join(" · ")) + "</div></div><div class=\"pr\">" + esc(priceLabel(r)) + "</div></div>";
   };
-  return '<div class="card"><h1>Nos propositions</h1><p class="sub">Voici ce qui correspond le mieux ; sélectionne une réparation si l’une d’elles te convient, sinon passe directement à l’envoi.</p>' +
-    (sugg.length ? sugg.map(suggItemHtml).join("") : '<p class="sub">Aucune correspondance exacte trouvée dans notre catalogue pour ce souci : pas d’inquiétude, le réparateur regardera ta demande au cas par cas.</p>') +
-    (autres.length ? '<p class="sub" style="margin-top:14px;font-weight:600">Autres réparations pour ce modèle</p>' + autres.map(suggItemHtml).join("") : "") +
-    '<button class="skip" onclick="D.prestation_choisie=null;render()" style="margin-top:6px">Ne pas présélectionner / voir sur place</button>' +
-    "</div>" +
+
+  // Réparation déjà choisie en arrivant depuis la fiche prestation
+  // (?p=<id>) : on ne redemande pas appareil/modèle/souci, et on l'affiche
+  // ici telle quelle plutôt que de proposer une liste à choisir.
+  let proposHtml;
+  if (PRESELECTED) {
+    proposHtml = '<div class="card"><h1>Réparation demandée</h1>' +
+      (chosen ? '<div class="sugg on" style="cursor:default">' + '<div><div class="nm">' + esc(chosen.reparation || "") + '</div><div class="mt">' + esc([D.appareil, D.modele].filter(Boolean).join(" · ")) + '</div></div><div class="pr">' + esc(chosen.prix || "") + "</div></div>" : "") +
+      '<p class="sub" style="margin-top:10px">Cette demande prend en compte la réparation que tu viens de sélectionner' +
+      (PRESELECTED_ROW && PRESELECTED_ROW.qualites && PRESELECTED_ROW.qualites.length > 1 ? ", même si plusieurs qualités de pièce existent pour cette prestation : les options précises seront vues directement avec toi" : "") +
+      ".</p></div>";
+  } else {
+    const sugg = suggestions();
+    const autres = autresPropositions();
+    const aucuneBase = !D.appareil && !D.modele;
+    proposHtml = '<div class="card"><h1>Nos propositions</h1><p class="sub">Voici ce qui correspond le mieux ; sélectionne une réparation si l’une d’elles te convient, sinon passe directement à l’envoi.</p>' +
+      (sugg.length ? sugg.map(suggItemHtml).join("")
+        : '<p class="sub">' + (aucuneBase ? "Tu n’as pas précisé de modèle : le réparateur étudiera ta demande au cas par cas." : "Aucune correspondance exacte trouvée dans notre catalogue pour ce souci : pas d’inquiétude, le réparateur regardera ta demande au cas par cas.") + "</p>") +
+      (autres.length ? '<p class="sub" style="margin-top:14px;font-weight:600">Autres réparations pour ce modèle</p>' + autres.map(suggItemHtml).join("") : "") +
+      '<button class="skip" onclick="D.prestation_choisie=null;ENVOI_OK=false;render();envoyerDemande()" style="margin-top:6px">Ne pas présélectionner / voir sur place</button>' +
+      "</div>";
+  }
+
+  return proposHtml +
     '<div class="card"><h1>Récapitulatif</h1>' +
     '<div class="recap-row"><span class="l">Appareil</span><span class="v">' + esc(D.appareil || "—") + '</span></div>' +
     '<div class="recap-row"><span class="l">Modèle</span><span class="v">' + esc(D.modele || "—") + '</span></div>' +
-    '<div class="recap-row"><span class="l">Souci</span><span class="v">' + esc(catLabels) + '</span></div>' +
+    (PRESELECTED ? "" : '<div class="recap-row"><span class="l">Souci</span><span class="v">' + esc(catLabels) + '</span></div>') +
     (D.description_libre ? '<div class="recap-row"><span class="l">Précisions</span><span class="v">' + esc(D.description_libre) + '</span></div>' : "") +
-    '<div class="recap-row"><span class="l">Contact</span><span class="v">' + esc({ appel: "Appel" + (D.contact_creneau ? " (" + { matin: "matin, 10h à 12h", apres_midi: "après-midi, 12h à 17h", soir: "soir, 17h à 20h" }[D.contact_creneau] + ")" : ""), sms: "SMS", email: "Email", peu_importe: "Peu importe" }[D.contact_pref] || "—") + "</span></div>" +
-    (chosen ? '<div class="recap-row"><span class="l">Réparation choisie</span><span class="v">' + esc(chosen.reparation || chosen.titre || "") + "</span></div>" : "") +
+    '<div class="recap-row"><span class="l">Contact</span><span class="v">' + esc(CONTACT_MODE_LABELS[D.contact_pref] ? CONTACT_MODE_LABELS[D.contact_pref] + (D.contact_creneau ? " (" + CRENEAU_LABELS[D.contact_creneau] + ")" : "") : "—") + "</span></div>" +
+    (chosen && !PRESELECTED ? '<div class="recap-row"><span class="l">Réparation choisie</span><span class="v">' + esc(chosen.reparation || chosen.titre || "") + "</span></div>" : "") +
+    (chosen ? '<div class="recap-row"><span class="l">Prix</span><span class="v">' + esc(chosen.prix || "Sur devis") + "</span></div>" : "") +
+    '<p class="sub" style="margin-top:12px">Ce formulaire ne constitue qu’une demande de devis : il ne t’engage à rien, le prix et le délai définitifs seront confirmés avec toi avant toute réparation.</p>' +
     '<div class="err" id="sendErr"></div>' +
-    '<button class="btn" id="sendBtn" onclick="envoyerDemande()">Envoyer ma demande</button></div>';
+    '<button class="btn" id="sendBtn" onclick="finirEnvoi()">Envoyer ma demande</button></div>';
 }
 function pickSuggestion(id) {
   const r = PRESTATIONS.find((x) => x.id === id);
   D.prestation_choisie = D.prestation_choisie && D.prestation_choisie.id === id ? null : (r ? { id: r.id, reparation: r.reparation || r.titre, modele: r.modele, prix: priceLabel(r) } : null);
+  ENVOI_OK = false;
   render();
+  envoyerDemande();
 }
 /* Retrouve (sans doublon) ou crée l’appareil du client dans « Mes appareils »,
    à partir du type + modèle choisis dans le formulaire. Même appareil = même
@@ -397,10 +440,18 @@ async function trouverOuCreerAppareilClient() {
   if (ie || !cree) return null;
   return cree.id;
 }
+// La demande est enregistrée automatiquement dès l'arrivée sur la page récap
+// (et à chaque changement de réparation présélectionnée), pas seulement au
+// clic sur le bouton : DEMANDE_ID retient la ligne déjà créée pour la mettre
+// à jour (sinon on la recréerait à chaque fois) ; ENVOI_OK dit si la dernière
+// version de la demande est bien enregistrée.
+let DEMANDE_ID = null;
+let ENVOI_OK = false;
 async function envoyerDemande() {
-  const err = $("sendErr"); err.textContent = "";
-  if (!CLIENT) { err.textContent = "Il faut un compte pour envoyer la demande."; return; }
-  const btn = $("sendBtn"); btn.disabled = true; btn.textContent = "Envoi…";
+  if (!CLIENT) return false;
+  const err = $("sendErr"); if (err) err.textContent = "";
+  const btn = $("sendBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "Envoi…"; }
   const deviceId = await trouverOuCreerAppareilClient();
   const row = {
     client_id: CLIENT.id,
@@ -413,8 +464,33 @@ async function envoyerDemande() {
     contact_pref: D.contact_pref || null,
     contact_creneau: D.contact_creneau || null
   };
-  const { error } = await SB.from("demandes_diag").insert(row);
-  if (error) { err.textContent = error.message || "Envoi impossible."; btn.disabled = false; btn.textContent = "Envoyer ma demande"; return; }
+  let error;
+  if (DEMANDE_ID) {
+    ({ error } = await SB.from("demandes_diag").update(row).eq("id", DEMANDE_ID));
+  } else {
+    const res = await SB.from("demandes_diag").insert(row).select("id").single();
+    error = res.error;
+    if (!error && res.data) DEMANDE_ID = res.data.id;
+  }
+  if (error) {
+    if (err) err.textContent = error.message || "Envoi impossible.";
+    if (btn) { btn.disabled = false; btn.textContent = "Réessayer l’envoi"; }
+    ENVOI_OK = false;
+    return false;
+  }
+  ENVOI_OK = true;
+  if (btn) { btn.disabled = false; btn.textContent = "Continuer"; }
+  return true;
+}
+// Bouton de la page récap : la demande est déjà enregistrée (voir ci-dessus),
+// donc ce bouton sert surtout à afficher l'écran de remerciement et quitter
+// la page ; il ne relance un envoi que s'il reste un changement non encore
+// sauvegardé, ou en cas d'erreur précédente.
+async function finirEnvoi() {
+  if (!ENVOI_OK) {
+    const ok = await envoyerDemande();
+    if (!ok) return;
+  }
   STEP = STEPS.length;
   $("progWrap").innerHTML = "";
   $("root").innerHTML = '<div class="card"><h1>Merci !</h1><p class="sub">Ta demande est bien arrivée. On te recontacte très vite' + (D.contact_pref && D.contact_pref !== "peu_importe" ? " par " + { appel: "téléphone", sms: "SMS", email: "email" }[D.contact_pref] : "") + ".</p>" +
@@ -427,13 +503,32 @@ async function init() {
   if (data.session) {
     ME = data.session.user;
     await chargerClient();
-    if (CLIENT) STEP = 1;
   }
   try {
     const { data: rows, error } = await SB.from("catalogue").select("id,appareil,cible,categorie,modele,reparation,prix,duree,joy,type_rep,nature,titre,qualites,images");
     if (error) throw error;
     PRESTATIONS = rows || [];
   } catch (e) { PRESTATIONS = []; }
+
+  // Arrivée depuis une fiche réparation (prestation.html → "Fixer cette
+  // réparation") avec l'identifiant de la prestation dans l'URL : on
+  // préremplit l'appareil/le modèle/la réparation choisie, et on retire les
+  // étapes "appareil" et "souci", devenues inutiles.
+  const pid = getParam("p");
+  if (pid) {
+    const r = PRESTATIONS.find((x) => String(x.id) === String(pid));
+    if (r) {
+      PRESELECTED = true;
+      PRESELECTED_ROW = r;
+      D.appareil = targetLabel(r) || "";
+      D.modele = r.modele || "";
+      D.modeleExact = !!r.modele;
+      D.prestation_choisie = { id: r.id, reparation: r.reparation || r.titre, modele: r.modele, prix: priceLabel(r) };
+    }
+  }
+  STEPS = PRESELECTED ? ["compte", "contact", "recap"] : ["compte", "appareil", "souci", "contact", "recap"];
+
+  if (CLIENT) STEP = 1;
   render();
 }
 init();
