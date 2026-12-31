@@ -90,6 +90,17 @@
   .rep-detail-row:first-of-type{border-top:none}
   .rep-detail-price{font-weight:700;font-size:1.1rem}
   .rep-detail-qual{font-size:.85rem;color:var(--mid)}
+  .rep-detail-avis{margin-top:1.1rem;padding-top:1rem;border-top:1px solid var(--mist)}
+  .rep-star{color:var(--mist);font-size:1rem;line-height:1}
+  .rep-star.on{color:#e8a93c}
+  .rep-avis-moy{display:flex;align-items:center;gap:.5rem;margin-bottom:.8rem;flex-wrap:wrap}
+  .rep-avis-moy-txt{font-size:.9rem;font-weight:600;color:var(--ink)}
+  .rep-avis-row{padding:.7rem 0;border-top:1px solid var(--mist)}
+  .rep-avis-row:first-of-type{border-top:none}
+  .rep-avis-head{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+  .rep-avis-nom{font-weight:600;font-size:.85rem}
+  .rep-avis-date{font-size:.78rem;color:var(--mid);margin-left:auto}
+  .rep-avis-txt{font-size:.85rem;color:var(--mid);margin-top:.3rem;line-height:1.4}
   @media (max-width:640px){
     .rep-hero{min-height:360px}
     .rep-hero h1{font-size:1.6rem}
@@ -219,6 +230,10 @@
 <script>
 (function(){
   var PRESTATIONS = [];
+  var APPAREILS_BASE = [];
+  var AVIS = [];
+  var SUPABASE_URL='https://bagucelglclcssoclyaw.supabase.co';
+  var SUPABASE_KEY='sb_publishable_AMjguQV7hN0iXFLhhUhIiw_kgsK9B3O';
 
   function eur(n){
     if(n==null||n===''||isNaN(+n))return null;
@@ -411,55 +426,74 @@
   var DEVICE_PATH = []; // ex: ["Téléphone"], ["Téléphone","Apple"]
   var DEVICE_FILTER_TXT = '';
 
+  // Base d'appareils : vient d'appareils_base (fiabilité/liste à jour), avec repli
+  // sur les combinaisons distinctes de PRESTATIONS si jamais elle n'a pas pu charger.
+  function deviceSource(){
+    if(APPAREILS_BASE.length) return APPAREILS_BASE;
+    var seen={}, out=[];
+    PRESTATIONS.forEach(function(r){
+      var type=targetLabel(r)||'Autre', marque=r.categorie||'Autre', modele=r.modele||'Autre';
+      var key=type+'||'+marque+'||'+modele;
+      if(!seen[key]){seen[key]=1;out.push({type:type,marque:marque,modele:modele});}
+    });
+    return out;
+  }
+  function prestationsCountFor(type,marque,modele){
+    return PRESTATIONS.filter(function(r){
+      return (targetLabel(r)||'Autre')===type && (r.categorie||'Autre')===marque && (r.modele||'Autre')===modele;
+    }).length;
+  }
+
   function deviceLevelItems(){
+    var source = deviceSource();
+    // recherche libre : on cherche parmi TOUS les appareils, quel que soit le niveau
+    // où on se trouve (sinon taper un modèle pendant qu'on est au niveau « type »
+    // ne trouvait jamais rien, puisque ça comparait au nom des types).
+    if(DEVICE_FILTER_TXT){
+      var qt = tokens(DEVICE_FILTER_TXT);
+      return source.filter(function(b){
+        var ht = tokens([b.type,b.marque,b.modele].filter(Boolean).join(' '));
+        return qt.every(function(q){return ht.some(function(h){return h.indexOf(q)===0;});});
+      }).map(function(b){
+        return {label:[b.marque,b.modele].filter(Boolean).join(' · ')||'Autre', sub:b.type, count:prestationsCountFor(b.type,b.marque,b.modele), model:b.modele};
+      }).sort(function(a,b){return a.label.localeCompare(b.label,'fr');});
+    }
     // niveau 0 : types d'appareil
     if(DEVICE_PATH.length===0){
       var counts = {};
-      PRESTATIONS.forEach(function(r){
-        var k = targetLabel(r) || 'Autre';
+      source.forEach(function(b){
+        var k = b.type || 'Autre';
         counts[k] = (counts[k]||0)+1;
       });
       return Object.keys(counts).sort(function(a,b){return a.localeCompare(b);}).map(function(k){
-        return {label:k, count:counts[k], next:[k]};
+        return {label:k, count:counts[k], unit:'modèle', next:[k]};
       });
     }
-    // niveau 1 : marques (categorie) pour le type choisi
+    // niveau 1 : marques pour le type choisi
     if(DEVICE_PATH.length===1){
       var type = DEVICE_PATH[0];
       var counts1 = {};
-      PRESTATIONS.forEach(function(r){
-        if((targetLabel(r)||'Autre')!==type) return;
-        var k = r.categorie || 'Autre';
+      source.forEach(function(b){
+        if((b.type||'Autre')!==type) return;
+        var k = b.marque || 'Autre';
         counts1[k] = (counts1[k]||0)+1;
       });
       return Object.keys(counts1).sort(function(a,b){return a.localeCompare(b);}).map(function(k){
-        return {label:k, count:counts1[k], next:DEVICE_PATH.concat([k])};
+        return {label:k, count:counts1[k], unit:'modèle', next:DEVICE_PATH.concat([k])};
       });
     }
     // niveau 2 : modèles pour le type + marque choisis
     var type2=DEVICE_PATH[0], marque2=DEVICE_PATH[1];
-    var counts2 = {};
-    PRESTATIONS.forEach(function(r){
-      if((targetLabel(r)||'Autre')!==type2) return;
-      if((r.categorie||'Autre')!==marque2) return;
-      var k = r.modele || 'Autre';
-      counts2[k] = (counts2[k]||0)+1;
-    });
-    return Object.keys(counts2).sort(function(a,b){return a.localeCompare(b);}).map(function(k){
-      return {label:k, count:counts2[k], model:k};
-    });
+    return source.filter(function(b){
+      return (b.type||'Autre')===type2 && (b.marque||'Autre')===marque2;
+    }).map(function(b){
+      return {label:b.modele||'Autre', count:prestationsCountFor(type2,marque2,b.modele), model:b.modele};
+    }).sort(function(a,b){return a.label.localeCompare(b.label,'fr');});
   }
 
   function renderDeviceMenu(){
     var box = document.getElementById('repDeviceMenu');
     var items = deviceLevelItems();
-    if(DEVICE_FILTER_TXT){
-      var qt = tokens(DEVICE_FILTER_TXT);
-      items = items.filter(function(it){
-        var ht = tokens(it.label);
-        return qt.every(function(q){return ht.some(function(h){return h.indexOf(q)===0;});});
-      });
-    }
     var crumbs = '<div class="rep-device-crumbs"><button onclick="deviceMenuGoto(0)">Tous les appareils</button>';
     DEVICE_PATH.forEach(function(p,i){
       crumbs += '<span class="sep">›</span><button onclick="deviceMenuGoto('+(i+1)+')">'+esc(p)+'</button>';
@@ -469,7 +503,9 @@
       var attr = it.model!=null
         ? 'data-kind="model" data-model="'+esc(it.model)+'"'
         : 'data-kind="drill" data-label="'+esc(it.label)+'"';
-      return '<div class="rep-device-item" '+attr+'><div><div class="nm">'+esc(it.label)+'</div><div class="ct">'+it.count+' prestation'+(it.count>1?'s':'')+'</div></div>'+(it.model==null?'<span class="chev">›</span>':'')+'</div>';
+      var ct = it.unit ? (it.count+' '+it.unit+(it.count>1?'s':'')) : (it.count+' prestation'+(it.count>1?'s':''));
+      var sub = it.sub ? '<div class="ct">'+esc(it.sub)+' · '+ct+'</div>' : '<div class="ct">'+ct+'</div>';
+      return '<div class="rep-device-item" '+attr+'><div><div class="nm">'+esc(it.label)+'</div>'+sub+'</div>'+(it.model==null?'<span class="chev">›</span>':'')+'</div>';
     }).join('') : '<div class="rep-device-empty">Aucun résultat.</div>';
     box.innerHTML = crumbs + listHtml;
   }
@@ -557,6 +593,44 @@
     return '<div class="rep-detail-noimg">Pas de photo disponible</div>';
   }
 
+  // ---- avis clients liés à une prestation ----
+  // Pas de lien direct en base entre un avis et une prestation du catalogue (les
+  // dossiers notent juste le libellé de la réparation en texte libre) : on
+  // rapproche donc par inclusion du nom normalisé de la prestation dans le texte
+  // de recherche renvoyé par la vue avis_publics (panne + lignes du dossier).
+  function avisForReparation(r){
+    var needle = normalize(r.reparation||r.titre||'');
+    if(!needle) return [];
+    return AVIS.filter(function(a){
+      return normalize(a.texte_recherche||'').indexOf(needle)>-1;
+    });
+  }
+  function starsHtml(avg){
+    var full = Math.round(avg);
+    var s = '';
+    for(var i=1;i<=5;i++) s += '<span class="rep-star'+(i<=full?' on':'')+'">★</span>';
+    return s;
+  }
+  function avisSectionHtml(r){
+    var list = avisForReparation(r);
+    if(!list.length) return '';
+    var avg = list.reduce(function(t,a){return t+(+a.note||0);},0)/list.length;
+    var h = '<div class="rep-detail-avis">';
+    h += '<div class="rep-avis-moy">'+starsHtml(avg)+'<span class="rep-avis-moy-txt">'+avg.toFixed(1)+'/5 sur '+list.length+' avis</span></div>';
+    h += list.map(function(a){
+      var nom = [a.prenom, a.initiale?a.initiale+'.':''].filter(Boolean).join(' ')||'Client';
+      var date = a.created_at ? fr(String(a.created_at).slice(0,10)) : '';
+      return '<div class="rep-avis-row"><div class="rep-avis-head">'+starsHtml(+a.note||0)+'<span class="rep-avis-nom">'+esc(nom)+'</span>'+(date?'<span class="rep-avis-date">'+esc(date)+'</span>':'')+'</div>'+(a.commentaire?'<div class="rep-avis-txt">'+esc(a.commentaire)+'</div>':'')+'</div>';
+    }).join('');
+    h += '</div>';
+    return h;
+  }
+  function fr(iso){
+    if(!iso) return '';
+    var p=iso.split('-');
+    return p.length===3 ? p[2]+'/'+p[1]+'/'+p[0] : iso;
+  }
+
   window.repShowDetail = function(id){
     var r = PRESTATIONS_BY_ID[id];
     if(!r) return;
@@ -573,6 +647,7 @@
       body += '<div class="rep-detail-meta">'+esc(meta)+'</div>';
       body += '<div class="rep-detail-row"><div class="rep-detail-qual">'+esc(dureeLabel(r)||'Durée à définir')+'</div><div class="rep-detail-price">'+esc(priceLabel(r))+'</div></div>';
     }
+    body += avisSectionHtml(r);
     document.getElementById('repDetailTitle').textContent = r.reparation || r.titre || 'Réparation';
     document.getElementById('repDetailBody').innerHTML = body;
     // ferme la liste de résultats de recherche pour ne pas la laisser ouverte derrière
@@ -594,6 +669,19 @@
   });
 
   if(window.updateShopBadges) updateShopBadges();
+
+  fetch(SUPABASE_URL+'/rest/v1/appareils_base?select=type,marque,modele', {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}})
+    .then(function(r){return r.ok?r.json():[];})
+    .then(function(rows){
+      APPAREILS_BASE = rows||[];
+      var box = document.getElementById('repDeviceMenu');
+      if(box && box.classList.contains('is-open')) renderDeviceMenu();
+    }).catch(function(){/* on garde le repli sur PRESTATIONS */});
+
+  fetch(SUPABASE_URL+'/rest/v1/avis_publics?select=*', {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}})
+    .then(function(r){return r.ok?r.json():[];})
+    .then(function(rows){AVIS = rows||[];})
+    .catch(function(){/* pas d'avis affichés si ça échoue, le reste marche quand même */});
 })();
 </script>
 <script src="qr-code-styling.min.js" defer></script>
