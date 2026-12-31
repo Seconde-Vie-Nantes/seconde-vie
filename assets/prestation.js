@@ -176,23 +176,26 @@ function render(r){
   setCanonical(location.origin + location.pathname + '?r=' + encodeURIComponent(r.slug || ''));
   setJsonLd(r, titreComplet, desc);
 
-  var body = '<a class="presta-back" href="index.html">← Toutes nos réparations</a><div class="presta-card">';
-  body += titleLinesHtml(r);
-  body += metaHtml(r);
+  var media = galleryHtml(r);
+  var info = titleLinesHtml(r) + metaHtml(r);
   if(r.qualites && r.qualites.length){
-    body += r.qualites.map(function(q){
+    info += r.qualites.map(function(q){
       return '<div class="rep-detail-row"><div class="rep-detail-qual">'+esc(q.label||'')+(q.duree?' · '+esc(q.duree):'')+'</div><div class="rep-detail-price">'+esc(eur(q.prix)||'Sur devis')+'</div></div>';
     }).join('');
   } else {
-    body += topSummaryHtml(r);
+    info += topSummaryHtml(r);
   }
-  body += galleryHtml(r);
-  body += avisSectionHtml(r);
-  body += '<div class="presta-cta">'
+  info += '<div class="presta-cta">'
     + '<a class="btn" href="diagnostic.html">Demander un diagnostic</a>'
     + '<a class="btn btn-ghost" href="tel:0666960291">📞 06 66 96 02 91</a>'
     + '</div>';
+
+  var body = '<a class="presta-back" href="index.html">← Toutes nos réparations</a>';
+  body += '<div class="presta-grid'+(media?'':' no-media')+'">';
+  if(media) body += '<div class="presta-media">'+media+'</div>';
+  body += '<div class="presta-info">'+info+'</div>';
   body += '</div>';
+  body += avisSectionHtml(r);
   document.getElementById('prestaRoot').innerHTML = body;
   if(window.hideSkeleton) window.hideSkeleton();
 }
