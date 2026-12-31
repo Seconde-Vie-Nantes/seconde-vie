@@ -339,8 +339,8 @@ body.lg .cli-head{padding:0 14px 4px}
 .app-grade-line{display:flex;flex-direction:row;gap:8px;align-items:center;min-width:0}
 .app-grade-cell input{text-align:center;padding:6px 4px;box-sizing:border-box;margin:0}
 .app-grade-cell .app-grade-qte{width:64px;flex:none}
-.app-grade-prix-wrap{display:flex;align-items:center;gap:3px;flex:1;min-width:0}
-.app-grade-prix-wrap input{width:100%}
+.app-grade-prix-wrap{display:flex;align-items:center;gap:3px;flex:none;width:68px;margin-left:auto}
+.app-grade-prix-wrap input{width:100%;min-width:0}
 .app-grade-euro{font-size:13px;color:var(--mut);flex:none}
 .app-grade-cell .btn.sq{width:28px;height:28px;flex:none}
 .stk-nm{display:flex;align-items:center;gap:8px;min-width:0}
@@ -11957,7 +11957,7 @@ function appGradeCellHtml(b, coulEnc, coul, grade) {
   const prix = row && row.prix_vente != null ? row.prix_vente : "";
   const pub = row && row.en_boutique;
   return '<div class="app-grade-cell"><label>Grade ' + grade + '</label><div class="app-grade-line"><input class="app-grade-qte" inputmode="numeric" value="' + qte + '" onclick="event.stopPropagation()" onchange="appGradeQte(\'' + b.id + "','" + coulEnc + "','" + grade + '\',this.value)">' +
-    '<span class="app-grade-prix-wrap"><input class="app-grade-prix" inputmode="decimal" placeholder="Prix" value="' + esc(prix) + '" onclick="event.stopPropagation()" onchange="appGradePrix(\'' + b.id + "','" + coulEnc + "','" + grade + '\',this.value)"><span class="app-grade-euro">€</span></span>' +
+    '<span class="app-grade-prix-wrap"><input class="app-grade-prix" inputmode="decimal" value="' + esc(prix) + '" onclick="event.stopPropagation()" onchange="appGradePrix(\'' + b.id + "','" + coulEnc + "','" + grade + '\',this.value)"><span class="app-grade-euro">€</span></span>' +
     (row ? '<button class="btn ghost sq" title="Détails (état, photos…)" aria-label="Détails (état, photos…)" onclick="event.stopPropagation();editAppareil(\'' + row.id + '\')">' + (pub ? "🛒" : ICON_EDIT) + "</button>" : "") + "</div></div>";
 }
 async function appCreateGradeRow(baseId, coul, grade, extra) {
