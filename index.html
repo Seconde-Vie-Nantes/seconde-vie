@@ -24,10 +24,12 @@
      sous le bandeau garde exactement la même hauteur qu'avant. Ciblé via
      "#skeleton ~" pour ne pas toucher la version du squelette de
      chargement, qui n'a pas le même bandeau au-dessus d'elle. */
-  /* :not(.rep-hero-skel) plutôt que "#skeleton ~ .rep-hero" : ce dernier
-     arrêtait de s'appliquer dès que le squelette de chargement était retiré
-     du DOM (sk.remove()), ce qui faisait réapparaître le blanc après coup. */
-  .rep-hero:not(.rep-hero-skel){margin-top:-72px;padding-top:72px;min-height:calc(440px + 72px)}
+  /* Le bandeau du haut est recoloré (voir .site-head plus bas) dans un gris
+     proche de la teinte de la photo, plutôt que d'agrandir la section hero
+     pour faire passer la photo dessous : ça gardait la même zone visible
+     mais zoomait davantage dedans (object-fit:cover sur une boîte plus
+     haute), ce qui la faisait paraître plus petite/plus recadrée. */
+  .site-head{background:rgba(26,24,20,.55)}
   .rep-hero img.rep-hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;filter:brightness(.55)}
   .rep-hero-content{position:relative;z-index:1;width:100%;max-width:640px;padding:0 1.2rem;text-align:center}
   .rep-hero h1{color:#fff;font-family:'Fraunces',serif;font-size:2.1rem;margin:0 0 .3rem;text-shadow:0 2px 16px rgba(0,0,0,.4)}
@@ -130,7 +132,6 @@
   .rep-avis-txt{font-size:.85rem;color:var(--mid);margin-top:.3rem;line-height:1.4}
   @media (max-width:640px){
     .rep-hero{min-height:360px}
-    .rep-hero:not(.rep-hero-skel){min-height:calc(360px + 72px)}
     .rep-hero h1{font-size:1.6rem}
   }
 </style>
@@ -148,7 +149,7 @@
       <span class="sk-icon sk-shimmer"></span>
     </span>
   </div></div>
-  <section class="rep-hero rep-hero-skel" style="background:#1a1a1a">
+  <section class="rep-hero" style="background:#1a1a1a">
     <div class="rep-hero-content">
       <span class="sk-bar sk-shimmer" style="display:block;height:34px;width:70%;margin:0 auto 10px"></span>
       <span class="sk-bar sk-shimmer" style="display:block;height:16px;width:85%;margin:0 auto 22px"></span>
