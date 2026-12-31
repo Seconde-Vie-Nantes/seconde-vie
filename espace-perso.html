@@ -90,6 +90,8 @@ nav button{flex:1;border:0;background:none;padding:10px 2px;font-family:inherit;
 .cat-photo img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
 #catPhotoViewOv{cursor:zoom-out}
 .cat-photo-del{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:0;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.cat-photo-crop{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:0;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.cat-photo-crop svg{width:11px;height:11px}
 .cat-photo-add{width:56px;height:56px;border-radius:10px;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1;color:var(--mid);cursor:pointer;position:relative;flex:none}
 .cat-crop-stage{position:relative;max-height:60vh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#111;border-radius:12px;touch-action:none}
 .cat-crop-stage img{max-width:100%;max-height:60vh;display:block;user-select:none;-webkit-user-drag:none}
@@ -15087,7 +15089,7 @@ function catPhotoThumbsHtml(r) {
   const imgs = Array.isArray(r.images) ? r.images : [];
   const items = imgs.map((u, i) => {
     const url = esc(catPhotoUrl(u));
-    return '<div class="cat-photo"><img src="' + url + '" alt="" loading="lazy" onclick="event.stopPropagation();catPhotoView(\'' + url + '\')"><button type="button" class="cat-photo-del" title="Retirer la photo" aria-label="Retirer la photo" onclick="event.stopPropagation();catPhotoDel(\'' + r.id + "'," + i + ')">' + ICON_X + "</button></div>";
+    return '<div class="cat-photo"><img src="' + url + '" alt="" loading="lazy" onclick="event.stopPropagation();catPhotoView(\'' + url + '\')"><button type="button" class="cat-photo-crop" title="Rogner à nouveau" aria-label="Rogner à nouveau" onclick="event.stopPropagation();catPhotoRecrop(\'' + r.id + "'," + i + ')">' + ICON_EDIT + '</button><button type="button" class="cat-photo-del" title="Retirer la photo" aria-label="Retirer la photo" onclick="event.stopPropagation();catPhotoDel(\'' + r.id + "'," + i + ')">' + ICON_X + "</button></div>";
   }).join("");
   const add = '<label class="cat-photo-add" title="Ajouter une photo" aria-label="Ajouter une photo">+<input type="file" accept="image/*" onclick="event.stopPropagation()" onchange="catPhotoPick(\'' + r.id + '\',this)" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></label>';
   return '<div class="cat-photos" onclick="event.stopPropagation()">' + items + add + "</div>";
@@ -15110,6 +15112,21 @@ function catPhotoPick(id, input) {
     return;
   }
   catCropOpen(id, f);
+}
+async function catPhotoRecrop(id, idx) {
+  const r = (S.catalogue || []).find((x) => x.id === id);
+  if (!r || !Array.isArray(r.images) || !r.images[idx]) return;
+  const ancien = r.images[idx];
+  let blob;
+  try {
+    const resp = await fetch(catPhotoUrl(ancien));
+    if (!resp.ok) throw new Error();
+    blob = await resp.blob();
+  } catch (e) {
+    toast("Impossible de récupérer cette photo pour la rogner.");
+    return;
+  }
+  catCropOpen(id, blob, { replaceIndex: idx, ancien });
 }
 async function catPhotoDel(id, idx) {
   const r = (S.catalogue || []).find((x) => x.id === id);
@@ -15138,9 +15155,9 @@ async function catPhotoDel(id, idx) {
 // l'image choisie, indépendant du cycle de rendu habituel (render()/catBodyHtml())
 // pour que le glisser-déposer reste fluide pendant l'interaction.
 var CAT_CROP = null;
-function catCropOpen(id, file) {
-  CAT_CROP = { id, url: URL.createObjectURL(file) };
-  const html = '<div class="modal" id="catCropOv"><div class="card" style="max-width:480px;width:100%">' + '<div class="row" style="align-items:center"><div class="t" style="font-size:17px">Rogner la photo</div><button type="button" class="chip" aria-label="Fermer" onclick="catCropCancel()">✕</button></div>' + '<div class="cat-crop-stage" id="catCropStage"><img id="catCropImg" src="' + CAT_CROP.url + '" draggable="false" alt="">' + '<div class="cat-crop-rect" id="catCropRect"><div class="cat-crop-h" data-h="nw"></div><div class="cat-crop-h" data-h="ne"></div><div class="cat-crop-h" data-h="sw"></div><div class="cat-crop-h" data-h="se"></div></div></div>' + '<p class="m" style="margin:8px 0 0">Fais glisser le cadre pour choisir la zone à garder, ou ses coins pour redimensionner.</p>' + '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn" onclick="catCropConfirm()">Rogner et enregistrer</button><button type="button" class="btn ghost" onclick="catCropCancel()">Annuler</button></div>' + '<div class="err" id="catCropErr"></div>' + "</div></div>";
+function catCropOpen(id, file, opts) {
+  CAT_CROP = { id, url: URL.createObjectURL(file), replaceIndex: opts && opts.replaceIndex != null ? opts.replaceIndex : null, ancien: opts ? opts.ancien : null };
+  const html = '<div class="modal" id="catCropOv"><div class="card" style="max-width:480px;width:100%">' + '<div class="row" style="align-items:center"><div class="t" style="font-size:17px">' + (CAT_CROP.replaceIndex != null ? "Rogner à nouveau" : "Rogner la photo") + '</div><button type="button" class="chip" aria-label="Fermer" onclick="catCropCancel()">✕</button></div>' + '<div class="cat-crop-stage" id="catCropStage"><img id="catCropImg" src="' + CAT_CROP.url + '" draggable="false" alt="">' + '<div class="cat-crop-rect" id="catCropRect"><div class="cat-crop-h" data-h="nw"></div><div class="cat-crop-h" data-h="ne"></div><div class="cat-crop-h" data-h="sw"></div><div class="cat-crop-h" data-h="se"></div></div></div>' + '<p class="m" style="margin:8px 0 0">Fais glisser le cadre pour choisir la zone à garder, ou ses coins pour redimensionner.</p>' + '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn" onclick="catCropConfirm()">Rogner et enregistrer</button><button type="button" class="btn ghost" onclick="catCropCancel()">Annuler</button></div>' + '<div class="err" id="catCropErr"></div>' + "</div></div>";
   document.body.insertAdjacentHTML("beforeend", html);
   const img = $("catCropImg");
   const onReady = () => catCropInit();
@@ -15248,15 +15265,18 @@ async function catCropConfirm() {
     if (errEl) errEl.textContent = "Le rognage a échoué, réessaie.";
     return;
   }
-  const id = CAT_CROP.id;
+  const id = CAT_CROP.id, replaceIndex = CAT_CROP.replaceIndex, ancien = CAT_CROP.ancien;
   const r = (S.catalogue || []).find((x) => x.id === id);
   if (DEMO) {
-    const imgs = (r && Array.isArray(r.images) ? r.images.slice() : []).concat([URL.createObjectURL(blob)]);
+    const imgs = r && Array.isArray(r.images) ? r.images.slice() : [];
+    const demoUrl = URL.createObjectURL(blob);
+    if (replaceIndex != null && imgs[replaceIndex] != null) imgs[replaceIndex] = demoUrl;
+    else imgs.push(demoUrl);
     if (r) r.images = imgs;
     catCropCancel();
     const el = $("catBody");
     if (el) el.innerHTML = catBodyHtml();
-    toast("Photo ajoutée.");
+    toast(replaceIndex != null ? "Photo rognée." : "Photo ajoutée.");
     return;
   }
   if (errEl) errEl.textContent = "";
@@ -15266,17 +15286,21 @@ async function catCropConfirm() {
     if (errEl) errEl.textContent = "Image non envoyée : " + msgErr(up.error);
     return;
   }
-  const imgs = (r && Array.isArray(r.images) ? r.images.slice() : []).concat([path]);
+  const imgs = r && Array.isArray(r.images) ? r.images.slice() : [];
+  if (replaceIndex != null && imgs[replaceIndex] != null) imgs[replaceIndex] = path;
+  else imgs.push(path);
   const { error } = await SB.from("catalogue").update({ images: imgs }).eq("id", id);
   if (error) {
     if (errEl) errEl.textContent = "Enregistrement impossible : " + msgErr(error);
+    await SB.storage.from(PHOTO_BUCKET).remove([path]).catch(() => {});
     return;
   }
   if (r) r.images = imgs;
+  if (replaceIndex != null && ancien && !/^(https?:|assets\/)/.test(ancien)) await SB.storage.from(PHOTO_BUCKET).remove([ancien]).catch(() => {});
   catCropCancel();
   const el = $("catBody");
   if (el) el.innerHTML = catBodyHtml();
-  toast("Photo ajoutée.");
+  toast(replaceIndex != null ? "Photo rognée." : "Photo ajoutée.");
 }
 function catCropCancel() {
   const ov = $("catCropOv");
