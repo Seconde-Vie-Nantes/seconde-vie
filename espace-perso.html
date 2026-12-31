@@ -87,7 +87,8 @@ nav button{flex:1;border:0;background:none;padding:10px 2px;font-family:inherit;
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
 .cat-photos{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .cat-photo{position:relative;width:56px;height:56px;border-radius:10px;overflow:hidden;border:1px solid var(--line);flex:none}
-.cat-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.cat-photo img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+#catPhotoViewOv{cursor:zoom-out}
 .cat-photo-del{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:0;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
 .cat-photo-add{width:56px;height:56px;border-radius:10px;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1;color:var(--mid);cursor:pointer;position:relative;flex:none}
 .cat-crop-stage{position:relative;max-height:60vh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#111;border-radius:12px;touch-action:none}
@@ -15075,14 +15076,30 @@ function catRow(r) {
 
 // ---- Photos d'une prestation du catalogue (galerie + ajout avec rognage) ----
 function catPhotoUrl(p) {
-  if (/^(blob:|data:|https?:)/.test(p)) return p;
+  // Deux conventions de stockage coexistent : les photos ajoutées par ce nouvel
+  // outil vont dans le bucket Supabase "photos" (chemin court, ex. "catalogue/<id>/..."),
+  // tandis que certaines photos existantes sont des fichiers statiques du dépôt
+  // (chemin commençant par "assets/", servis tels quels par GitHub Pages).
+  if (/^(blob:|data:|https?:|assets\/)/.test(p)) return p;
   return SB.storage.from(PHOTO_BUCKET).getPublicUrl(p).data.publicUrl;
 }
 function catPhotoThumbsHtml(r) {
   const imgs = Array.isArray(r.images) ? r.images : [];
-  const items = imgs.map((u, i) => '<div class="cat-photo"><img src="' + esc(catPhotoUrl(u)) + '" alt="" loading="lazy"><button type="button" class="cat-photo-del" title="Retirer la photo" aria-label="Retirer la photo" onclick="event.stopPropagation();catPhotoDel(\'' + r.id + "'," + i + ')">' + ICON_X + "</button></div>").join("");
+  const items = imgs.map((u, i) => {
+    const url = esc(catPhotoUrl(u));
+    return '<div class="cat-photo"><img src="' + url + '" alt="" loading="lazy" onclick="event.stopPropagation();catPhotoView(\'' + url + '\')"><button type="button" class="cat-photo-del" title="Retirer la photo" aria-label="Retirer la photo" onclick="event.stopPropagation();catPhotoDel(\'' + r.id + "'," + i + ')">' + ICON_X + "</button></div>";
+  }).join("");
   const add = '<label class="cat-photo-add" title="Ajouter une photo" aria-label="Ajouter une photo">+<input type="file" accept="image/*" onclick="event.stopPropagation()" onchange="catPhotoPick(\'' + r.id + '\',this)" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></label>';
   return '<div class="cat-photos" onclick="event.stopPropagation()">' + items + add + "</div>";
+}
+function catPhotoView(url) {
+  const ov = document.createElement("div");
+  ov.className = "modal";
+  ov.id = "catPhotoViewOv";
+  ov.style.zIndex = "30";
+  ov.innerHTML = '<img src="' + url + '" alt="" style="max-width:100%;max-height:90vh;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.4)">';
+  ov.onclick = () => ov.remove();
+  document.body.appendChild(ov);
 }
 function catPhotoPick(id, input) {
   const f = input.files && input.files[0];
@@ -15112,7 +15129,7 @@ async function catPhotoDel(id, idx) {
     return;
   }
   r.images = imgs.length ? imgs : null;
-  if (removed && !/^https?:/.test(removed)) await SB.storage.from(PHOTO_BUCKET).remove([removed]).catch(() => {});
+  if (removed && !/^(https?:|assets\/)/.test(removed)) await SB.storage.from(PHOTO_BUCKET).remove([removed]).catch(() => {});
   const el = $("catBody");
   if (el) el.innerHTML = catBodyHtml();
 }
