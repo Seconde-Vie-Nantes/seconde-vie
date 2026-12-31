@@ -85,6 +85,19 @@ label{display:block;font-size:13px;font-weight:600;margin:8px 0 3px}
 nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom);background:var(--surf);border-top:1px solid var(--line);box-shadow:0 100px 0 0 var(--surf);display:flex;z-index:5}
 nav button{flex:1;border:0;background:none;padding:10px 2px;font-family:inherit;font-weight:600;font-size:12px;color:var(--mut);cursor:pointer}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.cat-photos{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.cat-photo{position:relative;width:56px;height:56px;border-radius:10px;overflow:hidden;border:1px solid var(--line);flex:none}
+.cat-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.cat-photo-del{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:0;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.cat-photo-add{width:56px;height:56px;border-radius:10px;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1;color:var(--mid);cursor:pointer;position:relative;flex:none}
+.cat-crop-stage{position:relative;max-height:60vh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#111;border-radius:12px;touch-action:none}
+.cat-crop-stage img{max-width:100%;max-height:60vh;display:block;user-select:none;-webkit-user-drag:none}
+.cat-crop-rect{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.45);cursor:move;touch-action:none}
+.cat-crop-h{position:absolute;width:16px;height:16px;background:#fff;border:2px solid #222;border-radius:50%;touch-action:none}
+.cat-crop-h[data-h="nw"]{left:-8px;top:-8px;cursor:nwse-resize}
+.cat-crop-h[data-h="ne"]{right:-8px;top:-8px;cursor:nesw-resize}
+.cat-crop-h[data-h="sw"]{left:-8px;bottom:-8px;cursor:nesw-resize}
+.cat-crop-h[data-h="se"]{right:-8px;bottom:-8px;cursor:nwse-resize}
 .embed-ov{position:fixed;inset:0;background:#15201a;z-index:25;display:flex;flex-direction:column}
 .embed-ov.hide{display:none}
 .embed-bar{flex:none;display:flex;align-items:center;gap:10px;padding:10px 14px;background:#1F2A24;color:#fff;font-family:Inter,system-ui,sans-serif}
@@ -15055,9 +15068,204 @@ function catRow(r) {
     const qmode = "<label>Qualités</label><select onchange=\"catEditQModeToggle('" + r.id + "',this.value)\"><option value=\"simple\"" + (hasQual ? "" : " selected") + ">Une qualité</option><option value=\"multi\"" + (hasQual ? " selected" : "") + ">Plusieurs qualités</option></select>";
     const simpleBox = '<div id="catSimpleBox' + r.id + '" style="display:' + (hasQual ? "none" : "block") + '"><div class="two" style="margin-top:8px"><div><label>Durée de réparation</label><input id="catDu' + r.id + '" value="' + esc(r.duree || "") + '" placeholder="Ex. 1h"></div><div><label>Prix (€)</label><input id="catPx' + r.id + '" inputmode="decimal" value="' + esc(r.prix == null ? "" : r.prix) + '" placeholder="à définir"></div></div>' + catPiecesBlocHtml(r, true) + "</div>";
     const multiBox = '<div id="catMultiBox' + r.id + '" style="display:' + (hasQual ? "block" : "none") + '">' + catQualBlocHtml(r, true) + "</div>";
-    return '<div class="card">' + entete + natureFieldsHtml("cat" + r.id, r.nature || "", r.type_rep || "", r.titre || "") + qmode + simpleBox + multiBox + '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn" onclick="catSaveEdit(\'' + r.id + '\')">Enregistrer</button><button class="btn ghost" onclick="catEditToggle(\'' + r.id + '\')">Annuler</button></div><div class="err" id="catErr' + r.id + '"></div></div>';
+    return '<div class="card">' + entete + catPhotoThumbsHtml(r) + natureFieldsHtml("cat" + r.id, r.nature || "", r.type_rep || "", r.titre || "") + qmode + simpleBox + multiBox + '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn" onclick="catSaveEdit(\'' + r.id + '\')">Enregistrer</button><button class="btn ghost" onclick="catEditToggle(\'' + r.id + '\')">Annuler</button></div><div class="err" id="catErr' + r.id + '"></div></div>';
   }
-  return '<div class="card" style="min-height:72px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center">' + entete + (hasQual ? catQualBlocHtml(r, false) : catPiecesBlocHtml(r, false)) + "</div>";
+  return '<div class="card" style="min-height:72px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center">' + entete + catPhotoThumbsHtml(r) + (hasQual ? catQualBlocHtml(r, false) : catPiecesBlocHtml(r, false)) + "</div>";
+}
+
+// ---- Photos d'une prestation du catalogue (galerie + ajout avec rognage) ----
+function catPhotoUrl(p) {
+  if (/^(blob:|data:|https?:)/.test(p)) return p;
+  return SB.storage.from(PHOTO_BUCKET).getPublicUrl(p).data.publicUrl;
+}
+function catPhotoThumbsHtml(r) {
+  const imgs = Array.isArray(r.images) ? r.images : [];
+  const items = imgs.map((u, i) => '<div class="cat-photo"><img src="' + esc(catPhotoUrl(u)) + '" alt="" loading="lazy"><button type="button" class="cat-photo-del" title="Retirer la photo" aria-label="Retirer la photo" onclick="event.stopPropagation();catPhotoDel(\'' + r.id + "'," + i + ')">' + ICON_X + "</button></div>").join("");
+  const add = '<label class="cat-photo-add" title="Ajouter une photo" aria-label="Ajouter une photo">+<input type="file" accept="image/*" onclick="event.stopPropagation()" onchange="catPhotoPick(\'' + r.id + '\',this)" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></label>';
+  return '<div class="cat-photos" onclick="event.stopPropagation()">' + items + add + "</div>";
+}
+function catPhotoPick(id, input) {
+  const f = input.files && input.files[0];
+  input.value = "";
+  if (!f) return;
+  if (!/^image\//.test(f.type || "")) {
+    toast("Choisis une image.");
+    return;
+  }
+  catCropOpen(id, f);
+}
+async function catPhotoDel(id, idx) {
+  const r = (S.catalogue || []).find((x) => x.id === id);
+  if (!r || !Array.isArray(r.images) || !r.images[idx]) return;
+  if (!confirm("Retirer cette photo ?")) return;
+  const imgs = r.images.slice();
+  const removed = imgs.splice(idx, 1)[0];
+  if (DEMO) {
+    r.images = imgs.length ? imgs : null;
+    const el = $("catBody");
+    if (el) el.innerHTML = catBodyHtml();
+    return;
+  }
+  const { error } = await SB.from("catalogue").update({ images: imgs.length ? imgs : null }).eq("id", id);
+  if (error) {
+    toast("Erreur : " + msgErr(error));
+    return;
+  }
+  r.images = imgs.length ? imgs : null;
+  if (removed && !/^https?:/.test(removed)) await SB.storage.from(PHOTO_BUCKET).remove([removed]).catch(() => {});
+  const el = $("catBody");
+  if (el) el.innerHTML = catBodyHtml();
+}
+
+// Rognage d'une photo avant envoi : un cadre déplaçable/redimensionnable par-dessus
+// l'image choisie, indépendant du cycle de rendu habituel (render()/catBodyHtml())
+// pour que le glisser-déposer reste fluide pendant l'interaction.
+var CAT_CROP = null;
+function catCropOpen(id, file) {
+  CAT_CROP = { id, url: URL.createObjectURL(file) };
+  const html = '<div class="modal" id="catCropOv"><div class="card" style="max-width:480px;width:100%">' + '<div class="row" style="align-items:center"><div class="t" style="font-size:17px">Rogner la photo</div><button type="button" class="chip" aria-label="Fermer" onclick="catCropCancel()">✕</button></div>' + '<div class="cat-crop-stage" id="catCropStage"><img id="catCropImg" src="' + CAT_CROP.url + '" draggable="false" alt="">' + '<div class="cat-crop-rect" id="catCropRect"><div class="cat-crop-h" data-h="nw"></div><div class="cat-crop-h" data-h="ne"></div><div class="cat-crop-h" data-h="sw"></div><div class="cat-crop-h" data-h="se"></div></div></div>' + '<p class="m" style="margin:8px 0 0">Fais glisser le cadre pour choisir la zone à garder, ou ses coins pour redimensionner.</p>' + '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn" onclick="catCropConfirm()">Rogner et enregistrer</button><button type="button" class="btn ghost" onclick="catCropCancel()">Annuler</button></div>' + '<div class="err" id="catCropErr"></div>' + "</div></div>";
+  document.body.insertAdjacentHTML("beforeend", html);
+  const img = $("catCropImg");
+  const onReady = () => catCropInit();
+  if (img.complete && img.naturalWidth) onReady();
+  else img.onload = onReady;
+}
+function catCropInit() {
+  const img = $("catCropImg"), rectEl = $("catCropRect");
+  if (!img || !rectEl) return;
+  const w = img.clientWidth, h = img.clientHeight;
+  const minSize = 32;
+  const rect = { x: w * 0.1, y: h * 0.1, w: w * 0.8, h: h * 0.8 };
+  const applyRect = () => {
+    rectEl.style.left = rect.x + "px";
+    rectEl.style.top = rect.y + "px";
+    rectEl.style.width = rect.w + "px";
+    rectEl.style.height = rect.h + "px";
+  };
+  const clamp = () => {
+    if (rect.w > w) rect.w = w;
+    if (rect.h > h) rect.h = h;
+    if (rect.x < 0) rect.x = 0;
+    if (rect.y < 0) rect.y = 0;
+    if (rect.x + rect.w > w) rect.x = w - rect.w;
+    if (rect.y + rect.h > h) rect.y = h - rect.h;
+  };
+  clamp();
+  applyRect();
+  let mode = null, sx = 0, sy = 0, start = null;
+  const ptOf = (e) => (e.touches && e.touches[0]) || e;
+  const onMove = (e) => {
+    if (!mode) return;
+    e.preventDefault();
+    const pt = ptOf(e);
+    const dx = pt.clientX - sx, dy = pt.clientY - sy;
+    if (mode === "move") {
+      rect.x = start.x + dx;
+      rect.y = start.y + dy;
+    } else {
+      if (mode.indexOf("w") > -1) {
+        rect.x = start.x + dx;
+        rect.w = start.w - dx;
+      }
+      if (mode.indexOf("e") > -1) rect.w = start.w + dx;
+      if (mode.indexOf("n") > -1) {
+        rect.y = start.y + dy;
+        rect.h = start.h - dy;
+      }
+      if (mode.indexOf("s") > -1) rect.h = start.h + dy;
+      if (rect.w < minSize) {
+        if (mode.indexOf("w") > -1) rect.x = start.x + start.w - minSize;
+        rect.w = minSize;
+      }
+      if (rect.h < minSize) {
+        if (mode.indexOf("n") > -1) rect.y = start.y + start.h - minSize;
+        rect.h = minSize;
+      }
+    }
+    clamp();
+    applyRect();
+  };
+  const onUp = () => {
+    mode = null;
+    document.removeEventListener("mousemove", onMove);
+    document.removeEventListener("mouseup", onUp);
+    document.removeEventListener("touchmove", onMove);
+    document.removeEventListener("touchend", onUp);
+  };
+  const onDown = (handle) => (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    mode = handle || "move";
+    const pt = ptOf(e);
+    sx = pt.clientX;
+    sy = pt.clientY;
+    start = { x: rect.x, y: rect.y, w: rect.w, h: rect.h };
+    document.addEventListener("mousemove", onMove);
+    document.addEventListener("mouseup", onUp);
+    document.addEventListener("touchmove", onMove, { passive: false });
+    document.addEventListener("touchend", onUp);
+  };
+  rectEl.onmousedown = onDown(null);
+  rectEl.ontouchstart = onDown(null);
+  Array.prototype.forEach.call(rectEl.querySelectorAll(".cat-crop-h"), (hEl) => {
+    hEl.onmousedown = onDown(hEl.dataset.h);
+    hEl.ontouchstart = onDown(hEl.dataset.h);
+  });
+  CAT_CROP.getRectNatural = () => {
+    const kx = img.naturalWidth / img.clientWidth, ky = img.naturalHeight / img.clientHeight;
+    return { x: rect.x * kx, y: rect.y * ky, w: rect.w * kx, h: rect.h * ky };
+  };
+}
+async function catCropConfirm() {
+  if (!CAT_CROP) return;
+  const img = $("catCropImg"), errEl = $("catCropErr");
+  const nat = CAT_CROP.getRectNatural();
+  const c = document.createElement("canvas");
+  const k = Math.min(1, 1280 / Math.max(nat.w, nat.h));
+  c.width = Math.max(1, Math.round(nat.w * k));
+  c.height = Math.max(1, Math.round(nat.h * k));
+  const ctx = c.getContext("2d");
+  ctx.drawImage(img, nat.x, nat.y, nat.w, nat.h, 0, 0, c.width, c.height);
+  const blob = await new Promise((res) => c.toBlob(res, "image/jpeg", 0.85));
+  if (!blob) {
+    if (errEl) errEl.textContent = "Le rognage a échoué, réessaie.";
+    return;
+  }
+  const id = CAT_CROP.id;
+  const r = (S.catalogue || []).find((x) => x.id === id);
+  if (DEMO) {
+    const imgs = (r && Array.isArray(r.images) ? r.images.slice() : []).concat([URL.createObjectURL(blob)]);
+    if (r) r.images = imgs;
+    catCropCancel();
+    const el = $("catBody");
+    if (el) el.innerHTML = catBodyHtml();
+    toast("Photo ajoutée.");
+    return;
+  }
+  if (errEl) errEl.textContent = "";
+  const path = "catalogue/" + id + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".jpg";
+  const up = await SB.storage.from(PHOTO_BUCKET).upload(path, blob, { contentType: "image/jpeg" });
+  if (up.error) {
+    if (errEl) errEl.textContent = "Image non envoyée : " + msgErr(up.error);
+    return;
+  }
+  const imgs = (r && Array.isArray(r.images) ? r.images.slice() : []).concat([path]);
+  const { error } = await SB.from("catalogue").update({ images: imgs }).eq("id", id);
+  if (error) {
+    if (errEl) errEl.textContent = "Enregistrement impossible : " + msgErr(error);
+    return;
+  }
+  if (r) r.images = imgs;
+  catCropCancel();
+  const el = $("catBody");
+  if (el) el.innerHTML = catBodyHtml();
+  toast("Photo ajoutée.");
+}
+function catCropCancel() {
+  const ov = $("catCropOv");
+  if (ov) ov.remove();
+  if (CAT_CROP && CAT_CROP.url) URL.revokeObjectURL(CAT_CROP.url);
+  CAT_CROP = null;
 }
 function natureToggle(prefix) {
   const autre = $(prefix + "Nat") && $(prefix + "Nat").value === "Autre";

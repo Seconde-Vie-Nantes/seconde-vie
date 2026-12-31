@@ -584,7 +584,7 @@
     var listHtml = items.length ? items.map(function(it){
       var attr = it.model!=null
         ? 'data-kind="model" data-model="'+esc(it.model)+'"'
-        : 'data-kind="drill" data-label="'+esc(it.label)+'"';
+        : 'data-kind="drill" data-next="'+esc(JSON.stringify(it.next))+'"';
       var ct = it.unit ? (it.count+' '+it.unit+(it.count>1?'s':'')) : (it.count+' prestation'+(it.count>1?'s':''));
       var sub = it.sub ? '<div class="ct">'+esc(it.sub)+' · '+ct+'</div>' : '<div class="ct">'+ct+'</div>';
       return '<div class="rep-device-item" '+attr+'><div><div class="nm">'+esc(it.label)+'</div>'+sub+'</div>'+(it.model==null?'<span class="chev">›</span>':'')+'</div>';
@@ -607,8 +607,8 @@
     document.getElementById('repDeviceBurger').classList.remove('is-active');
     document.querySelector('.rep-device-bar').classList.remove('is-active');
   }
-  function deviceMenuDrillTo(label){
-    DEVICE_PATH = DEVICE_PATH.concat([label]);
+  function deviceMenuDrillTo(next){
+    DEVICE_PATH = next;
     DEVICE_FILTER_TXT = '';
     document.getElementById('repDeviceSearch').value='';
     updateDeviceClearBtn();
@@ -654,7 +654,7 @@
     var item = e.target.closest('.rep-device-item');
     if(!item) return;
     if(item.dataset.kind==='model') deviceMenuPickModel(item.dataset.model);
-    else deviceMenuDrillTo(item.dataset.label);
+    else deviceMenuDrillTo(JSON.parse(item.dataset.next));
   });
 
   document.addEventListener('click', function(e){

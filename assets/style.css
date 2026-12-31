@@ -139,7 +139,7 @@ button{font-family:inherit}
 .catbar{position:sticky;top:72px;z-index:90;isolation:isolate;background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border-bottom:1px solid rgba(255,255,255,.4)}
 .catbar::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(135deg,rgba(255,255,255,.25) 0%,rgba(255,255,255,0) 40%)}
 @media (prefers-reduced-transparency: reduce){ .catbar{background:#f2f4f1;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none} .catbar::before{display:none} }
-.catbar-in{display:flex;gap:.5rem;padding:.85rem 0;overflow-x:auto;scrollbar-width:none}
+.catbar-in{display:flex;gap:.5rem;padding-top:.85rem;padding-bottom:.85rem;overflow-x:auto;scrollbar-width:none}
 .catbar-in::-webkit-scrollbar{display:none}
 .cat{white-space:nowrap;padding:.5rem 1.1rem;border-radius:50px;cursor:pointer;border:1px solid var(--line);background:var(--surface);font-size:.9rem;font-weight:600;color:var(--mid);transition:all .18s;flex-shrink:0}
 .cat:hover{border-color:var(--leaf-soft)}
@@ -200,7 +200,7 @@ body.admin .card-admin{display:flex}
 body.admin .fab{display:flex}
 
 .site-foot{background:#3a3a38;color:rgba(255,255,255,.85);margin-top:auto}
-.foot-in{display:flex;flex-wrap:wrap;gap:1.5rem;justify-content:space-between;align-items:center;padding:1.75rem 0}
+.foot-in{display:flex;flex-wrap:wrap;gap:1.5rem;justify-content:space-between;align-items:center;padding-top:1.75rem;padding-bottom:1.75rem}
 .foot-in a{color:#fff;text-decoration:none;font-weight:600}
 .foot-in a:hover{text-decoration:underline}
 .foot-links{display:flex;gap:1.25rem;flex-wrap:wrap;font-size:.85rem}
