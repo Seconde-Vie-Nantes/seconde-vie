@@ -40,7 +40,7 @@
   .rep-search-icon{position:absolute;top:50%;left:1.2rem;transform:translateY(-50%);color:#9a9a9a;pointer-events:none}
   .rep-results{position:absolute;top:calc(100% + .6rem);left:0;right:0;background:#fff;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.28);text-align:left;overflow:hidden;z-index:5;display:none;max-height:420px;overflow-y:auto}
   .rep-results.is-open{display:block}
-  .rep-result{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.75rem 1.1rem;border-bottom:1px solid var(--mist);cursor:default}
+  .rep-result{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.75rem 1.1rem;border-bottom:1px solid var(--mist);cursor:default;text-decoration:none;color:inherit}
   .rep-result:last-child{border-bottom:none}
   .rep-result:hover{background:var(--mist)}
   .rep-result-name{font-weight:600;font-size:.94rem;color:var(--ink)}
@@ -76,7 +76,7 @@
   .rep-group{margin-bottom:1.8rem}
   .rep-group-title{font-weight:700;font-size:1rem;margin:0 0 .6rem;padding-bottom:.4rem;border-bottom:2px solid var(--ink)}
   .rep-rows{display:flex;flex-direction:column;border-radius:var(--radius-sm);overflow:hidden;border:1px solid var(--mist)}
-  .rep-row{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem 1rem;background:#fff;border-bottom:1px solid var(--mist);cursor:pointer;transition:background .12s}
+  .rep-row{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem 1rem;background:#fff;border-bottom:1px solid var(--mist);cursor:pointer;transition:background .12s;text-decoration:none;color:inherit}
   .rep-row:last-child{border-bottom:none}
   .rep-row:nth-child(even){background:var(--sand,#faf9f6)}
   .rep-row:hover{background:var(--mist)}
@@ -439,7 +439,7 @@
       html += scored.map(function(x){
         var r=x.r;
         var meta=[targetLabel(r),r.modele].filter(Boolean).join(' · ');
-        return '<div class="rep-result" onclick="repShowDetail(\''+esc(r.id)+'\')"><div class="rep-result-left"><div class="rep-result-name">'+esc(r.reparation||r.titre||'')+'</div><div class="rep-result-meta">'+esc(meta)+'</div></div><div class="rep-result-price">'+esc(priceLabel(r))+'</div></div>';
+        return '<a class="rep-result" href="'+repHref(r)+'" onclick="return repRowClick(event,\''+esc(r.id)+'\')"><div class="rep-result-left"><div class="rep-result-name">'+esc(r.reparation||r.titre||'')+'</div><div class="rep-result-meta">'+esc(meta)+'</div></div><div class="rep-result-price">'+esc(priceLabel(r))+'</div></a>';
       }).join('');
     }
     box.innerHTML = html;
@@ -557,7 +557,7 @@
         rows.map(function(r){
           var meta=[r.modele,r.categorie].filter(Boolean).join(' · ');
           var duree=dureeLabel(r);
-          return '<div class="rep-row" onclick="repShowDetail(\''+esc(r.id)+'\')"><div class="rep-row-left"><div class="rep-row-name">'+esc(r.reparation||r.titre||'')+'</div><div class="rep-row-meta">'+esc(meta)+'</div></div><div class="rep-row-right"><div class="rep-row-price">'+esc(priceLabel(r))+'</div>'+(duree?'<div class="rep-row-duree">'+esc(duree)+'</div>':'')+'</div></div>';
+          return '<a class="rep-row" href="'+repHref(r)+'" onclick="return repRowClick(event,\''+esc(r.id)+'\')"><div class="rep-row-left"><div class="rep-row-name">'+esc(r.reparation||r.titre||'')+'</div><div class="rep-row-meta">'+esc(meta)+'</div></div><div class="rep-row-right"><div class="rep-row-price">'+esc(priceLabel(r))+'</div>'+(duree?'<div class="rep-row-duree">'+esc(duree)+'</div>':'')+'</div></a>';
         }).join('')+
       '</div></div>';
     }).join('');
@@ -911,6 +911,21 @@
     return html;
   }
 
+  // URL publique dédiée d'une prestation (fiche indexable/partageable, voir
+  // prestation.html) : utilisée comme vrai href sur les cartes, pour qu'un
+  // clic simple ouvre toujours la popup (comportement inchangé), mais qu'un
+  // clic droit / Ctrl+clic / clic molette fonctionne comme un vrai lien.
+  function repHref(r){
+    return r.slug ? 'prestation.html?r='+encodeURIComponent(r.slug) : 'index.html';
+  }
+  window.repRowClick = function(e, id){
+    // Laisse le navigateur gérer normalement l'ouverture dans un nouvel
+    // onglet / une nouvelle fenêtre (Ctrl/Cmd/Shift+clic, clic molette).
+    if(e.ctrlKey || e.metaKey || e.shiftKey || e.button===1) return true;
+    e.preventDefault();
+    repShowDetail(id);
+    return false;
+  };
   window.repShowDetail = function(id){
     var r = PRESTATIONS_BY_ID[id];
     if(!r) return;
@@ -944,7 +959,7 @@
     if(target) target.scrollIntoView({behavior:'smooth', block:'start'});
   };
 
-  fetch(SUPABASE_URL+'/rest/v1/catalogue?select=id,appareil,cible,categorie,modele,reparation,prix,duree,joy,type_rep,nature,titre,qualites,images', {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}}).then(function(r){return r.ok?r.json():Promise.reject(new Error('http '+r.status));}).then(function(data){
+  fetch(SUPABASE_URL+'/rest/v1/catalogue?select=id,appareil,cible,categorie,modele,reparation,prix,duree,joy,type_rep,nature,titre,qualites,images,slug', {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}}).then(function(r){return r.ok?r.json():Promise.reject(new Error('http '+r.status));}).then(function(data){
     PRESTATIONS = data||[];
     PRESTATIONS.forEach(function(r){PRESTATIONS_BY_ID[r.id]=r;});
     populateModelSelect();

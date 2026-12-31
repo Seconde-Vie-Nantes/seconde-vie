@@ -15403,6 +15403,27 @@ function natureCollecter(prefix, err, modele) {
   }
   return { nat, ty, titre, rep: nat + " " + (titre ? titre.toLowerCase() : ty.toLowerCase()) + (modele ? " " + modele : "") };
 }
+/* Slug lisible utilisé dans l'URL publique de la fiche réparation
+   (prestation.html?r=<slug>) — même logique que côté public, pour que le
+   slug généré ici reste cohérent avec ce qui serait recalculé ailleurs. */
+function slugify(s) {
+  return (s || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/-{2,}/g, "-")
+    .replace(/^-|-$/g, "") || "reparation";
+}
+function catSlugUnique(base) {
+  const existants = new Set((S.catalogue || []).map((r) => r.slug).filter(Boolean));
+  let slug = base, n = 2;
+  while (existants.has(slug)) {
+    slug = base + "-" + n;
+    n++;
+  }
+  return slug;
+}
 function catNomIncomplet(r) {
   return !r.nature || !r.modele || !((r.titre && r.titre.trim()) || (r.type_rep && r.type_rep.trim()));
 }
@@ -15488,7 +15509,8 @@ async function addCat() {
     btn.disabled = true;
     btn.textContent = "Ajout en cours…";
   }
-  const { error } = await SB.from("catalogue").insert({ appareil: CAT_NEW.app, categorie: CAT_NEW.cat, modele: CAT_NEW.mod, reparation: n.rep, prix: pr, duree: durNorm(du), joy: false, type_rep: n.ty || null, nature: n.nat, titre: n.titre || null, qualites: hasQual ? CAT_NEW_QUAL : null, pieces_auto: !hasQual && CAT_NEW_PIECES.length ? CAT_NEW_PIECES : null });
+  const slug = catSlugUnique(slugify(n.rep));
+  const { error } = await SB.from("catalogue").insert({ appareil: CAT_NEW.app, categorie: CAT_NEW.cat, modele: CAT_NEW.mod, reparation: n.rep, prix: pr, duree: durNorm(du), joy: false, type_rep: n.ty || null, nature: n.nat, titre: n.titre || null, qualites: hasQual ? CAT_NEW_QUAL : null, pieces_auto: !hasQual && CAT_NEW_PIECES.length ? CAT_NEW_PIECES : null, slug });
   CAT_ADD_BUSY = false;
   if (error) {
     err.textContent = msgErr(error);
@@ -15521,7 +15543,17 @@ async function delCat(id) {
 }
 async function importCat() {
   if (!confirm("Importer le catalogue de base (103 réparations) ?")) return;
-  const rows = CAT_SEED.map((r) => ({ appareil: r[0], cible: r[1], categorie: r[2], modele: r[3], reparation: r[4], prix: r[5], duree: r[6], joy: r[7] }));
+  const slugsUtilises = new Set((S.catalogue || []).map((r) => r.slug).filter(Boolean));
+  function slugUniqueImport(base) {
+    let slug = base, n = 2;
+    while (slugsUtilises.has(slug)) {
+      slug = base + "-" + n;
+      n++;
+    }
+    slugsUtilises.add(slug);
+    return slug;
+  }
+  const rows = CAT_SEED.map((r) => ({ appareil: r[0], cible: r[1], categorie: r[2], modele: r[3], reparation: r[4], prix: r[5], duree: r[6], joy: r[7], slug: slugUniqueImport(slugify(r[4])) }));
   for (let i = 0; i < rows.length; i += 50) {
     const { error } = await SB.from("catalogue").insert(rows.slice(i, i + 50));
     if (error) {
