@@ -17898,6 +17898,7 @@ function modifHtml(d) {
   const edit = MOD_EDIT === d.id;
   const mes = (S.devices || []).filter((v) => v.client_id === d.client_id);
   const alerte = d.appAlerte ? '<div class="t" style="color:#dc2626;margin-bottom:8px">' + esc(d.appAlerte) + "</div>" : "";
+  const aValider = d.valide_reparateur === false ? '<div class="chip" style="background:#fde3c2;color:#8a5a00;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;width:100%;box-sizing:border-box"><span>Demande envoyée par le client, à valider</span><button class="btn ok sq" style="width:auto;padding:0 12px" onclick="validerDossier(\'' + d.id + '\')">Valider</button></div>' : "";
   const titre = edit ? "Terminer la modification" : "Modifier la réparation";
   const crayon = '<button class="btn ghost sq" title="' + titre + '" aria-label="' + titre + '" onclick="modEdit(\'' + d.id + '\')">' + ICON_EDIT + "</button>";
   const entete = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="t">' + (edit ? "Modifier la réparation" : "Réparation") + "</div>" + crayon + "</div>";
@@ -17908,7 +17909,7 @@ function modifHtml(d) {
     const champ = (lbl, val) => '<div style="margin-top:8px"><div class="m" style="font-size:13px">' + lbl + '</div><div style="font-size:15px">' + val + "</div></div>";
     const prix = d.prix == null ? '<span class="m">à définir</span>' : esc(eur(d.prix));
     const duree = d.duree ? esc(d.duree) : '<span class="m">à définir</span>';
-    return cadre + entete + alerte +
+    return cadre + entete + aValider + alerte +
       champ("Appareil du client", actuel ? esc(appareilTexte(actuel)) : '<span class="m">Aucun appareil lié</span>') +
       champ("Nom de la réparation", d.panne ? esc(d.panne) : '<span class="m">à définir</span>') +
       (Array.isArray(d.lignes) && d.lignes.length ? champ("Détail des réparations", d.lignes.map((x) => esc(x.nom) + " : " + (x.prix == null ? '<span class="m">prix à définir</span>' : esc(eur(x.prix)) + (x.remise ? ' <span class="m">(remise ' + esc(x.remise) + (x.prix_avant != null ? ", au lieu de " + esc(eur(x.prix_avant)) : "") + ")</span>" : ""))).join("<br>")) : "") +
@@ -17918,7 +17919,12 @@ function modifHtml(d) {
   }
 
   const opts = mes.map((v) => '<option value="' + esc(v.id) + '"' + (v.id === d.device_id ? " selected" : "") + ">" + esc(appareilTexte(v)) + "</option>").join("");
-  return cadre + entete + alerte + (mes.length ? `<label>Appareil du client</label><select onchange="relierAppareil('` + d.id + `', this.value)"><option value="">- choisir un appareil -</option>` + opts + "</select>" : '<p class="m">Ce client n’a aucun appareil : ajoute-le dans sa fiche, puis rattache-le ici.</p>') + '<label id="lbl-panne">Nom de la réparation *</label><input id="dNom" value="' + esc(d.panne || "") + `" placeholder="Ex. Remplacement écran" onchange="fSave('panne', this.value)"><div class="two"><div><label id="lbl-prix">Prix (€)</label><input id="dPx" inputmode="decimal" value="` + esc(d.prix == null ? "" : d.prix) + `" placeholder="à définir" oninput="numOnly(this);updateReste()" onchange="fSave('prix', this.value)"></div><div><label id="lbl-duree">Durée de réparation</label><input id="dDu" value="` + esc(d.duree || "") + `" placeholder="Ex. 2h" onchange="fSave('duree', this.value)"></div></div><div class="two"><div><label>Pièce affichée au client (€)</label><input id="dPc" inputmode="decimal" value="` + esc(d.piece_client == null ? "" : d.piece_client) + `" placeholder="0" oninput="numOnly(this)" onchange="fSave('piece_client', this.value)"></div><div><label>Main-d’œuvre affichée au client (€)</label><input id="dMo" inputmode="decimal" value="` + esc(d.mo_client == null ? "" : d.mo_client) + `" placeholder="0" oninput="numOnly(this)" onchange="fSave('mo_client', this.value)"></div></div><label class="sg-lbl"><input type="checkbox" class="sg-case"${d.sans_garantie ? " checked" : ""} onchange="sgBascule('${d.id}')"> Pas de garantie</label></div>`;
+  return cadre + entete + aValider + alerte + (mes.length ? `<label>Appareil du client</label><select onchange="relierAppareil('` + d.id + `', this.value)"><option value="">- choisir un appareil -</option>` + opts + "</select>" : '<p class="m">Ce client n’a aucun appareil : ajoute-le dans sa fiche, puis rattache-le ici.</p>') + '<label id="lbl-panne">Nom de la réparation *</label><input id="dNom" value="' + esc(d.panne || "") + `" placeholder="Ex. Remplacement écran" onchange="fSave('panne', this.value)"><div class="two"><div><label id="lbl-prix">Prix (€)</label><input id="dPx" inputmode="decimal" value="` + esc(d.prix == null ? "" : d.prix) + `" placeholder="à définir" oninput="numOnly(this);updateReste()" onchange="fSave('prix', this.value)"></div><div><label id="lbl-duree">Durée de réparation</label><input id="dDu" value="` + esc(d.duree || "") + `" placeholder="Ex. 2h" onchange="fSave('duree', this.value)"></div></div><div class="two"><div><label>Pièce affichée au client (€)</label><input id="dPc" inputmode="decimal" value="` + esc(d.piece_client == null ? "" : d.piece_client) + `" placeholder="0" oninput="numOnly(this)" onchange="fSave('piece_client', this.value)"></div><div><label>Main-d’œuvre affichée au client (€)</label><input id="dMo" inputmode="decimal" value="` + esc(d.mo_client == null ? "" : d.mo_client) + `" placeholder="0" oninput="numOnly(this)" onchange="fSave('mo_client', this.value)"></div></div><label class="sg-lbl"><input type="checkbox" class="sg-case"${d.sans_garantie ? " checked" : ""} onchange="sgBascule('${d.id}')"> Pas de garantie</label></div>`;
+}
+async function validerDossier(dossierId) {
+  const { error } = await SB.from("dossiers").update({ valide_reparateur: true }).eq("id", dossierId);
+  if (error) { toast(msgErr(error)); return; }
+  await reload();
 }
 async function relierAppareil(dossierId, devId) {
   if (!devId) return;

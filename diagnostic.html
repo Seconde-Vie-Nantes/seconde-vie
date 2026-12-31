@@ -445,7 +445,34 @@ async function trouverOuCreerAppareilClient() {
 // à jour (sinon on la recréerait à chaque fois) ; ENVOI_OK dit si la dernière
 // version de la demande est bien enregistrée.
 let DEMANDE_ID = null;
+let DOSSIER_ID = null;
 let ENVOI_OK = false;
+// Description de la réparation pour le dossier : le nom de la prestation
+// choisie si on en a une, sinon les catégories de souci cochées.
+function panneTexte() {
+  if (D.prestation_choisie) return D.prestation_choisie.reparation || D.prestation_choisie.titre || "Réparation";
+  const labels = D.categories.map((id) => (CATEGORIES.find((c) => c.id === id) || {}).label).filter(Boolean);
+  return labels.length ? labels.join(", ") : (D.description_libre || "Diagnostic à définir");
+}
+// Crée (une seule fois) ou met à jour le dossier correspondant dans l'espace
+// client, marqué "à valider avec le réparateur" tant que le réparateur ne
+// l'a pas confirmé : ça permet au client de voir tout de suite sa demande
+// apparaître parmi ses réparations en cours.
+async function creerOuMajDossier(deviceId) {
+  const row = {
+    client_id: CLIENT.id,
+    type: "Réparation",
+    appareil: [D.appareil, D.modele].filter(Boolean).join(" · ") || null,
+    device_id: deviceId,
+    panne: panneTexte()
+  };
+  if (DOSSIER_ID) {
+    await SB.from("dossiers").update(row).eq("id", DOSSIER_ID);
+    return;
+  }
+  const { data, error } = await SB.from("dossiers").insert(Object.assign({ statut: "Devis en cours", valide_reparateur: false }, row)).select("id").single();
+  if (!error && data) DOSSIER_ID = data.id;
+}
 async function envoyerDemande() {
   if (!CLIENT) return false;
   const err = $("sendErr"); if (err) err.textContent = "";
@@ -477,6 +504,7 @@ async function envoyerDemande() {
     ENVOI_OK = false;
     return false;
   }
+  await creerOuMajDossier(deviceId);
   ENVOI_OK = true;
   if (btn) { btn.disabled = false; btn.textContent = "Continuer"; }
   return true;

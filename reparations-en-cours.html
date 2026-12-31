@@ -5913,7 +5913,7 @@ const SB_KEY = "sb_publishable_AMjguQV7hN0iXFLhhUhIiw_kgsK9B3O";
 const SB = supabase.createClient(SB_URL, SB_KEY);
 const STATUT_PREP = ["Devis en cours", "En cours"];
 const STATUT_PRET = ["Terminé"];
-const COLONNES = "id,appareil,panne,statut,created_at,echeance,date_termine,prix,acompte,paye_virement,paye_especes,reprise_montant";
+const COLONNES = "id,appareil,panne,statut,created_at,echeance,date_termine,prix,acompte,paye_virement,paye_especes,reprise_montant,valide_reparateur";
 const MAX_PAYER = 4;
 const CARTE_W = 282, CARTE_H = 133, ESPACE = 12;
 const ECHELLE_MIN = 0.8, ECHELLE_MAX = 2.5;
@@ -6013,7 +6013,9 @@ function parDate(liste, desc) {
 function tuile(d, pret) {
   const tag = pret ? "Prêt" : d.statut === "Devis en cours" ? "Devis à valider" : "En réparation";
   const date = pret ? d.date_termine ? "Prêt depuis le " + depuis(d.date_termine) : "Prêt" : d.echeance ? "Prévu le " + depuis(d.echeance) : "Reçu le " + depuis(d.created_at);
-  return '<div class="item"><div class="haut"><span class="app" title="' + esc(d.appareil) + '">' + esc(d.appareil || "Appareil") + '</span></div><div class="sub" title="' + esc(d.panne) + '">' + esc(d.panne || "") + '</div><div class="sub">' + esc(date) + '</div><span class="tag">' + tag + "</span></div>";
+  return '<div class="item"><div class="haut"><span class="app" title="' + esc(d.appareil) + '">' + esc(d.appareil || "Appareil") + '</span></div><div class="sub" title="' + esc(d.panne) + '">' + esc(d.panne || "") + '</div>' +
+    (d.valide_reparateur === false ? '<div class="sub" style="font-weight:600">À valider avec le réparateur</div>' : "") +
+    '<div class="sub">' + esc(date) + '</div><span class="tag">' + tag + "</span></div>";
 }
 function remplir(id, liste, pret, vide) {
   const el = document.getElementById(id);
