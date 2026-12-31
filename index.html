@@ -83,13 +83,22 @@
   .rep-row-duree{font-size:.76rem;color:var(--mid)}
   .rep-empty-state{color:var(--mid);padding:1rem 0}
   .rep-list-wrap{margin:0 0 3rem}
+  .rep-filter-chip{display:inline-flex;align-items:center;gap:.5rem;background:var(--mist);color:var(--ink);font-size:.85rem;font-weight:600;padding:.4rem .5rem .4rem .9rem;border-radius:50px;margin-bottom:1.2rem}
+  .rep-filter-chip button{border:0;background:rgba(0,0,0,.08);color:inherit;width:20px;height:20px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.75rem;padding:0}
+  .rep-filter-chip button:hover{background:rgba(0,0,0,.18)}
   .rep-result{cursor:pointer}
   .rep-detail-img{width:100%;border-radius:var(--radius-sm);margin-bottom:1rem;display:block;max-height:280px;object-fit:contain;background:var(--mist)}
   .rep-detail-noimg{width:100%;border-radius:var(--radius-sm);margin-bottom:1rem;background:var(--mist);display:flex;align-items:center;justify-content:center;height:140px;color:var(--mid);font-size:.85rem}
   .rep-detail-thumbs{display:flex;gap:8px;margin:-.6rem 0 1rem;overflow-x:auto}
   .rep-detail-thumb{width:56px;height:56px;flex:none;object-fit:cover;border-radius:10px;cursor:pointer;opacity:.55;border:2px solid transparent}
   .rep-detail-thumb.is-on{opacity:1;border-color:var(--ink)}
-  .rep-detail-meta{font-size:.9rem;color:var(--mid);margin-bottom:.8rem}
+  .rep-detail-top{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin-bottom:1rem}
+  .rep-detail-top-price{font-weight:800;font-size:1.7rem;color:var(--ink);letter-spacing:-.02em}
+  .rep-detail-top-duree{font-size:.95rem;color:var(--mid);white-space:nowrap}
+  .rep-detail-meta{font-size:1.05rem;font-weight:600;color:var(--ink);margin-bottom:.8rem}
+  .rep-detail-meta .seg{cursor:pointer}
+  .rep-detail-meta .seg:hover{text-decoration:underline;color:var(--leaf-deep)}
+  .rep-detail-meta .sep{color:var(--faint);font-weight:400}
   .rep-detail-row{display:flex;justify-content:space-between;align-items:center;padding:.6rem 0;border-top:1px solid var(--mist)}
   .rep-detail-row:first-of-type{border-top:none}
   .rep-detail-price{font-weight:700;font-size:1.1rem}
@@ -205,6 +214,7 @@
 </div>
 
 <div class="wrap rep-list-wrap">
+  <div id="repListFilterBar"></div>
   <div id="repList"></div>
 </div>
 
@@ -438,11 +448,39 @@
     }
   });
 
+  // Trois filtres possibles sur la liste d'accueil (type d'appareil, marque,
+  // modèle), un seul actif à la fois : en choisir un (menu d'appareils, liste
+  // déroulante de modèle, ou clic sur un segment de la fiche détail) efface
+  // les deux autres, pour rester simple à comprendre.
+  var TYPE_FILTER = '';
+  var CATEGORIE_FILTER = '';
   var MODEL_FILTER = '';
   var PRESTATIONS_BY_ID = {};
 
+  function setRepFilters(type, categorie, model){
+    TYPE_FILTER = type || '';
+    CATEGORIE_FILTER = categorie || '';
+    MODEL_FILTER = model || '';
+    var sel = document.getElementById('repModelSelect');
+    if(sel) sel.value = MODEL_FILTER;
+    renderList();
+  }
+  window.repFilterClear = function(){ setRepFilters('','',''); };
+
+  function activeFilterLabel(){
+    if(MODEL_FILTER) return MODEL_FILTER;
+    if(CATEGORIE_FILTER) return CATEGORIE_FILTER;
+    if(TYPE_FILTER) return deviceTypeLabel(TYPE_FILTER);
+    return '';
+  }
+
   function renderList(){
-    var filtered = MODEL_FILTER ? PRESTATIONS.filter(function(r){return r.modele===MODEL_FILTER;}) : PRESTATIONS;
+    var filtered = PRESTATIONS.filter(function(r){
+      if(TYPE_FILTER && (targetLabel(r)||'Autre')!==TYPE_FILTER) return false;
+      if(CATEGORIE_FILTER && (r.categorie||'')!==CATEGORIE_FILTER) return false;
+      if(MODEL_FILTER && r.modele!==MODEL_FILTER) return false;
+      return true;
+    });
     var groups = {};
     var order = [];
     filtered.forEach(function(r){
@@ -463,7 +501,10 @@
       '</div></div>';
     }).join('');
     var listEl = document.getElementById('repList');
-    if(listEl) listEl.innerHTML = html || '<p class="rep-empty-state">Aucune prestation pour ce modèle.</p>';
+    if(listEl) listEl.innerHTML = html || '<p class="rep-empty-state">Aucune prestation pour ce choix.</p>';
+    var lbl = activeFilterLabel();
+    var barEl = document.getElementById('repListFilterBar');
+    if(barEl) barEl.innerHTML = lbl ? '<div class="rep-filter-chip">Filtré : '+esc(lbl)+'<button type="button" onclick="repFilterClear()" aria-label="Effacer le filtre">✕</button></div>' : '';
   }
 
   function populateModelSelect(){
@@ -475,10 +516,7 @@
   }
 
   window.repModelFilterChange = function(v){
-    MODEL_FILTER = v;
-    renderList();
-    var sel = document.getElementById('repModelSelect');
-    if(sel)sel.value = v;
+    setRepFilters('', '', v);
   };
 
   // ---- menu de navigation par type d'appareil (type > marque > modèle) ----
@@ -622,10 +660,7 @@
     renderDeviceMenu();
   };
   function deviceMenuPickModel(modele){
-    MODEL_FILTER = modele;
-    var sel = document.getElementById('repModelSelect');
-    if(sel)sel.value = modele;
-    renderList();
+    setRepFilters('', '', modele);
     closeDeviceMenu();
     document.getElementById('repDeviceSearch').value = modele;
     updateDeviceClearBtn();
@@ -739,21 +774,41 @@
     return p.length===3 ? p[2]+'/'+p[1]+'/'+p[0] : iso;
   }
 
+  // Prix (gros, à gauche) et durée (à droite) en haut de la fiche, entre le
+  // titre et la photo. Pour une prestation à plusieurs qualités, la durée
+  // varie selon la qualité choisie : on n'affiche alors que le prix (« à
+  // partir de »), le détail par qualité restant plus bas.
+  function topSummaryHtml(r){
+    var price = priceLabel(r);
+    var duree = dureeLabel(r);
+    return '<div class="rep-detail-top"><div class="rep-detail-top-price">'+esc(price)+'</div>'+(duree?'<div class="rep-detail-top-duree">'+esc(duree)+'</div>':'')+'</div>';
+  }
+  // Ligne « Téléphone · iPhone 15 Pro Max · Apple » : chaque segment est
+  // cliquable et applique le filtre correspondant sur la liste des
+  // prestations de la page d'accueil (type d'appareil, modèle ou marque).
+  function metaHtml(r){
+    var segs = [
+      {f:'type', v: targetLabel(r)},
+      {f:'model', v: r.modele},
+      {f:'categorie', v: r.categorie}
+    ].filter(function(s){return s.v;});
+    if(!segs.length) return '';
+    return '<div class="rep-detail-meta">'+segs.map(function(s){
+      return '<span class="seg" onclick="repFilterMeta(\''+s.f+'\',\''+esc(s.v).replace(/'/g,'&#39;')+'\')">'+esc(s.v)+'</span>';
+    }).join('<span class="sep"> · </span>')+'</div>';
+  }
+
   window.repShowDetail = function(id){
     var r = PRESTATIONS_BY_ID[id];
     if(!r) return;
-    var meta = [targetLabel(r), r.modele, r.categorie].filter(Boolean).join(' · ');
     var body = '';
+    body += topSummaryHtml(r);
+    body += galleryHtml(r);
+    body += metaHtml(r);
     if(r.qualites && r.qualites.length){
-      body += galleryHtml(r);
-      body += '<div class="rep-detail-meta">'+esc(meta)+'</div>';
       body += r.qualites.map(function(q){
         return '<div class="rep-detail-row"><div class="rep-detail-qual">'+esc(q.label||'')+(q.duree?' · '+esc(q.duree):'')+'</div><div class="rep-detail-price">'+esc(eur(q.prix)||'Sur devis')+'</div></div>';
       }).join('');
-    } else {
-      body += galleryHtml(r);
-      body += '<div class="rep-detail-meta">'+esc(meta)+'</div>';
-      body += '<div class="rep-detail-row"><div class="rep-detail-qual">'+esc(dureeLabel(r)||'Durée à définir')+'</div><div class="rep-detail-price">'+esc(priceLabel(r))+'</div></div>';
     }
     body += avisSectionHtml(r);
     document.getElementById('repDetailTitle').textContent = r.reparation || r.titre || 'Réparation';
@@ -761,6 +816,15 @@
     // ferme la liste de résultats de recherche pour ne pas la laisser ouverte derrière
     var resBox=document.getElementById('repResults'); if(resBox) resBox.classList.remove('is-open');
     openOverlay('repDetailOverlay');
+  };
+
+  // Applique depuis la fiche détail un filtre unique (type d'appareil, modèle
+  // ou marque) sur la liste de la page d'accueil, puis y ramène la personne.
+  window.repFilterMeta = function(field, value){
+    setRepFilters(field==='type'?value:'', field==='categorie'?value:'', field==='model'?value:'');
+    closeOverlay('repDetailOverlay');
+    var target = document.querySelector('.rep-list-wrap');
+    if(target) target.scrollIntoView({behavior:'smooth', block:'start'});
   };
 
   fetch('assets/prestations.json?v=1').then(function(r){return r.json();}).then(function(data){

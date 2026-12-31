@@ -300,7 +300,9 @@ body.admin .fab{display:flex}
 .fav-btn-inline{position:static;background:var(--surface);border:1px solid var(--line);box-shadow:none;margin-left:auto}
 .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem}
 .modal-head h2{font-family:'Inter',sans-serif;font-weight:600;font-size:1.4rem}
-.x{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:none;cursor:pointer;color:var(--mid);font-size:1rem}
+.x{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--surface);cursor:pointer;color:var(--mid);font-size:1.05rem;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:background-color .15s ease,color .15s ease,border-color .15s ease,transform .1s ease}
+.x:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.x:active{transform:scale(.9)}
 .field{margin-bottom:1rem}
 .field label{display:block;font-size:.82rem;font-weight:600;color:var(--mid);margin-bottom:.35rem}
 .field input,.field textarea,.field select{width:100%;padding:.65rem .85rem;border:1px solid var(--line);border-radius:var(--radius-sm);font-size:.92rem;font-family:inherit;color:var(--ink);background:var(--paper);outline:none}
