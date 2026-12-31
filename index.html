@@ -8,43 +8,127 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Seconde Vie · Reconditionné &amp; occasion à Nantes</title>
-<meta name="description" content="Smartphones, consoles, manettes et PC reconditionnés ou d'occasion, testés et garantis. Boutique Seconde Vie à Nantes.">
+<title>Réparation · Seconde Vie</title>
+<meta name="description" content="Toutes nos prestations de réparation — smartphones, consoles et manettes. Trouvez votre modèle ou votre panne en un instant.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=88">
+<link rel="stylesheet" href="assets/style.css?v=86">
 <script src="assets/liquid-glass.js?v=80" defer></script>
+<style>
+  .rep-hero{position:relative;min-height:440px;display:flex;align-items:center;justify-content:center;background:#1a1a1a}
+  .rep-hero img.rep-hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;filter:brightness(.55)}
+  .rep-hero-content{position:relative;z-index:1;width:100%;max-width:640px;padding:0 1.2rem;text-align:center}
+  .rep-hero h1{color:#fff;font-family:'Fraunces',serif;font-size:2.1rem;margin:0 0 .3rem;text-shadow:0 2px 16px rgba(0,0,0,.4)}
+  .rep-hero p{color:rgba(255,255,255,.88);margin:0 0 1.4rem;font-size:1.02rem;text-shadow:0 1px 8px rgba(0,0,0,.4)}
+  .rep-search-wrap{position:relative}
+  /* Quand on descend la page, la recherche ne doit pas disparaître sous la barre du
+     haut (sticky, z-index:100) : au lieu de ça, elle se détache du hero (passe en
+     position fixed, sortie du conteneur du hero) et se « range » par-dessus la barre,
+     bien visible, avec un z-index supérieur. */
+  .rep-search-wrap.is-docked{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 2.4rem));z-index:110;animation:repSearchDockIn .2s ease}
+  .rep-search-wrap.is-docked .rep-search{padding:.65rem 1.1rem .65rem 2.8rem;font-size:.92rem;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+  .rep-search-wrap.is-docked .rep-search-icon{left:1rem}
+  @keyframes repSearchDockIn{from{opacity:0;transform:translateX(-50%) translateY(-10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+  .rep-search{width:100%;background:#fff;border:none;border-radius:999px;padding:1rem 1.4rem 1rem 3.1rem;font-size:1.05rem;font-family:inherit;box-shadow:0 12px 32px rgba(0,0,0,.28);outline:none}
+  .rep-search::placeholder{color:#9a9a9a}
+  .rep-search-icon{position:absolute;top:50%;left:1.2rem;transform:translateY(-50%);color:#9a9a9a;pointer-events:none}
+  .rep-results{position:absolute;top:calc(100% + .6rem);left:0;right:0;background:#fff;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.28);text-align:left;overflow:hidden;z-index:5;display:none;max-height:420px;overflow-y:auto}
+  .rep-results.is-open{display:block}
+  .rep-result{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.75rem 1.1rem;border-bottom:1px solid var(--mist);cursor:default}
+  .rep-result:last-child{border-bottom:none}
+  .rep-result:hover{background:var(--mist)}
+  .rep-result-name{font-weight:600;font-size:.94rem;color:var(--ink)}
+  .rep-result-meta{font-size:.78rem;color:var(--mid)}
+  .rep-result-price{font-weight:700;font-size:.92rem;white-space:nowrap}
+  .rep-results-empty{padding:1rem 1.1rem;color:var(--mid);font-size:.88rem}
+  .rep-device-bar-wrap{position:relative;margin-top:2rem;margin-bottom:3rem}
+  .rep-device-bar{display:flex;align-items:center;gap:0;background:#fff;border:1.5px solid var(--mist);border-radius:999px;overflow:hidden;box-shadow:0 2px 10px rgba(26,36,16,.06);transition:border-color .15s,box-shadow .15s}
+  .rep-device-bar:focus-within,.rep-device-bar.is-active{border-color:var(--ink);box-shadow:0 6px 20px rgba(26,36,16,.12)}
+  .rep-device-burger{flex:0 0 auto;width:3.1rem;height:3.1rem;display:flex;align-items:center;justify-content:center;background:var(--ink);color:#fff;border:none;cursor:pointer;transition:background .15s}
+  .rep-device-burger:hover,.rep-device-burger.is-active{background:var(--leaf,#4a5c2a)}
+  .rep-device-search-icon{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:2.2rem;padding-left:.9rem;color:var(--mid);pointer-events:none}
+  #repDeviceSearch{flex:1 1 auto;border:none;outline:none;background:transparent;font-family:inherit;font-size:1rem;padding:.85rem .6rem .85rem .3rem;color:var(--ink);min-width:0}
+  #repDeviceSearch::placeholder{color:var(--mid)}
+  .rep-device-clear{flex:0 0 auto;display:none;align-items:center;justify-content:center;width:2.1rem;height:2.1rem;margin-right:.5rem;border:none;border-radius:50%;background:var(--mist);color:var(--mid);cursor:pointer;transition:background .15s,color .15s}
+  .rep-device-clear:hover{background:var(--ink);color:#fff}
+  .rep-device-clear.is-visible{display:flex}
+  .rep-device-menu{display:none;position:absolute;top:calc(100% + .6rem);left:0;right:0;background:#fff;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.2);z-index:6;overflow:hidden;max-height:420px;overflow-y:auto}
+  .rep-device-menu.is-open{display:block}
+  .rep-device-crumbs{display:flex;align-items:center;gap:.4rem;padding:.8rem 1.1rem;border-bottom:1px solid var(--mist);font-size:.82rem;color:var(--mid);background:var(--mist)}
+  .rep-device-crumbs button{background:none;border:none;font:inherit;color:var(--ink);font-weight:700;cursor:pointer;padding:0}
+  .rep-device-crumbs .sep{color:var(--faint)}
+  .rep-device-item{display:flex;justify-content:space-between;align-items:center;gap:.8rem;padding:.85rem 1.1rem;border-bottom:1px solid var(--mist);cursor:pointer}
+  .rep-device-item:last-child{border-bottom:none}
+  .rep-device-item:hover{background:var(--mist)}
+  .rep-device-item .nm{font-weight:600;font-size:.94rem}
+  .rep-device-item .ct{font-size:.78rem;color:var(--mid)}
+  .rep-device-item .chev{color:var(--faint)}
+  .rep-device-empty{padding:1rem 1.1rem;color:var(--mid);font-size:.88rem}
+  .rep-model-select{appearance:none;-webkit-appearance:none;padding:.65rem 2.4rem .65rem 1.1rem;border-radius:999px;border:1.5px solid var(--ink);background-color:#fff;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a2410' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");background-repeat:no-repeat;background-position:right 1rem center;background-size:16px;font-family:inherit;font-weight:600;font-size:.9rem;color:var(--ink);cursor:pointer;box-shadow:0 1px 3px rgba(26,36,16,.08)}
+  .rep-model-select:hover{background-color:var(--mist)}
+  .rep-group{margin-bottom:1.8rem}
+  .rep-group-title{font-weight:700;font-size:1rem;margin:0 0 .6rem;padding-bottom:.4rem;border-bottom:2px solid var(--ink)}
+  .rep-rows{display:flex;flex-direction:column;border-radius:var(--radius-sm);overflow:hidden;border:1px solid var(--mist)}
+  .rep-row{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem 1rem;background:#fff;border-bottom:1px solid var(--mist);cursor:pointer;transition:background .12s}
+  .rep-row:last-child{border-bottom:none}
+  .rep-row:nth-child(even){background:var(--sand,#faf9f6)}
+  .rep-row:hover{background:var(--mist)}
+  .rep-row-left{min-width:0}
+  .rep-row-name{font-weight:600;font-size:.94rem}
+  .rep-row-meta{font-size:.78rem;color:var(--mid);margin-top:.1rem}
+  .rep-row-right{text-align:right;white-space:nowrap}
+  .rep-row-price{font-weight:700}
+  .rep-row-duree{font-size:.76rem;color:var(--mid)}
+  .rep-empty-state{color:var(--mid);padding:1rem 0}
+  .rep-list-wrap{margin:0 0 3rem}
+  .rep-result{cursor:pointer}
+  .rep-detail-img{width:100%;border-radius:var(--radius-sm);margin-bottom:1rem;display:block;max-height:280px;object-fit:contain;background:var(--mist)}
+  .rep-detail-noimg{width:100%;border-radius:var(--radius-sm);margin-bottom:1rem;background:var(--mist);display:flex;align-items:center;justify-content:center;height:140px;color:var(--mid);font-size:.85rem}
+  .rep-detail-meta{font-size:.9rem;color:var(--mid);margin-bottom:.8rem}
+  .rep-detail-row{display:flex;justify-content:space-between;align-items:center;padding:.6rem 0;border-top:1px solid var(--mist)}
+  .rep-detail-row:first-of-type{border-top:none}
+  .rep-detail-price{font-weight:700;font-size:1.1rem}
+  .rep-detail-qual{font-size:.85rem;color:var(--mid)}
+  .rep-detail-avis{margin-top:1.1rem;padding-top:1rem;border-top:1px solid var(--mist)}
+  .rep-star{color:var(--mist);font-size:1rem;line-height:1}
+  .rep-star.on{color:#e8a93c}
+  .rep-avis-moy{display:flex;align-items:center;gap:.5rem;margin-bottom:.8rem;flex-wrap:wrap}
+  .rep-avis-moy-txt{font-size:.9rem;font-weight:600;color:var(--ink)}
+  .rep-avis-row{padding:.7rem 0;border-top:1px solid var(--mist)}
+  .rep-avis-row:first-of-type{border-top:none}
+  .rep-avis-head{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+  .rep-avis-nom{font-weight:600;font-size:.85rem}
+  .rep-avis-date{font-size:.78rem;color:var(--mid);margin-left:auto}
+  .rep-avis-txt{font-size:.85rem;color:var(--mid);margin-top:.3rem;line-height:1.4}
+  @media (max-width:640px){
+    .rep-hero{min-height:360px}
+    .rep-hero h1{font-size:1.6rem}
+  }
+</style>
 </head>
 <body>
 
-<!-- Skeleton screen : structure visible instantanément pendant que les scripts/données/images chargent -->
+<!-- Skeleton screen : structure visible instantanément pendant le chargement -->
 <div id="skeleton" aria-hidden="true">
   <div class="sk-head"><div class="wrap sk-head-in">
     <span class="sk-logo sk-shimmer"></span>
-    <span class="sk-search sk-shimmer"></span>
-    <span class="sk-icons"><span class="sk-icon sk-shimmer"></span><span class="sk-icon sk-shimmer"></span><span class="sk-icon sk-shimmer"></span></span>
+    <span class="sk-icons" style="margin-left:auto">
+      <span class="sk-pill sk-shimmer" style="width:90px;height:34px"></span>
+      <span class="sk-pill sk-shimmer" style="width:90px;height:34px"></span>
+      <span class="sk-icon sk-shimmer"></span>
+      <span class="sk-icon sk-shimmer"></span>
+    </span>
   </div></div>
-  <div class="sk-hero"><div class="wrap sk-hero-in">
-    <span class="sk-hero-stage sk-shimmer"></span>
-    <div class="sk-hero-side">
-      <span class="sk-bar sk-shimmer"></span>
-      <span class="sk-bar sk-shimmer"></span>
-      <span class="sk-bar sk-shimmer" style="width:92%"></span>
-      <span class="sk-bar sk-shimmer" style="width:60%"></span>
-      <span class="sk-btn sk-shimmer"></span>
+  <section class="rep-hero" style="background:#1a1a1a">
+    <div class="rep-hero-content">
+      <span class="sk-bar sk-shimmer" style="display:block;height:34px;width:70%;margin:0 auto 10px"></span>
+      <span class="sk-bar sk-shimmer" style="display:block;height:16px;width:85%;margin:0 auto 22px"></span>
+      <span class="sk-pill sk-shimmer" style="display:block;height:54px;width:100%;border-radius:999px"></span>
     </div>
-  </div></div>
-  <div class="wrap">
-    <div class="sk-catbar"><span class="sk-pill sk-shimmer"></span><span class="sk-pill sk-shimmer"></span><span class="sk-pill sk-shimmer"></span><span class="sk-pill sk-shimmer"></span><span class="sk-pill sk-shimmer"></span></div>
-    <div class="grid">
-      <div class="sk-card"><span class="sk-media sk-shimmer"></span><div class="sk-body"><span class="sk-title sk-shimmer"></span><span class="sk-price sk-shimmer"></span></div></div>
-      <div class="sk-card"><span class="sk-media sk-shimmer"></span><div class="sk-body"><span class="sk-title sk-shimmer"></span><span class="sk-price sk-shimmer"></span></div></div>
-      <div class="sk-card"><span class="sk-media sk-shimmer"></span><div class="sk-body"><span class="sk-title sk-shimmer"></span><span class="sk-price sk-shimmer"></span></div></div>
-      <div class="sk-card"><span class="sk-media sk-shimmer"></span><div class="sk-body"><span class="sk-title sk-shimmer"></span><span class="sk-price sk-shimmer"></span></div></div>
-      <div class="sk-card"><span class="sk-media sk-shimmer"></span><div class="sk-body"><span class="sk-title sk-shimmer"></span><span class="sk-price sk-shimmer"></span></div></div>
-      <div class="sk-card"><span class="sk-media sk-shimmer"></span><div class="sk-body"><span class="sk-title sk-shimmer"></span><span class="sk-price sk-shimmer"></span></div></div>
-    </div>
+  </section>
+  <div class="wrap rep-device-bar-wrap">
+    <span class="sk-pill sk-shimmer" style="display:block;width:100%;height:52px;border-radius:999px"></span>
   </div>
 </div>
 <script>
@@ -69,26 +153,9 @@
     <a class="brand" href="index.html">
       <img src="logo.png" alt="Seconde Vie" class="brand-logo">
     </a>
-    <label class="search">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-      <input type="search" placeholder="Rechercher un article…" oninput="onSearch(this.value)" aria-label="Rechercher">
-    </label>
     <div class="head-actions">
-      <a class="mode-btn is-on" href="index.html">Acheter</a>
-      <a class="mode-btn" href="reparation.html">Réparer</a>
-      <button class="icon-btn" onclick="openFavs()" aria-label="Favoris" title="Favoris">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.25c-.23 0-.46-.07-.66-.22C7.1 17.1 3 13.5 3 9.5 3 6.9 5.1 4.8 7.7 4.8c1.5 0 2.9.72 3.8 1.9.9-1.18 2.3-1.9 3.8-1.9C17.9 4.8 20 6.9 20 9.5c0 4-4.1 7.6-8.34 10.53-.2.15-.43.22-.66.22z"/></svg>
-        <span class="count-badge fav-count">0</span>
-      </button>
-      <button class="icon-btn admin-only" onclick="openManage()" aria-label="Gérer les articles" title="Gérer les articles">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-      </button>
-      <button class="icon-btn admin-only" onclick="openStockPanel()" aria-label="Appareils en stock" title="Appareils en stock (ajouter / modifier, en direct)">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
-      </button>
-      <button class="icon-btn admin-only" onclick="openSectionsPanel()" aria-label="Disposition de la boutique" title="Disposition de la boutique">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1.3" fill="currentColor"/><circle cx="4" cy="12" r="1.3" fill="currentColor"/><circle cx="4" cy="18" r="1.3" fill="currentColor"/></svg>
-      </button>
+      <a class="mode-btn" href="boutique.html">Acheter</a>
+      <a class="mode-btn is-on" href="index.html">Réparer</a>
       <a class="icon-btn" href="cart.html" aria-label="Panier" title="Panier">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.5 3h2l2.4 12.1a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.6L21 7H6"/></svg>
         <span class="count-badge cart-count">0</span>
@@ -100,80 +167,47 @@
   </div>
 </header>
 
-<div class="overlay" id="favOverlay"><div class="modal modal-sm">
-  <div class="modal-head"><h2>Mes favoris</h2><button class="x" onclick="closeOverlay('favOverlay')">✕</button></div>
-  <div class="modal-body" id="favItems"></div>
-</div></div>
-
-<!-- Appareils en stock : ajout/édition en direct (table stock_appareils, connectée à la base de données).
-     Chaque enregistrement = un appareil précis (modèle + couleur + état) avec sa quantité et son prix.
-     Dès que « Publier » est coché, il apparaît immédiatement dans la boutique, sans rien à copier/coller. -->
-<div class="overlay" id="stockOverlay"><div class="modal">
-  <div class="modal-head"><h2>Appareils en stock</h2><button class="x" onclick="closeOverlay('stockOverlay')">✕</button></div>
-  <div class="modal-body">
-    <p class="hint">Ajoute ici tes appareils réels, avec leur quantité et leur prix. Ils apparaissent dans la boutique dès que tu coches « Publier ». Rien à copier/coller, tout est enregistré directement.</p>
-    <div id="stkPanelErr" class="form-err"></div>
-    <div id="stkPanelForm"></div>
-    <hr style="margin:18px 0;border:0;border-top:1px solid var(--line)">
-    <div id="stkPanelList"></div>
-  </div>
-</div></div>
-
 <script src="assets/head-fx.js?v=80" defer></script>
 
-<section class="shop-hero">
-  <div class="wrap hero-flow">
-    <div class="hero-flow-left">
-      <h2 class="hf-carousel-title" id="hfCarouselTitle">Les éditions spéciales</h2>
-      <div class="hf-stage-wrap" id="hfStageWrap">
-        <div class="hf-stage" id="hfStage">
-          <div class="hf-track" id="hfTrack"></div>
-        </div>
-        <div class="hf-edge-mask" aria-hidden="true"></div>
-        <div class="hf-active-title" id="hfActiveTitle"></div>
-        <img class="hf-zoom-img" id="hfZoomImg" alt="" draggable="false">
-      </div>
-      <div class="hf-dots" id="hfDots"></div>
-    </div>
-    <div class="hero-flow-right">
-      <div class="hf-panel-name-wrap"><div class="hf-panel-name-inner">
-        <h1 class="hf-panel-fade" id="hfPanelName"></h1>
-      </div></div>
-      <div class="hf-panel-desc-wrap"><div class="hf-panel-desc-inner">
-        <p class="hf-panel-desc hf-panel-fade" id="hfPanelDesc">Smartphones, consoles, manettes et ordinateurs reconditionnés ou d'occasion — chaque pièce contrôlée et garantie, à prix juste.</p>
-        <a class="hf-view-btn" href="#grid">Voir l'article</a>
-        <a class="hf-view-all" href="#boutique-complete">Voir la boutique complète →</a>
-      </div></div>
+<section class="rep-hero">
+  <img class="rep-hero-bg" src="https://images.pexels.com/photos/6755135/pexels-photo-6755135.jpeg?auto=compress&cs=tinysrgb&w=1600" alt="" draggable="false">
+  <div class="rep-hero-content">
+    <h1>On répare vos appareils</h1>
+    <p>Smartphones, consoles et manettes — trouvez votre modèle, une pièce ou une panne.</p>
+    <span id="repSearchAnchor" aria-hidden="true"></span>
+    <span id="repSearchSpacer" aria-hidden="true" style="display:block;height:0"></span>
+    <div class="rep-search-wrap" id="repSearchWrap">
+      <svg class="rep-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="text" class="rep-search" id="repSearch" placeholder="Modèle, pièce ou type de réparation…" oninput="repSearchInput(this.value)" autocomplete="off">
+      <div class="rep-results" id="repResults"></div>
     </div>
   </div>
 </section>
 
-<div id="sectionsBox"></div>
-
-<div id="boutique-complete">
-<nav class="catbar">
-  <div class="wrap catbar-in" id="catbarIn"></div>
-</nav>
-
-<main class="wrap">
-  <div class="toolbar">
-    <h2 id="shopTitle">Sélectionné pour vous</h2>
-    <div class="tools-right">
-      <button class="toggle" onclick="togglePhoto(this)">📷 Avec photo</button>
-      <button class="toggle" onclick="toggleHideSold(this)">🚫 Masquer rupture</button>
-      <select class="select" onchange="setSort(this.value)" aria-label="Trier">
-        <option value="none">Trier : par défaut</option>
-        <option value="price-asc">Prix croissant</option>
-        <option value="price-desc">Prix décroissant</option>
-        <option value="name-asc">Nom A → Z</option>
-        <option value="name-desc">Nom Z → A</option>
-      </select>
-    </div>
+<div class="wrap rep-device-bar-wrap">
+  <div class="rep-device-bar">
+    <button class="rep-device-burger" id="repDeviceBurger" onclick="toggleDeviceMenu()" aria-label="Parcourir par type d'appareil">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <span class="rep-device-search-icon">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+    </span>
+    <input type="text" id="repDeviceSearch" placeholder="Chercher mon appareil…" autocomplete="off" oninput="deviceMenuFilterInput(this.value)" onfocus="openDeviceMenu()">
+    <button type="button" class="rep-device-clear" id="repDeviceClear" aria-label="Effacer la recherche" onclick="deviceSearchClear()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
   </div>
-  <div class="subbrands" id="subbrands"></div>
-  <div class="grid" id="grid"></div>
-</main>
+  <div class="rep-device-menu" id="repDeviceMenu"></div>
 </div>
+
+<div class="wrap rep-list-wrap">
+  <div id="repList"></div>
+</div>
+
+<div class="overlay" id="repDetailOverlay"><div class="modal modal-sm">
+  <div class="modal-head"><h2 id="repDetailTitle"></h2><button class="x" onclick="closeOverlay('repDetailOverlay')">✕</button></div>
+  <div class="modal-body" id="repDetailBody"></div>
+</div></div>
 
 <footer class="site-foot">
   <div class="wrap foot-in">
@@ -192,135 +226,470 @@
   <div class="foot-copy">© Seconde Vie — Nantes. Matériel reconditionné &amp; d'occasion.</div>
 </footer>
 
-<button class="fab" onclick="openAdd()" title="Ajouter un article">+</button>
-
-<!-- Disposition de la boutique (réparateurs uniquement) -->
-<div class="overlay" id="sectionsOverlay"><div class="modal modal-lg">
-  <div class="modal-head"><h2>Disposition de la boutique</h2><button class="x" onclick="closeOverlay('sectionsOverlay')">✕</button></div>
-  <div class="modal-body">
-    <p class="hint">Réorganise les rayons de la page d'accueil (carrousel + grille liés à un filtre). Fais glisser <span class="sec-handle-demo">☰</span> pour changer l'ordre. L'Accueil et la Boutique complète restent fixes.</p>
-    <ul class="sec-list">
-      <li class="sec-row sec-fixed"><span class="sec-handle" aria-hidden="true">☰</span><span class="sec-row-title">🏠 Accueil</span><span class="sec-fixed-lbl">fixe</span></li>
-    </ul>
-    <ul class="sec-list" id="secList"></ul>
-    <button class="btn" style="margin:.75rem 0" onclick="openSectionForm(null)">+ Ajouter un rayon</button>
-    <ul class="sec-list">
-      <li class="sec-row sec-fixed"><span class="sec-handle" aria-hidden="true">☰</span><span class="sec-row-title">🛒 Boutique complète</span><span class="sec-fixed-lbl">fixe</span></li>
-    </ul>
-  </div>
-</div></div>
-
-<!-- Formulaire d'un rayon (ajout / modification) -->
-<div class="overlay" id="sectionFormOverlay"><div class="modal">
-  <div class="modal-head"><h2 id="secFormTitle">Nouveau rayon</h2><button class="x" onclick="closeOverlay('sectionFormOverlay')">✕</button></div>
-  <input type="hidden" id="sf_id">
-  <div class="field"><label>Nom du rayon</label><input type="text" id="sf_titre" placeholder="ex. Manettes"></div>
-  <div class="field"><label>Catégorie</label><select id="sf_cat">
-    <option value="">— Toutes catégories —</option>
-    <option>Smartphone</option><option>PC / Mac</option><option>Console</option><option>Manette</option><option>Jeu vidéo</option><option>Enceinte</option><option>Accessoire</option>
-  </select></div>
-  <div class="field"><label>Marque <span class="hint-inline">(facultatif)</span></label><input type="text" id="sf_marque" placeholder="ex. PlayStation, iPhone…"></div>
-  <div class="field"><label>Modèle / mot-clé <span class="hint-inline">(facultatif, filtre sur le titre)</span></label><input type="text" id="sf_modele" placeholder="ex. PS5"></div>
-  <div class="modal-actions">
-    <button class="btn-cancel" onclick="closeOverlay('sectionFormOverlay')">Annuler</button>
-    <button class="btn-primary" onclick="saveSectionForm()">Enregistrer</button>
-  </div>
-</div></div>
-
-<!-- Gestion de tous les articles (en stock ou non) -->
-<div class="overlay" id="manageOverlay"><div class="modal modal-lg">
-  <div class="modal-head"><h2>Gérer les articles</h2><button class="x" onclick="closeOverlay('manageOverlay')">✕</button></div>
-  <div class="modal-body">
-    <div class="manage-tabs">
-      <button class="manage-tab-btn is-on" id="mTabSite" onclick="gsSetTab('site')">Articles du site</button>
-      <button class="manage-tab-btn" id="mTabBase" onclick="gsSetTab('base')">Appareils (base de données)</button>
-    </div>
-    <div id="mPaneSite">
-      <div class="manage-toolbar">
-        <input type="search" id="manageSearch" placeholder="Rechercher un article…" oninput="renderManageList()">
-        <select id="manageStockFilter" onchange="renderManageList()">
-          <option value="all">Tous les articles</option>
-          <option value="stock">En stock</option>
-          <option value="sold">Rupture de stock</option>
-        </select>
-        <button class="btn" onclick="closeOverlay('manageOverlay');openAdd()">+ Nouvel article</button>
-      </div>
-      <div id="manageList" class="manage-list"></div>
-    </div>
-    <div id="mPaneBase" style="display:none">
-      <div class="manage-toolbar">
-        <input type="search" id="gsSearch" placeholder="Rechercher un appareil…" oninput="gsRenderList()">
-      </div>
-      <div id="gsList" class="manage-list"></div>
-      <div id="gsFiche"></div>
-    </div>
-  </div>
-</div></div>
-
-<!-- Formulaire article -->
-<div class="overlay" id="formOverlay"><div class="modal">
-  <div class="modal-head"><h2 id="formTitle">Nouvel article</h2><button class="x" onclick="closeOverlay('formOverlay')">✕</button></div>
-
-  <label class="check" style="margin-bottom:1rem;padding:.6rem .8rem;background:var(--mist);border-radius:var(--radius-sm)"><input type="checkbox" id="f_sold"> 🚫 Rupture de stock</label>
-
-  <div class="row2">
-    <div class="field"><label>Identifiant (adresse : vente/<span id="idPreview">mon_article</span>)</label><input type="text" id="f_id" placeholder="laisser vide = auto depuis le titre"></div>
-    <div class="field"><label>Type d'appareil</label><select id="f_cat" onchange="refreshBrandOptions('');refreshCompat();refreshStorage();renderColorEditor()">
-      <option value="">— Choisir un type d'appareil —</option>
-      <option>Smartphone</option><option>PC / Mac</option><option>Console</option><option>Manette</option><option>Jeu vidéo</option><option>Enceinte</option><option>Accessoire</option><option>Autre</option>
-    </select></div>
-  </div>
-  <div class="field" id="brandField"><label>Marque</label><select id="f_brand"><option value="">—</option></select></div>
-  <div class="field" id="storageField" style="display:none">
-    <label>Stockage &amp; suppléments <span style="font-weight:400;color:var(--faint)">(smartphones — ajouté au prix de base)</span></label>
-    <div id="storageList"></div>
-    <select id="storagePick" onchange="addStorage(this.value);this.value=''">
-      <option value="">+ Ajouter un stockage…</option>
-    </select>
-  </div>
-  <div class="field"><label>Titre</label><input type="text" id="f_title" placeholder="ex. iPhone 13 Pro 128 Go"></div>
-  <div class="field"><label>Description</label><textarea id="f_desc" placeholder="État, accessoires inclus, particularités…"></textarea></div>
-  <div class="field"><label>Connectique de l'appareil <span style="font-weight:400;color:var(--faint)">(ports disponibles — choix multiple)</span></label><div id="f_conn"></div></div>
-  <div class="field"><label>Nombre de versions <span style="font-weight:400;color:var(--faint)">(manettes : V1 / V2 / V3)</span></label>
-    <select id="f_verCount" onchange="setVersionCount(this.value)">
-      <option value="1">1 version</option>
-      <option value="2">2 versions</option>
-      <option value="3">3 versions</option>
-      <option value="4">4 versions</option>
-      <option value="5">5 versions</option>
-    </select>
-  </div>
-  <div id="versionTabs" style="display:none"></div>
-  <div class="field"><label>Couleurs, prix &amp; photos <span id="verActiveLbl" style="font-weight:400;color:var(--faint)"></span></label><div id="f_colors"></div></div>
-  <div class="field" id="compatField" style="display:none">
-    <label>Compatible avec <span style="font-weight:400;color:var(--faint)">(manettes)</span></label>
-    <div id="compatList"></div>
-    <select id="compatPick" onchange="addCompat(this.value);this.value=''">
-      <option value="">+ Ajouter un appareil compatible…</option>
-    </select>
-  </div>
-  <label class="check"><input type="checkbox" id="f_vedette"> ★ Sélectionné pour vous (mis en avant)</label>
-  <label class="check"><input type="checkbox" id="f_boite"> 📦 Proposer l'option « avec boîte d'origine » (+10 €)</label>
-  <label class="check"><input type="checkbox" id="f_cable" onchange="toggleCableEditor()"> 🔌 Proposer l'option « câble » (sauf grade Neuf)</label>
-  <div class="field" id="cableField" style="display:none;background:var(--mist);border-radius:var(--radius-sm);padding:.8rem;margin-bottom:1rem">
-    <div style="font-size:.78rem;color:var(--mid);margin-bottom:.5rem">L'embout côté appareil reprend la connectique définie plus haut.</div>
-    <div class="field"><label>Embouts disponibles (côté câble client)</label><div id="cb_embouts"></div></div>
-    <div class="field"><label>Longueurs &amp; prix</label><div id="cb_lengths"></div>
-      <select id="cb_lenPick" onchange="addCableLength(this.value);this.value=''"><option value="">+ Ajouter une longueur…</option></select>
-    </div>
-  </div>
-  <label class="check"><input type="checkbox" id="f_draft"> 📝 Annonce incomplète (brouillon)</label>
-
-  <div class="modal-actions">
-    <button class="btn-cancel" onclick="closeOverlay('formOverlay')">Fermer</button>
-    <button class="btn-primary" onclick="saveArticle()">Ajouter à la boutique</button>
-  </div>
-  <p class="hint" style="margin-top:.75rem">L'article est ajouté à l'aperçu. Pour le garder définitivement dans tes fichiers, clique ensuite sur <strong>💾 Enregistrer</strong> en haut : un nouveau <strong>data.js</strong> sera téléchargé, à mettre dans <strong>assets/</strong> à la place de l'ancien.</p>
-</div></div>
-
-<script src="assets/data.js?v=80"></script>
 <script src="assets/shop-state.js?v=80"></script>
-<script src="assets/vente.js?v=97"></script>
+<script>
+(function(){
+  var PRESTATIONS = [];
+  var APPAREILS_BASE = [];
+  var AVIS = [];
+  var SUPABASE_URL='https://bagucelglclcssoclyaw.supabase.co';
+  var SUPABASE_KEY='sb_publishable_AMjguQV7hN0iXFLhhUhIiw_kgsK9B3O';
+
+  function eur(n){
+    if(n==null||n===''||isNaN(+n))return null;
+    return new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:(+n)%1?2:0}).format(+n);
+  }
+
+  function priceLabel(r){
+    if(r.qualites && r.qualites.length){
+      var vals=r.qualites.map(function(q){return +q.prix;}).filter(function(n){return !isNaN(n);});
+      if(!vals.length) return 'Sur devis';
+      var min=Math.min.apply(null,vals);
+      return (r.qualites.length>1?'à partir de ':'')+eur(min);
+    }
+    if(r.prix==null || r.prix==='' || isNaN(+r.prix) || String(r.prix).toLowerCase()==='devis') return 'Sur devis';
+    return eur(r.prix);
+  }
+
+  function dureeLabel(r){
+    if(r.qualites && r.qualites.length) return '';
+    return r.duree || '';
+  }
+
+  function targetLabel(r){
+    return r.appareil==='Mods' ? r.cible : r.appareil;
+  }
+
+  function esc(s){
+    return (s==null?'':String(s)).replace(/[&<>"']/g,function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  // ---- recherche par mots, indépendante de l'ordre ----
+  function normalize(s){
+    return (s||'').toString().toLowerCase()
+      .normalize('NFD').replace(/[̀-ͯ]/g,'') // enlève les accents
+      .replace(/[^a-z0-9]+/g,' ').trim();
+  }
+  function tokens(s){
+    var n=normalize(s);
+    return n? n.split(/\s+/) : [];
+  }
+  function haystackFor(r){
+    return [r.reparation, r.titre, r.modele, r.categorie, targetLabel(r), r.type_rep, r.nature].filter(Boolean).join(' ');
+  }
+  function matchScore(r, qTokens, qPhrase){
+    if(!qTokens.length) return 1;
+    var hay = haystackFor(r);
+    var hayTokens = tokens(hay);
+    var matched = 0;
+    for(var i=0;i<qTokens.length;i++){
+      var qt = qTokens[i];
+      // mot entier, ou préfixe (pour taper en cours de frappe)
+      var hit = hayTokens.some(function(ht){return ht===qt || ht.indexOf(qt)===0;});
+      if(hit) matched++;
+    }
+    // TOUS les mots tapés doivent se retrouver (pas juste un seul), sinon
+    // "14 pro" remontait n'importe quelle réparation contenant "Pro" tout
+    // seul (une manette "Pro Switch", un "iPhone 12 Pro"…).
+    if(matched < qTokens.length) return 0;
+    // bonus de classement : les mots tapés apparaissent à la suite, dans le
+    // même ordre, dans le texte (ex. "14 pro" trouvé tel quel dans "iPhone 14 Pro")
+    var bonus = normalize(hay).indexOf(qPhrase) > -1 ? 1 : 0;
+    return matched + bonus;
+  }
+
+  function renderResults(q){
+    var box = document.getElementById('repResults');
+    var qTokens = tokens(q);
+    var qPhrase = normalize(q);
+    if(!qTokens.length){ box.classList.remove('is-open'); box.innerHTML=''; return; }
+    var scored = PRESTATIONS.map(function(r){return {r:r, s:matchScore(r,qTokens,qPhrase)};})
+      .filter(function(x){return x.s>0;})
+      .sort(function(a,b){return b.s-a.s;})
+      .slice(0,10);
+    if(!scored.length){
+      box.innerHTML = '<div class="rep-results-empty">Aucune réparation trouvée pour « '+esc(q)+' ».</div>';
+      box.classList.add('is-open');
+      return;
+    }
+    box.innerHTML = scored.map(function(x){
+      var r=x.r;
+      var meta=[targetLabel(r),r.modele].filter(Boolean).join(' · ');
+      return '<div class="rep-result" onclick="repShowDetail(\''+esc(r.id)+'\')"><div class="rep-result-left"><div class="rep-result-name">'+esc(r.reparation||r.titre||'')+'</div><div class="rep-result-meta">'+esc(meta)+'</div></div><div class="rep-result-price">'+esc(priceLabel(r))+'</div></div>';
+    }).join('');
+    box.classList.add('is-open');
+  }
+
+  window.repSearchInput = function(v){
+    // synchronise les deux champs (header + hero)
+    var header = document.querySelector('.site-head .search input');
+    var hero = document.getElementById('repSearch');
+    if(header && header.value!==v) header.value=v;
+    if(hero && hero.value!==v) hero.value=v;
+    renderResults(v);
+  };
+
+  /* Ancre la recherche du hero à la barre du haut quand elle descendrait sous elle :
+     elle passe en position fixed (un position:fixed n'est PAS coupé par le
+     overflow:hidden du hero, vérifié) et sort dans <body>. La sortie vers <body> est
+     nécessaire, pas juste pour l'overflow:hidden : son parent .rep-hero-content a son
+     propre z-index (il crée un contexte d'empilement), donc tant qu'elle reste dedans,
+     même en position:fixed avec un z-index élevé, elle reste coincée au niveau
+     d'empilement de ce parent — sous la barre du haut (z-index supérieur) au lieu
+     d'être par-dessus. La sortir dans <body> règle ça (elle rejoint le contexte
+     d'empilement racine, où son z-index élevé est enfin comparé à celui de la barre
+     du haut). Trois pièges à éviter, tous responsables d'un clignotement en boucle
+     juste au seuil de bascule :
+     1) passer en position:fixed (et sortir du DOM) sort la barre du flux normal, ce
+        qui raccourcit le hero et fait remonter tout le reste de la page — on compense
+        donc en réservant sa hauteur sur un espaceur dédié, à sa place d'origine ;
+     2) si cet espaceur est la sentinelle observée elle-même, lui donner une hauteur au
+        moment même où elle (dés)intersecte rouvre aussitôt l'intersection et boucle :
+        la sentinelle de l'IntersectionObserver doit donc rester un point fixe, à part,
+        jamais modifié, pendant que l'espaceur (un élément différent, placé après elle)
+        absorbe la hauteur réservée sans jamais être observé ;
+     3) on réserve la hauteur AVANT de sortir la barre du DOM, et on la relâche APRÈS
+        l'avoir remise à sa place, pour qu'il n'y ait jamais un instant où la hauteur
+        change sans que la barre soit déjà (ou encore) là pour la justifier. */
+  (function(){
+    var wrap = document.getElementById('repSearchWrap');
+    var anchor = document.getElementById('repSearchAnchor');
+    var spacer = document.getElementById('repSearchSpacer');
+    if(!wrap || !anchor || !spacer || typeof IntersectionObserver === 'undefined') return;
+    function setDocked(on){
+      if(on === wrap.classList.contains('is-docked')) return;
+      if(on){
+        spacer.style.height = wrap.getBoundingClientRect().height + 'px';
+        document.body.appendChild(wrap);
+        wrap.classList.add('is-docked');
+      }else{
+        wrap.classList.remove('is-docked');
+        anchor.parentNode.insertBefore(wrap, spacer.nextSibling);
+        spacer.style.height = '0';
+      }
+    }
+    var io = new IntersectionObserver(function(entries){
+      setDocked(!entries[0].isIntersecting);
+    }, { root: null, rootMargin: '-80px 0px 0px 0px', threshold: 0 });
+    io.observe(anchor);
+  })();
+
+  document.addEventListener('click', function(e){
+    var inHero = e.target.closest('.rep-search-wrap');
+    var inHeaderSearch = e.target.closest('.site-head .search');
+    if(!inHero && !inHeaderSearch) {
+      var box=document.getElementById('repResults');
+      if(box) box.classList.remove('is-open');
+    }
+  });
+
+  var MODEL_FILTER = '';
+  var PRESTATIONS_BY_ID = {};
+
+  function renderList(){
+    var filtered = MODEL_FILTER ? PRESTATIONS.filter(function(r){return r.modele===MODEL_FILTER;}) : PRESTATIONS;
+    var groups = {};
+    var order = [];
+    filtered.forEach(function(r){
+      var key = targetLabel(r) || 'Autre';
+      if(!groups[key]){groups[key]=[]; order.push(key);}
+      groups[key].push(r);
+    });
+    var html = order.map(function(key){
+      var rows = groups[key].slice().sort(function(a,b){
+        return (a.modele||'').localeCompare(b.modele||'') || (a.reparation||'').localeCompare(b.reparation||'');
+      });
+      return '<div class="rep-group"><h3 class="rep-group-title">'+esc(key)+'</h3><div class="rep-rows">'+
+        rows.map(function(r){
+          var meta=[r.modele,r.categorie].filter(Boolean).join(' · ');
+          var duree=dureeLabel(r);
+          return '<div class="rep-row" onclick="repShowDetail(\''+esc(r.id)+'\')"><div class="rep-row-left"><div class="rep-row-name">'+esc(r.reparation||r.titre||'')+'</div><div class="rep-row-meta">'+esc(meta)+'</div></div><div class="rep-row-right"><div class="rep-row-price">'+esc(priceLabel(r))+'</div>'+(duree?'<div class="rep-row-duree">'+esc(duree)+'</div>':'')+'</div></div>';
+        }).join('')+
+      '</div></div>';
+    }).join('');
+    var listEl = document.getElementById('repList');
+    if(listEl) listEl.innerHTML = html || '<p class="rep-empty-state">Aucune prestation pour ce modèle.</p>';
+  }
+
+  function populateModelSelect(){
+    var sel = document.getElementById('repModelSelect');
+    if(!sel)return;
+    var models = Array.from(new Set(PRESTATIONS.map(function(r){return r.modele;}).filter(Boolean))).sort(function(a,b){return a.localeCompare(b);});
+    sel.innerHTML = '<option value="">Tous les modèles</option>' +
+      models.map(function(m){return '<option value="'+esc(m)+'">'+esc(m)+'</option>';}).join('');
+  }
+
+  window.repModelFilterChange = function(v){
+    MODEL_FILTER = v;
+    renderList();
+    var sel = document.getElementById('repModelSelect');
+    if(sel)sel.value = v;
+  };
+
+  // ---- menu de navigation par type d'appareil (type > marque > modèle) ----
+  var DEVICE_PATH = []; // ex: ["Téléphone"], ["Téléphone","Apple"]
+  var DEVICE_FILTER_TXT = '';
+
+  // Base d'appareils : vient d'appareils_base (fiabilité/liste à jour), avec repli
+  // sur les combinaisons distinctes de PRESTATIONS si jamais elle n'a pas pu charger.
+  function deviceSource(){
+    if(APPAREILS_BASE.length) return APPAREILS_BASE;
+    var seen={}, out=[];
+    PRESTATIONS.forEach(function(r){
+      var type=targetLabel(r)||'Autre', marque=r.categorie||'Autre', modele=r.modele||'Autre';
+      var key=type+'||'+marque+'||'+modele;
+      if(!seen[key]){seen[key]=1;out.push({type:type,marque:marque,modele:modele});}
+    });
+    return out;
+  }
+  function prestationsCountFor(type,marque,modele){
+    return PRESTATIONS.filter(function(r){
+      return (targetLabel(r)||'Autre')===type && (r.categorie||'Autre')===marque && (r.modele||'Autre')===modele;
+    }).length;
+  }
+
+  function deviceLevelItems(){
+    var source = deviceSource();
+    // recherche libre : on cherche parmi TOUS les appareils, quel que soit le niveau
+    // où on se trouve (sinon taper un modèle pendant qu'on est au niveau « type »
+    // ne trouvait jamais rien, puisque ça comparait au nom des types).
+    if(DEVICE_FILTER_TXT){
+      var qt = tokens(DEVICE_FILTER_TXT);
+      return source.filter(function(b){
+        var ht = tokens([b.type,b.marque,b.modele].filter(Boolean).join(' '));
+        return qt.every(function(q){return ht.some(function(h){return h.indexOf(q)===0;});});
+      }).map(function(b){
+        return {label:[b.marque,b.modele].filter(Boolean).join(' · ')||'Autre', sub:b.type, count:prestationsCountFor(b.type,b.marque,b.modele), model:b.modele};
+      }).sort(function(a,b){return a.label.localeCompare(b.label,'fr');});
+    }
+    // niveau 0 : types d'appareil
+    if(DEVICE_PATH.length===0){
+      var counts = {};
+      source.forEach(function(b){
+        var k = b.type || 'Autre';
+        counts[k] = (counts[k]||0)+1;
+      });
+      return Object.keys(counts).sort(function(a,b){return a.localeCompare(b);}).map(function(k){
+        return {label:k, count:counts[k], unit:'modèle', next:[k]};
+      });
+    }
+    // niveau 1 : marques pour le type choisi
+    if(DEVICE_PATH.length===1){
+      var type = DEVICE_PATH[0];
+      var counts1 = {};
+      source.forEach(function(b){
+        if((b.type||'Autre')!==type) return;
+        var k = b.marque || 'Autre';
+        counts1[k] = (counts1[k]||0)+1;
+      });
+      return Object.keys(counts1).sort(function(a,b){return a.localeCompare(b);}).map(function(k){
+        return {label:k, count:counts1[k], unit:'modèle', next:DEVICE_PATH.concat([k])};
+      });
+    }
+    // niveau 2 : modèles pour le type + marque choisis
+    var type2=DEVICE_PATH[0], marque2=DEVICE_PATH[1];
+    return source.filter(function(b){
+      return (b.type||'Autre')===type2 && (b.marque||'Autre')===marque2;
+    }).map(function(b){
+      return {label:b.modele||'Autre', count:prestationsCountFor(type2,marque2,b.modele), model:b.modele};
+    }).sort(function(a,b){return a.label.localeCompare(b.label,'fr');});
+  }
+
+  function renderDeviceMenu(){
+    var box = document.getElementById('repDeviceMenu');
+    var items = deviceLevelItems();
+    var crumbs = '<div class="rep-device-crumbs"><button onclick="deviceMenuGoto(0)">Tous les appareils</button>';
+    DEVICE_PATH.forEach(function(p,i){
+      crumbs += '<span class="sep">›</span><button onclick="deviceMenuGoto('+(i+1)+')">'+esc(p)+'</button>';
+    });
+    crumbs += '</div>';
+    var listHtml = items.length ? items.map(function(it){
+      var attr = it.model!=null
+        ? 'data-kind="model" data-model="'+esc(it.model)+'"'
+        : 'data-kind="drill" data-label="'+esc(it.label)+'"';
+      var ct = it.unit ? (it.count+' '+it.unit+(it.count>1?'s':'')) : (it.count+' prestation'+(it.count>1?'s':''));
+      var sub = it.sub ? '<div class="ct">'+esc(it.sub)+' · '+ct+'</div>' : '<div class="ct">'+ct+'</div>';
+      return '<div class="rep-device-item" '+attr+'><div><div class="nm">'+esc(it.label)+'</div>'+sub+'</div>'+(it.model==null?'<span class="chev">›</span>':'')+'</div>';
+    }).join('') : '<div class="rep-device-empty">Aucun résultat.</div>';
+    box.innerHTML = crumbs + listHtml;
+  }
+
+  window.toggleDeviceMenu = function(){
+    var box = document.getElementById('repDeviceMenu');
+    if(box.classList.contains('is-open')) closeDeviceMenu(); else openDeviceMenu();
+  };
+  window.openDeviceMenu = function(){
+    document.getElementById('repDeviceMenu').classList.add('is-open');
+    document.getElementById('repDeviceBurger').classList.add('is-active');
+    document.querySelector('.rep-device-bar').classList.add('is-active');
+    renderDeviceMenu();
+  };
+  function closeDeviceMenu(){
+    document.getElementById('repDeviceMenu').classList.remove('is-open');
+    document.getElementById('repDeviceBurger').classList.remove('is-active');
+    document.querySelector('.rep-device-bar').classList.remove('is-active');
+  }
+  function deviceMenuDrillTo(label){
+    DEVICE_PATH = DEVICE_PATH.concat([label]);
+    DEVICE_FILTER_TXT = '';
+    document.getElementById('repDeviceSearch').value='';
+    updateDeviceClearBtn();
+    renderDeviceMenu();
+  }
+  window.deviceMenuGoto = function(depth){
+    DEVICE_PATH = DEVICE_PATH.slice(0,depth);
+    DEVICE_FILTER_TXT = '';
+    document.getElementById('repDeviceSearch').value='';
+    updateDeviceClearBtn();
+    renderDeviceMenu();
+  };
+  function deviceMenuPickModel(modele){
+    MODEL_FILTER = modele;
+    var sel = document.getElementById('repModelSelect');
+    if(sel)sel.value = modele;
+    renderList();
+    closeDeviceMenu();
+    document.getElementById('repDeviceSearch').value = modele;
+    updateDeviceClearBtn();
+    var target = document.querySelector('.rep-list-wrap');
+    if(target) target.scrollIntoView({behavior:'smooth', block:'start'});
+  };
+  window.deviceMenuFilterInput = function(v){
+    DEVICE_FILTER_TXT = v;
+    updateDeviceClearBtn();
+    openDeviceMenu();
+    renderDeviceMenu();
+  };
+  function updateDeviceClearBtn(){
+    var btn = document.getElementById('repDeviceClear');
+    var val = document.getElementById('repDeviceSearch').value;
+    btn.classList.toggle('is-visible', !!val);
+  }
+  window.deviceSearchClear = function(){
+    var input = document.getElementById('repDeviceSearch');
+    input.value = '';
+    input.focus();
+    deviceMenuFilterInput('');
+  };
+
+  document.getElementById('repDeviceMenu').addEventListener('click', function(e){
+    var item = e.target.closest('.rep-device-item');
+    if(!item) return;
+    if(item.dataset.kind==='model') deviceMenuPickModel(item.dataset.model);
+    else deviceMenuDrillTo(item.dataset.label);
+  });
+
+  document.addEventListener('click', function(e){
+    // on utilise composedPath() : le menu se redessine (innerHTML) au clic sur
+    // un item, ce qui détache l'élément cliqué avant que cet écouteur (posé
+    // sur document, donc après celui du menu) ne s'exécute ; closest() sur un
+    // nœud détaché donnerait alors un faux "clic extérieur" et refermerait le
+    // menu aussitôt après l'avoir ouvert.
+    var path = e.composedPath ? e.composedPath() : [];
+    var wrapEl = document.querySelector('.rep-device-bar-wrap');
+    if(wrapEl && path.indexOf(wrapEl)===-1){
+      closeDeviceMenu();
+    }
+  });
+
+  // ---- détail / photo de la pièce ----
+  function noImgBlock(){
+    return '<div class="rep-detail-noimg">Pas de photo disponible</div>';
+  }
+
+  // ---- avis clients liés à une prestation ----
+  // Pas de lien direct en base entre un avis et une prestation du catalogue (les
+  // dossiers notent juste le libellé de la réparation en texte libre) : on
+  // rapproche donc par inclusion du nom normalisé de la prestation dans le texte
+  // de recherche renvoyé par la vue avis_publics (panne + lignes du dossier).
+  function avisForReparation(r){
+    var needle = normalize(r.reparation||r.titre||'');
+    if(!needle) return [];
+    return AVIS.filter(function(a){
+      return normalize(a.texte_recherche||'').indexOf(needle)>-1;
+    });
+  }
+  function starsHtml(avg){
+    var full = Math.round(avg);
+    var s = '';
+    for(var i=1;i<=5;i++) s += '<span class="rep-star'+(i<=full?' on':'')+'">★</span>';
+    return s;
+  }
+  function avisSectionHtml(r){
+    var list = avisForReparation(r);
+    if(!list.length) return '';
+    var avg = list.reduce(function(t,a){return t+(+a.note||0);},0)/list.length;
+    var h = '<div class="rep-detail-avis">';
+    h += '<div class="rep-avis-moy">'+starsHtml(avg)+'<span class="rep-avis-moy-txt">'+avg.toFixed(1)+'/5 sur '+list.length+' avis</span></div>';
+    h += list.map(function(a){
+      var nom = [a.prenom, a.initiale?a.initiale+'.':''].filter(Boolean).join(' ')||'Client';
+      var date = a.created_at ? fr(String(a.created_at).slice(0,10)) : '';
+      return '<div class="rep-avis-row"><div class="rep-avis-head">'+starsHtml(+a.note||0)+'<span class="rep-avis-nom">'+esc(nom)+'</span>'+(date?'<span class="rep-avis-date">'+esc(date)+'</span>':'')+'</div>'+(a.commentaire?'<div class="rep-avis-txt">'+esc(a.commentaire)+'</div>':'')+'</div>';
+    }).join('');
+    h += '</div>';
+    return h;
+  }
+  function fr(iso){
+    if(!iso) return '';
+    var p=iso.split('-');
+    return p.length===3 ? p[2]+'/'+p[1]+'/'+p[0] : iso;
+  }
+
+  window.repShowDetail = function(id){
+    var r = PRESTATIONS_BY_ID[id];
+    if(!r) return;
+    var meta = [targetLabel(r), r.modele, r.categorie].filter(Boolean).join(' · ');
+    var body = '';
+    if(r.qualites && r.qualites.length){
+      body += r.image ? '<img class="rep-detail-img" src="'+esc(r.image)+'" alt="">' : (r.qualites[0].image ? '<img class="rep-detail-img" src="'+esc(r.qualites[0].image)+'" alt="">' : noImgBlock());
+      body += '<div class="rep-detail-meta">'+esc(meta)+'</div>';
+      body += r.qualites.map(function(q){
+        return '<div class="rep-detail-row"><div class="rep-detail-qual">'+esc(q.label||'')+(q.duree?' · '+esc(q.duree):'')+'</div><div class="rep-detail-price">'+esc(eur(q.prix)||'Sur devis')+'</div></div>';
+      }).join('');
+    } else {
+      body += r.image ? '<img class="rep-detail-img" src="'+esc(r.image)+'" alt="">' : noImgBlock();
+      body += '<div class="rep-detail-meta">'+esc(meta)+'</div>';
+      body += '<div class="rep-detail-row"><div class="rep-detail-qual">'+esc(dureeLabel(r)||'Durée à définir')+'</div><div class="rep-detail-price">'+esc(priceLabel(r))+'</div></div>';
+    }
+    body += avisSectionHtml(r);
+    document.getElementById('repDetailTitle').textContent = r.reparation || r.titre || 'Réparation';
+    document.getElementById('repDetailBody').innerHTML = body;
+    // ferme la liste de résultats de recherche pour ne pas la laisser ouverte derrière
+    var resBox=document.getElementById('repResults'); if(resBox) resBox.classList.remove('is-open');
+    openOverlay('repDetailOverlay');
+  };
+
+  fetch('assets/prestations.json?v=1').then(function(r){return r.json();}).then(function(data){
+    PRESTATIONS = data||[];
+    PRESTATIONS.forEach(function(r){PRESTATIONS_BY_ID[r.id]=r;});
+    populateModelSelect();
+    renderList();
+    if(window.updateShopBadges) updateShopBadges();
+  }).catch(function(){
+    var listEl = document.getElementById('repList');
+    if(listEl) listEl.innerHTML = '<p class="rep-empty-state">Impossible de charger les prestations pour le moment.</p>';
+  }).then(function(){
+    if(window.hideSkeleton) hideSkeleton();
+  });
+
+  if(window.updateShopBadges) updateShopBadges();
+
+  fetch(SUPABASE_URL+'/rest/v1/appareils_base?select=type,marque,modele', {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}})
+    .then(function(r){return r.ok?r.json():[];})
+    .then(function(rows){
+      APPAREILS_BASE = rows||[];
+      var box = document.getElementById('repDeviceMenu');
+      if(box && box.classList.contains('is-open')) renderDeviceMenu();
+    }).catch(function(){/* on garde le repli sur PRESTATIONS */});
+
+  fetch(SUPABASE_URL+'/rest/v1/avis_publics?select=*', {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}})
+    .then(function(r){return r.ok?r.json():[];})
+    .then(function(rows){AVIS = rows||[];})
+    .catch(function(){/* pas d'avis affichés si ça échoue, le reste marche quand même */});
+})();
+</script>
 <script src="qr-code-styling.min.js" defer></script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
@@ -338,6 +707,5 @@ document.addEventListener("DOMContentLoaded", function () {
   }).append(box);
 });
 </script>
-<script>hideSkeleton();</script>
 </body>
 </html>
