@@ -92,6 +92,10 @@
   .rep-detail-thumbs{display:flex;gap:8px;margin:-.6rem 0 1rem;overflow-x:auto}
   .rep-detail-thumb{width:56px;height:56px;flex:none;object-fit:cover;border-radius:10px;cursor:pointer;opacity:.55;border:2px solid transparent}
   .rep-detail-thumb.is-on{opacity:1;border-color:var(--ink)}
+  .rep-detail-title-nature{font-size:.85rem;font-weight:700;color:var(--leaf-deep);text-transform:uppercase;letter-spacing:.03em;margin-bottom:.2rem}
+  .rep-detail-title-type{font-size:1.3rem;font-weight:700;color:var(--ink);line-height:1.25;margin-bottom:.15rem}
+  .rep-detail-title-model{font-size:.95rem;font-weight:600;color:var(--mid);cursor:pointer}
+  .rep-detail-title-model:hover{text-decoration:underline;color:var(--leaf-deep)}
   .rep-detail-top{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin-bottom:1rem}
   .rep-detail-top-price{font-weight:800;font-size:1.7rem;color:var(--ink);letter-spacing:-.02em}
   .rep-detail-top-duree{font-size:.95rem;color:var(--mid);white-space:nowrap}
@@ -835,6 +839,25 @@
     }).join('<span class="sep"> · </span>')+'</div>';
   }
 
+  // Titre de la fiche en 3 lignes (nature / type-ou-titre / modèle) à partir
+  // des champs bruts du catalogue, plutôt que du nom complet concaténé ; le
+  // modèle est cliquable et filtre la liste de la page d'accueil sur ce
+  // modèle. Si ces champs manquent (anciennes fiches), on retombe sur le nom
+  // complet affiché sur une seule ligne.
+  function titleLinesHtml(r){
+    var nature = r.nature || '';
+    var type = r.titre || r.type_rep || '';
+    var modele = r.modele || '';
+    if(!nature && !type && !modele){
+      return '<div class="rep-detail-title-type">'+esc(r.reparation || r.titre || 'Réparation')+'</div>';
+    }
+    var html = '';
+    if(nature) html += '<div class="rep-detail-title-nature">'+esc(nature)+'</div>';
+    if(type) html += '<div class="rep-detail-title-type">'+esc(type)+'</div>';
+    if(modele) html += '<div class="rep-detail-title-model" onclick="repFilterMeta(\'model\',\''+esc(modele).replace(/'/g,'&#39;')+'\')">'+esc(modele)+'</div>';
+    return html;
+  }
+
   window.repShowDetail = function(id){
     var r = PRESTATIONS_BY_ID[id];
     if(!r) return;
@@ -847,7 +870,7 @@
       }).join('');
     }
     body += avisSectionHtml(r);
-    document.getElementById('repDetailTitle').textContent = r.reparation || r.titre || 'Réparation';
+    document.getElementById('repDetailTitle').innerHTML = titleLinesHtml(r);
     document.getElementById('repDetailBody').innerHTML = body;
     // ferme la liste de résultats de recherche pour ne pas la laisser ouverte derrière
     var resBox=document.getElementById('repResults'); if(resBox) resBox.classList.remove('is-open');
