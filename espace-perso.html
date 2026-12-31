@@ -18097,7 +18097,7 @@ function stkCoutPiece(sku) {
   const ttc = +s.prix;
   return { prix_ttc: ttc, prix_ht: roundP(ttc / PIECE_TVA) };
 }
-var STK_CATS = ["Écran", "Batterie", "Châssis", "Vitre arrière", "Caméra", "Bouton", "Autre"];
+var STK_CATS = ["Écran", "Batterie", "Châssis", "Vitre arrière", "Caméra", "Bouton", "Joystick", "Autre"];
 var STK_CAT = "";
 function catSelHtml(id, cur, ph) {
   return '<select id="' + id + '"><option value="">' + ph + '</option>' + STK_CATS.map((c) => '<option' + (c === cur ? ' selected' : '') + '>' + esc(c) + '</option>').join("") + '</select>';
