@@ -54,8 +54,12 @@
   .rep-avis-nom{font-weight:600;font-size:.85rem}
   .rep-avis-date{font-size:.78rem;color:var(--mid);margin-left:auto}
   .rep-avis-txt{font-size:.85rem;color:var(--mid);margin-top:.3rem;line-height:1.4}
-  .presta-cta{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.5rem}
-  .presta-cta .btn{flex:1 1 220px;text-align:center;text-decoration:none}
+  .presta-rdv{margin-top:1.5rem;padding:1.3rem 1.4rem;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
+  .presta-rdv-title{font-weight:700;font-size:1.05rem;color:var(--ink);margin-bottom:.35rem}
+  .presta-rdv-txt{font-size:.88rem;color:var(--mid);margin:0 0 1rem;line-height:1.4}
+  .presta-rdv .btn{display:block;width:100%;text-align:center;text-decoration:none;box-sizing:border-box}
+  .presta-rdv-tel{display:block;text-align:center;margin-top:.7rem;font-size:.85rem;font-weight:600;color:var(--mid);text-decoration:none}
+  .presta-rdv-tel:hover{color:var(--leaf-deep)}
   .presta-notfound{text-align:center;padding:3rem 1rem;color:var(--mid)}
 </style>
 </head>
@@ -134,14 +138,14 @@
     </div>
     <a class="foot-qr" href="diagnostic.html" aria-label="Demande de réparation" style="text-decoration:none">
       <span class="foot-qr-box" id="footQrBox"></span>
-      <span class="foot-qr-txt"><b>Demande une réparation</b>Scanne ce code pour décrire ta panne en 2 minutes</span>
+      <span class="foot-qr-txt"><b>Demandez une réparation</b>Scannez ce code pour décrire votre panne en 2 minutes</span>
     </a>
   </div>
   <div class="foot-copy">© Seconde Vie — Nantes. Matériel reconditionné &amp; d'occasion.</div>
 </footer>
 
 <script src="assets/shop-state.js?v=80"></script>
-<script src="assets/prestation.js?v=2"></script>
+<script src="assets/prestation.js?v=3"></script>
 <script src="qr-code-styling.min.js" defer></script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {

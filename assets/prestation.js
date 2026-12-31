@@ -210,9 +210,11 @@ function render(r){
   // cette prestation déjà présélectionnée (?p=<id> du catalogue) : le
   // formulaire saute alors les étapes appareil/souci (déjà connues) et
   // prend en compte précisément la réparation affichée ici.
-  info += '<div class="presta-cta">'
+  info += '<div class="presta-rdv">'
+    + '<div class="presta-rdv-title">Prendre rendez-vous</div>'
+    + '<p class="presta-rdv-txt">Créez votre compte en 2 minutes, nous vous recontactons pour confirmer le prix et le délai.</p>'
     + '<a class="btn" href="diagnostic.html?p='+encodeURIComponent(r.id)+'">Être recontacté</a>'
-    + '<a class="btn btn-ghost" href="tel:0666960291">06 66 96 02 91</a>'
+    + '<a class="presta-rdv-tel" href="tel:0666960291">06 66 96 02 91</a>'
     + '</div>';
 
   var body = '<a class="presta-back" href="index.html">← Toutes nos réparations</a>';
