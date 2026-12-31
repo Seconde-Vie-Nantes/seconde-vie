@@ -381,15 +381,13 @@ function recapHtml() {
   };
 
   // Réparation déjà choisie en arrivant depuis la fiche prestation
-  // (?p=<id>) : on ne redemande pas appareil/modèle/souci, et on l'affiche
-  // ici telle quelle plutôt que de proposer une liste à choisir.
+  // (?p=<id>) : on ne redemande pas appareil/modèle/souci. La case qui la
+  // présente (nom + appareil/modèle + prix) est affichée directement dans
+  // le Récapitulatif, pas dans une carte séparée au-dessus.
+  const chosenBoxHtml = chosen ? '<div class="sugg on" style="cursor:default">' + '<div><div class="nm">' + esc(chosen.reparation || "") + '</div><div class="mt">' + esc([D.appareil, D.modele].filter(Boolean).join(" · ")) + '</div></div><div class="pr">' + esc(chosen.prix || "") + "</div></div>" : "";
   let proposHtml;
   if (PRESELECTED) {
-    proposHtml = '<div class="card"><h1>Réparation demandée</h1>' +
-      (chosen ? '<div class="sugg on" style="cursor:default">' + '<div><div class="nm">' + esc(chosen.reparation || "") + '</div><div class="mt">' + esc([D.appareil, D.modele].filter(Boolean).join(" · ")) + '</div></div><div class="pr">' + esc(chosen.prix || "") + "</div></div>" : "") +
-      '<p class="sub" style="margin-top:10px">Cette demande prend en compte la réparation que tu viens de sélectionner' +
-      (PRESELECTED_ROW && PRESELECTED_ROW.qualites && PRESELECTED_ROW.qualites.length > 1 ? ", même si plusieurs qualités de pièce existent pour cette prestation : les options précises seront vues directement avec toi" : "") +
-      ".</p></div>";
+    proposHtml = "";
   } else {
     const sugg = suggestions();
     const autres = autresPropositions();
@@ -404,13 +402,14 @@ function recapHtml() {
 
   return proposHtml +
     '<div class="card"><h1>Récapitulatif</h1>' +
+    (PRESELECTED ? chosenBoxHtml + (PRESELECTED_ROW && PRESELECTED_ROW.qualites && PRESELECTED_ROW.qualites.length > 1 ? '<p class="sub" style="margin:10px 0">Plusieurs qualités de pièce existent pour cette prestation : les options précises seront vues directement avec toi.</p>' : "") : "") +
     '<div class="recap-row"><span class="l">Appareil</span><span class="v">' + esc(D.appareil || "—") + '</span></div>' +
     '<div class="recap-row"><span class="l">Modèle</span><span class="v">' + esc(D.modele || "—") + '</span></div>' +
     (PRESELECTED ? "" : '<div class="recap-row"><span class="l">Souci</span><span class="v">' + esc(catLabels) + '</span></div>') +
     (D.description_libre ? '<div class="recap-row"><span class="l">Précisions</span><span class="v">' + esc(D.description_libre) + '</span></div>' : "") +
     '<div class="recap-row"><span class="l">Contact</span><span class="v">' + esc(CONTACT_MODE_LABELS[D.contact_pref] ? CONTACT_MODE_LABELS[D.contact_pref] + (D.contact_creneau ? " (" + CRENEAU_LABELS[D.contact_creneau] + ")" : "") : "—") + "</span></div>" +
     (chosen && !PRESELECTED ? '<div class="recap-row"><span class="l">Réparation choisie</span><span class="v">' + esc(chosen.reparation || chosen.titre || "") + "</span></div>" : "") +
-    (chosen ? '<div class="recap-row"><span class="l">Prix</span><span class="v">' + esc(chosen.prix || "Sur devis") + "</span></div>" : "") +
+    (chosen && !PRESELECTED ? '<div class="recap-row"><span class="l">Prix</span><span class="v">' + esc(chosen.prix || "Sur devis") + "</span></div>" : "") +
     '<p class="sub" style="margin-top:12px">Ce formulaire ne constitue qu’une demande de devis : il ne t’engage à rien, le prix et le délai définitifs seront confirmés avec toi avant toute réparation.</p>' +
     '<div class="err" id="sendErr"></div>' +
     '<button class="btn" id="sendBtn" onclick="finirEnvoi()">Envoyer ma demande</button></div>';
