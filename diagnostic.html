@@ -183,7 +183,7 @@ function compteHtml() {
   if (AUTH_MODE === "choice") {
     return '<div class="card">' +
       "<h1>Faisons connaissance</h1>" +
-      '<p class="sub">Un compte te permet de suivre ta demande et ta réparation ensuite, depuis ton espace client.</p>' +
+      '<p class="sub">Un compte vous permet de suivre votre demande et votre réparation ensuite, depuis votre espace client.</p>' +
       '<div class="choice-btns">' +
       '<button class="btn" onclick="AUTH_MODE=\'login\';render()">J’ai un compte</button>' +
       '<button class="btn white" onclick="AUTH_MODE=\'signup\';render()">Je n’ai pas de compte</button>' +
@@ -193,7 +193,7 @@ function compteHtml() {
   return '<div class="card">' +
     '<button type="button" class="top-switch" onclick="AUTH_MODE=\'' + (login ? "signup" : "login") + '\';render()">' + (login ? "Je n’ai pas de compte" : "J’ai déjà un compte") + "</button>" +
     "<h1>" + (login ? "Connexion" : "Créer un compte") + "</h1>" +
-    '<p class="sub">' + (login ? "Connecte-toi pour continuer ta demande." : "Un compte te permet de suivre ta demande et ta réparation ensuite, depuis ton espace client.") + "</p>" +
+    '<p class="sub">' + (login ? "Connectez-vous pour continuer votre demande." : "Un compte vous permet de suivre votre demande et votre réparation ensuite, depuis votre espace client.") + "</p>" +
     (login ? loginFieldsHtml() : signupFieldsHtml()) +
     '<div class="err" id="cErr"></div>' +
     '<button class="btn" onclick="doCompte()">' + (login ? "Me connecter" : "Créer mon compte") + "</button>" +
@@ -254,7 +254,7 @@ function modelesPourAppareil() {
 }
 function appareilHtml() {
   const picked = D.modeleExact ? '<div class="model-picked"><span>' + esc(D.modele) + "</span><button type=\"button\" onclick=\"clearModele()\" aria-label=\"Changer\">×</button></div>" : "";
-  return '<div class="card"><h1>Votre appareil</h1><p class="sub">Tape le modèle de ton appareil.</p>' +
+  return '<div class="card"><h1>Votre appareil</h1><p class="sub">Tapez le modèle de votre appareil.</p>' +
     '<div class="model-search-wrap">' +
     '<input class="model-search" id="mSearch" type="search" placeholder="Rechercher un modèle…" autocomplete="off" value="' + (!D.modeleExact ? esc(D.modele) : "") + '" oninput="modeleInput(this.value)">' +
     '<div class="model-results" id="mResults"></div>' +
@@ -304,9 +304,9 @@ function confirmModele() { next(); }
 /* ---------- Étape 3 : souci (catégories à cocher) ---------- */
 function souciHtml() {
   const autreOn = D.categories.includes("autre");
-  return '<div class="card"><h1>Quel est le souci ?</h1><p class="sub">Coche une ou plusieurs catégories.</p>' +
+  return '<div class="card"><h1>Quel est le souci ?</h1><p class="sub">Cochez une ou plusieurs catégories.</p>' +
     '<div class="cat-list">' + CATEGORIES.map((c) => '<label class="cat-item' + (D.categories.includes(c.id) ? " on" : "") + '"><input type="checkbox" ' + (D.categories.includes(c.id) ? "checked" : "") + ' onchange="toggleCategorie(\'' + c.id + '\')"><span>' + esc(c.label) + "</span></label>").join("") + "</div>" +
-    (autreOn ? '<label>Précise ton souci</label><textarea id="descLibre" placeholder="Décris le problème…">' + esc(D.description_libre) + "</textarea>" : "") +
+    (autreOn ? '<label>Précisez votre souci</label><textarea id="descLibre" placeholder="Décrivez le problème…">' + esc(D.description_libre) + "</textarea>" : "") +
     '<button class="btn" onclick="confirmSouci()">Continuer</button>' +
     '<button class="btn white" onclick="skip()">Ignorer</button></div>';
 }
@@ -336,7 +336,7 @@ function contactHtml() {
     const item = '<label class="radio-item' + (pref === v ? " on" : "") + '"><input type="radio" name="pref" value="' + v + '" ' + (pref === v ? "checked" : "") + ' onchange="pickContactPref(\'' + v + '\')"><span>' + CONTACT_MODE_LABELS[v] + "</span></label>";
     return item + (v === "appel" && pref === "appel" ? creneauHtml : "");
   }).join("");
-  return '<div class="card"><h1>Comment te recontacter ?</h1><p class="sub">Pour discuter du prix et du délai avant de confirmer la réparation.</p>' +
+  return '<div class="card"><h1>Comment vous recontacter ?</h1><p class="sub">Pour discuter du prix et du délai avant de confirmer la réparation.</p>' +
     '<div class="radio-list">' + items + "</div>" +
     '<button class="btn" onclick="next()">Continuer</button></div>';
 }
@@ -394,7 +394,7 @@ function recapHtml() {
     const aucuneBase = !D.appareil && !D.modele;
     proposHtml = '<div class="card"><h1>Nos propositions</h1>' +
       (sugg.length ? sugg.map(suggItemHtml).join("")
-        : '<p class="sub">' + (aucuneBase ? "Tu n’as pas précisé de modèle : le réparateur étudiera ta demande au cas par cas." : "Aucune correspondance exacte trouvée dans notre catalogue pour ce souci : pas d’inquiétude, le réparateur regardera ta demande au cas par cas.") + "</p>") +
+        : '<p class="sub">' + (aucuneBase ? "Vous n’avez pas précisé de modèle : le réparateur étudiera votre demande au cas par cas." : "Aucune correspondance exacte trouvée dans notre catalogue pour ce souci : pas d’inquiétude, le réparateur regardera votre demande au cas par cas.") + "</p>") +
       (autres.length ? '<p class="sub" style="margin-top:14px;font-weight:600">Autres réparations pour ce modèle</p>' + autres.map(suggItemHtml).join("") : "") +
       '<button class="skip" onclick="D.prestation_choisie=null;ENVOI_OK=false;render();envoyerDemande()" style="margin-top:6px">Ne pas présélectionner / voir sur place</button>' +
       "</div>";
@@ -402,7 +402,7 @@ function recapHtml() {
 
   return proposHtml +
     '<div class="card"><h1>Récapitulatif</h1>' +
-    (PRESELECTED ? chosenBoxHtml + (PRESELECTED_ROW && PRESELECTED_ROW.qualites && PRESELECTED_ROW.qualites.length > 1 ? '<p class="sub" style="margin:10px 0">Plusieurs qualités de pièce existent pour cette prestation : les options précises seront vues directement avec toi.</p>' : "") : "") +
+    (PRESELECTED ? chosenBoxHtml + (PRESELECTED_ROW && PRESELECTED_ROW.qualites && PRESELECTED_ROW.qualites.length > 1 ? '<p class="sub" style="margin:10px 0">Plusieurs qualités de pièce existent pour cette prestation : les options précises seront vues directement avec vous.</p>' : "") : "") +
     '<div class="recap-row"><span class="l">Appareil</span><span class="v">' + esc(D.appareil || "—") + '</span></div>' +
     '<div class="recap-row"><span class="l">Modèle</span><span class="v">' + esc(D.modele || "—") + '</span></div>' +
     (PRESELECTED ? "" : '<div class="recap-row"><span class="l">Souci</span><span class="v">' + esc(catLabels) + '</span></div>') +
@@ -410,7 +410,7 @@ function recapHtml() {
     '<div class="recap-row"><span class="l">Contact</span><span class="v">' + esc(CONTACT_MODE_LABELS[D.contact_pref] ? CONTACT_MODE_LABELS[D.contact_pref] + (D.contact_creneau ? " (" + CRENEAU_LABELS[D.contact_creneau] + ")" : "") : "—") + "</span></div>" +
     (chosen && !PRESELECTED ? '<div class="recap-row"><span class="l">Réparation choisie</span><span class="v">' + esc(chosen.reparation || chosen.titre || "") + "</span></div>" : "") +
     (chosen && !PRESELECTED ? '<div class="recap-row"><span class="l">Prix</span><span class="v">' + esc(chosen.prix || "Sur devis") + "</span></div>" : "") +
-    '<p class="sub" style="margin-top:12px">Ce formulaire ne constitue qu’une demande de devis : il ne t’engage à rien, le prix et le délai définitifs seront confirmés avec toi avant toute réparation.</p>' +
+    '<p class="sub" style="margin-top:12px">Ce formulaire ne constitue qu’une demande de devis et n’engage à rien, le prix et le délai définitifs seront à confirmer avant toute réparation.</p>' +
     '<div class="err" id="sendErr"></div>' +
     '<button class="btn" id="sendBtn" onclick="finirEnvoi()">Envoyer ma demande</button></div>';
 }
@@ -492,7 +492,7 @@ async function finirEnvoi() {
   }
   STEP = STEPS.length;
   $("progWrap").innerHTML = "";
-  $("root").innerHTML = '<div class="card"><h1>Merci !</h1><p class="sub">Ta demande est bien arrivée. On te recontacte très vite' + (D.contact_pref && D.contact_pref !== "peu_importe" ? " par " + { appel: "téléphone", sms: "SMS", email: "email" }[D.contact_pref] : "") + ".</p>" +
+  $("root").innerHTML = '<div class="card"><h1>Merci !</h1><p class="sub">Votre demande est bien arrivée. On vous recontacte très vite' + (D.contact_pref && D.contact_pref !== "peu_importe" ? " par " + { appel: "téléphone", sms: "SMS", email: "email" }[D.contact_pref] : "") + ".</p>" +
     '<a class="btn" href="espace-perso.html">Aller à mon espace</a></div>';
 }
 
