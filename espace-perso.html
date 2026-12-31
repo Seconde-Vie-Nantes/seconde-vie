@@ -10549,6 +10549,7 @@ const REP = {
     ${STK_CSV_PREVIEW ? stkCsvPreviewHtml() : ""}
     <div id="stkAdd" class="card${STK_ADD ? "" : " hide"}">
       <label>Nom</label><input id="sN">
+      <label>SKU (facultatif — généré automatiquement si vide)</label><input id="sSku" placeholder="Ex. PC-1042">
       <label>Type de pièce</label>${catSelHtml("sCat", "", "— Choisir un type —")}
       <div class="two"><div><label>Prix HT (€)</label><input id="sHT" inputmode="decimal" placeholder="0" oninput="depCalc('ht','s')"></div><div><label>Prix TTC (€) · TVA 20 %</label><input id="sTTC" inputmode="decimal" placeholder="0" oninput="depCalc('ttc','s')"></div></div>
       <label>Date du prix</label><div class="date-wrap"><input id="sDt" type="date"><button type="button" class="date-x" title="Effacer" onclick="dateClear('sDt')">×</button></div>
@@ -17909,7 +17910,7 @@ function hits(did) {
 function newPiece(did) {
   const q = "";
   const nom = q.toLowerCase() === "autre" ? "" : q.replace(/[<>"]/g, "");
-  $("pHits").innerHTML = '<div class="card" style="margin:6px 0"><div class="t">Nouvelle pièce</div><label>Nom de la pièce</label><input id="npN" placeholder="Ex. Vis de charnière" value="' + esc(nom) + `"><label>Modèles (optionnel)</label><div id="mp-np"></div><label>Quantité en stock</label><input id="npQ" inputmode="numeric" value="0"><p class="m">La pièce est ajoutée au dossier « À commander ». Quand tu l’as en stock, règle la quantité avec + / − dans l’onglet Stock.</p><button class="btn" onclick="savePiece('` + did + `')">Créer et ajouter au dossier</button></div>`;
+  $("pHits").innerHTML = '<div class="card" style="margin:6px 0"><div class="t">Nouvelle pièce</div><label>Nom de la pièce</label><input id="npN" placeholder="Ex. Vis de charnière" value="' + esc(nom) + `"><label>SKU (facultatif — généré automatiquement si vide)</label><input id="npSku" placeholder="Ex. PC-1042"><label>Modèles (optionnel)</label><div id="mp-np"></div><label>Quantité en stock</label><input id="npQ" inputmode="numeric" value="0"><p class="m">La pièce est ajoutée au dossier « À commander ». Quand tu l’as en stock, règle la quantité avec + / − dans l’onglet Stock.</p><button class="btn" onclick="savePiece('` + did + `')">Créer et ajouter au dossier</button></div>`;
   MP.np = [];
   PKS.np = { app: "", cat: "" };
   mpDraw("np");
@@ -17922,7 +17923,12 @@ async function savePiece(did) {
     return;
   }
   const max = S.stock.reduce((t, s) => Math.max(t, parseInt(String(s.sku).replace(/\D/g, ""), 10) || 0), 1e3);
-  const sku = "PC-" + (max + 1);
+  const skuSaisi = $("npSku") ? $("npSku").value.trim() : "";
+  const sku = skuSaisi || "PC-" + (max + 1);
+  if (S.stock.some((s) => s.sku === sku)) {
+    $("pErr").textContent = "Ce SKU existe déjà, choisis-en un autre.";
+    return;
+  }
   const { error: e1 } = await SB.from("stock").insert({ sku, nom, type: typ, modeles, modele: mod, qte: qs, res: 0 });
   if (e1) {
     $("pErr").textContent = msgErr(e1);
@@ -18511,15 +18517,21 @@ async function addStock() {
     return;
   }
   const max = S.stock.reduce((t, s) => Math.max(t, parseInt(String(s.sku).replace(/\D/g, ""), 10) || 0), 1e3);
+  const skuSaisi = $("sSku") ? $("sSku").value.trim() : "";
+  const sku = skuSaisi || "PC-" + (max + 1);
+  if (S.stock.some((s) => s.sku === sku)) {
+    err.textContent = "Ce SKU existe déjà, choisis-en un autre.";
+    return;
+  }
   const ch = stkChampsForm({ cat: "sCat", ttc: "sTTC", dt: "sDt", li: "sLi" });
   const ean = $("sEan") ? $("sEan").value.trim() : "";
-  const { error } = await SB.from("stock").insert(Object.assign({ sku: "PC-" + (max + 1), nom, type: typeOf(modeles), modeles, modele: modeles.join(", "), qte: q, res: 0, ean: ean || null }, stkPayload(ch, null)));
+  const { error } = await SB.from("stock").insert(Object.assign({ sku, nom, type: typeOf(modeles), modeles, modele: modeles.join(", "), qte: q, res: 0, ean: ean || null }, stkPayload(ch, null)));
   if (error) {
     err.textContent = msgErr(error);
     return;
   }
   const ph = $("sPh");
-  if (ph && ph.files && ph.files.length) await addPhotos("piece", "PC-" + (max + 1), ph);
+  if (ph && ph.files && ph.files.length) await addPhotos("piece", sku, ph);
   MP.n = [];
   STK_ADD = false;
   await reload();
