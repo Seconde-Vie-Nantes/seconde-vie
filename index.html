@@ -92,36 +92,6 @@
   .rep-filter-chip button{border:0;background:rgba(0,0,0,.08);color:inherit;width:20px;height:20px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.75rem;padding:0}
   .rep-filter-chip button:hover{background:rgba(0,0,0,.18)}
   .rep-result{cursor:pointer}
-  .rep-detail-img{width:100%;border-radius:var(--radius-sm);margin-bottom:1rem;display:block;max-height:280px;object-fit:contain;background:var(--mist)}
-  .rep-detail-thumbs{display:flex;gap:8px;margin:-.6rem 0 1rem;overflow-x:auto}
-  .rep-detail-thumb{width:56px;height:56px;flex:none;object-fit:cover;border-radius:10px;cursor:pointer;opacity:.55;border:2px solid transparent}
-  .rep-detail-thumb.is-on{opacity:1;border-color:var(--ink)}
-  .rep-detail-title-nature{font-size:.85rem;font-weight:700;color:var(--leaf-deep);text-transform:uppercase;letter-spacing:.03em;margin-bottom:.2rem}
-  .rep-detail-title-type{font-size:1.3rem;font-weight:700;color:var(--ink);line-height:1.25;margin-bottom:.15rem}
-  .rep-detail-title-model{font-size:.95rem;font-weight:600;color:var(--mid);cursor:pointer}
-  .rep-detail-title-model:hover{text-decoration:underline;color:var(--leaf-deep)}
-  .rep-detail-top{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin-bottom:1rem}
-  .rep-detail-top-price{font-weight:800;font-size:1.7rem;color:var(--ink);letter-spacing:-.02em}
-  .rep-detail-top-duree{font-size:.95rem;color:var(--mid);white-space:nowrap}
-  .rep-detail-meta{font-size:1.05rem;font-weight:600;color:var(--ink);margin-bottom:.8rem}
-  .rep-detail-meta .seg{cursor:pointer}
-  .rep-detail-meta .seg:hover{text-decoration:underline;color:var(--leaf-deep)}
-  .rep-detail-meta .sep{color:var(--faint);font-weight:400}
-  .rep-detail-row{display:flex;justify-content:space-between;align-items:center;padding:.6rem 0;border-top:1px solid var(--mist)}
-  .rep-detail-row:first-of-type{border-top:none}
-  .rep-detail-price{font-weight:700;font-size:1.1rem}
-  .rep-detail-qual{font-size:.85rem;color:var(--mid)}
-  .rep-detail-avis{margin-top:1.1rem;padding-top:1rem;border-top:1px solid var(--mist)}
-  .rep-star{color:var(--mist);font-size:1rem;line-height:1}
-  .rep-star.on{color:#e8a93c}
-  .rep-avis-moy{display:flex;align-items:center;gap:.5rem;margin-bottom:.8rem;flex-wrap:wrap}
-  .rep-avis-moy-txt{font-size:.9rem;font-weight:600;color:var(--ink)}
-  .rep-avis-row{padding:.7rem 0;border-top:1px solid var(--mist)}
-  .rep-avis-row:first-of-type{border-top:none}
-  .rep-avis-head{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
-  .rep-avis-nom{font-weight:600;font-size:.85rem}
-  .rep-avis-date{font-size:.78rem;color:var(--mid);margin-left:auto}
-  .rep-avis-txt{font-size:.85rem;color:var(--mid);margin-top:.3rem;line-height:1.4}
   @media (max-width:640px){
     .rep-hero{min-height:360px}
     .rep-hero h1{font-size:1.6rem}
@@ -250,11 +220,6 @@
   <div id="repList"></div>
 </div>
 
-<div class="overlay" id="repDetailOverlay"><div class="modal modal-sm">
-  <div class="modal-head"><h2 id="repDetailTitle"></h2><button class="x" onclick="closeOverlay('repDetailOverlay')">✕</button></div>
-  <div class="modal-body" id="repDetailBody"></div>
-</div></div>
-
 <div class="overlay" id="infoPopupOverlay"><div class="modal modal-sm info-popup-card">
   <div class="info-popup-band"><span class="info-popup-icon">⚠️</span></div>
   <div class="modal-body">
@@ -306,7 +271,6 @@
 (function(){
   var PRESTATIONS = [];
   var APPAREILS_BASE = [];
-  var AVIS = [];
   var SUPABASE_URL='https://bagucelglclcssoclyaw.supabase.co';
   var SUPABASE_KEY='sb_publishable_AMjguQV7hN0iXFLhhUhIiw_kgsK9B3O';
 
@@ -439,7 +403,7 @@
       html += scored.map(function(x){
         var r=x.r;
         var meta=[targetLabel(r),r.modele].filter(Boolean).join(' · ');
-        return '<a class="rep-result" href="'+repHref(r)+'" onclick="return repRowClick(event,\''+esc(r.id)+'\')"><div class="rep-result-left"><div class="rep-result-name">'+esc(r.reparation||r.titre||'')+'</div><div class="rep-result-meta">'+esc(meta)+'</div></div><div class="rep-result-price">'+esc(priceLabel(r))+'</div></a>';
+        return '<a class="rep-result" href="'+repHref(r)+'"><div class="rep-result-left"><div class="rep-result-name">'+esc(r.reparation||r.titre||'')+'</div><div class="rep-result-meta">'+esc(meta)+'</div></div><div class="rep-result-price">'+esc(priceLabel(r))+'</div></a>';
       }).join('');
     }
     box.innerHTML = html;
@@ -516,7 +480,6 @@
   var TYPE_FILTER = '';
   var CATEGORIE_FILTER = '';
   var MODEL_FILTER = '';
-  var PRESTATIONS_BY_ID = {};
 
   function setRepFilters(type, categorie, model){
     TYPE_FILTER = type || '';
@@ -557,7 +520,7 @@
         rows.map(function(r){
           var meta=[r.modele,r.categorie].filter(Boolean).join(' · ');
           var duree=dureeLabel(r);
-          return '<a class="rep-row" href="'+repHref(r)+'" onclick="return repRowClick(event,\''+esc(r.id)+'\')"><div class="rep-row-left"><div class="rep-row-name">'+esc(r.reparation||r.titre||'')+'</div><div class="rep-row-meta">'+esc(meta)+'</div></div><div class="rep-row-right"><div class="rep-row-price">'+esc(priceLabel(r))+'</div>'+(duree?'<div class="rep-row-duree">'+esc(duree)+'</div>':'')+'</div></a>';
+          return '<a class="rep-row" href="'+repHref(r)+'"><div class="rep-row-left"><div class="rep-row-name">'+esc(r.reparation||r.titre||'')+'</div><div class="rep-row-meta">'+esc(meta)+'</div></div><div class="rep-row-right"><div class="rep-row-price">'+esc(priceLabel(r))+'</div>'+(duree?'<div class="rep-row-duree">'+esc(duree)+'</div>':'')+'</div></a>';
         }).join('')+
       '</div></div>';
     }).join('');
@@ -766,202 +729,16 @@
     }
   });
 
-  // ---- détail / photo de la pièce ----
-  // Galerie photo d'une prestation : prend r.images (tableau, le format
-  // actuel) en priorité, sinon se replie sur l'ancien champ r.image unique
-  // ou la photo de la première qualité, pour rester compatible avec les
-  // anciennes fiches qui n'ont pas encore été mises à jour.
-  var REP_GALLERY_IMGS = [];
-  function galleryHtml(r){
-    var imgs = (r.images && r.images.length) ? r.images
-      : (r.image ? [r.image]
-      : ((r.qualites && r.qualites[0] && r.qualites[0].image) ? [r.qualites[0].image] : []));
-    REP_GALLERY_IMGS = imgs;
-    if(!imgs.length) return '';
-    var html = '<img class="rep-detail-img" id="repDetailMainImg" data-idx="0" src="'+esc(imgs[0])+'" alt="">';
-    if(imgs.length>1){
-      html += '<div class="rep-detail-thumbs">'+imgs.map(function(u,i){
-        return '<img class="rep-detail-thumb'+(i===0?' is-on':'')+'" src="'+esc(u)+'" alt="" onclick="repGalleryShow(this,\''+esc(u).replace(/'/g,'&#39;')+'\')">';
-      }).join('')+'</div>';
-    }
-    return html;
-  }
-  window.repGalleryShow = function(el, url){
-    var main = document.getElementById('repDetailMainImg');
-    if(main){
-      main.src = url;
-      var idx = REP_GALLERY_IMGS.indexOf(url);
-      if(idx>-1) main.dataset.idx = idx;
-    }
-    var wrap = el.parentElement;
-    if(wrap) Array.prototype.forEach.call(wrap.querySelectorAll('.rep-detail-thumb'), function(t){
-      t.classList.toggle('is-on', t===el);
-    });
-  };
-  // Change de photo de +1/-1 (boucle au bout), utilisé par le glisser tactile
-  // sur la photo principale pour naviguer sans passer par les vignettes.
-  function repGalleryStep(delta){
-    var main = document.getElementById('repDetailMainImg');
-    if(!main || REP_GALLERY_IMGS.length<2) return;
-    var idx = ((+main.dataset.idx||0) + delta + REP_GALLERY_IMGS.length) % REP_GALLERY_IMGS.length;
-    main.dataset.idx = idx;
-    main.src = REP_GALLERY_IMGS[idx];
-    var wrap = document.querySelector('.rep-detail-thumbs');
-    if(wrap) Array.prototype.forEach.call(wrap.querySelectorAll('.rep-detail-thumb'), function(t,i){
-      t.classList.toggle('is-on', i===idx);
-    });
-  }
-  (function(){
-    var sx=0, sy=0, tracking=false;
-    var body = document.getElementById('repDetailBody');
-    if(!body) return;
-    body.addEventListener('touchstart', function(e){
-      var img = e.target.closest && e.target.closest('#repDetailMainImg');
-      if(!img || REP_GALLERY_IMGS.length<2){ tracking=false; return; }
-      var pt = e.touches[0];
-      sx = pt.clientX; sy = pt.clientY; tracking = true;
-    }, {passive:true});
-    body.addEventListener('touchend', function(e){
-      if(!tracking) return;
-      tracking = false;
-      var pt = e.changedTouches[0];
-      var dx = pt.clientX - sx, dy = pt.clientY - sy;
-      if(Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)*1.5) repGalleryStep(dx<0 ? 1 : -1);
-    }, {passive:true});
-  })();
-
-  // ---- avis clients liés à une prestation ----
-  // Pas de lien direct en base entre un avis et une prestation du catalogue (les
-  // dossiers notent juste le libellé de la réparation en texte libre) : on
-  // rapproche donc par inclusion du nom normalisé de la prestation dans le texte
-  // de recherche renvoyé par la vue avis_publics (panne + lignes du dossier).
-  function avisForReparation(r){
-    var needle = normalize(r.reparation||r.titre||'');
-    if(!needle) return [];
-    return AVIS.filter(function(a){
-      return normalize(a.texte_recherche||'').indexOf(needle)>-1;
-    });
-  }
-  function starsHtml(avg){
-    var full = Math.round(avg);
-    var s = '';
-    for(var i=1;i<=5;i++) s += '<span class="rep-star'+(i<=full?' on':'')+'">★</span>';
-    return s;
-  }
-  function avisSectionHtml(r){
-    var list = avisForReparation(r);
-    if(!list.length) return '';
-    var avg = list.reduce(function(t,a){return t+(+a.note||0);},0)/list.length;
-    var h = '<div class="rep-detail-avis">';
-    h += '<div class="rep-avis-moy">'+starsHtml(avg)+'<span class="rep-avis-moy-txt">'+avg.toFixed(1)+'/5 sur '+list.length+' avis</span></div>';
-    h += list.map(function(a){
-      var nom = [a.prenom, a.initiale?a.initiale+'.':''].filter(Boolean).join(' ')||'Client';
-      var date = a.created_at ? fr(String(a.created_at).slice(0,10)) : '';
-      return '<div class="rep-avis-row"><div class="rep-avis-head">'+starsHtml(+a.note||0)+'<span class="rep-avis-nom">'+esc(nom)+'</span>'+(date?'<span class="rep-avis-date">'+esc(date)+'</span>':'')+'</div>'+(a.commentaire?'<div class="rep-avis-txt">'+esc(a.commentaire)+'</div>':'')+'</div>';
-    }).join('');
-    h += '</div>';
-    return h;
-  }
-  function fr(iso){
-    if(!iso) return '';
-    var p=iso.split('-');
-    return p.length===3 ? p[2]+'/'+p[1]+'/'+p[0] : iso;
-  }
-
-  // Prix (gros, à gauche) et durée (à droite) en haut de la fiche, entre le
-  // titre et la photo. Pour une prestation à plusieurs qualités, la durée
-  // varie selon la qualité choisie : on n'affiche alors que le prix (« à
-  // partir de »), le détail par qualité restant plus bas.
-  function topSummaryHtml(r){
-    var price = priceLabel(r);
-    var duree = dureeLabel(r);
-    return '<div class="rep-detail-top"><div class="rep-detail-top-price">'+esc(price)+'</div>'+(duree?'<div class="rep-detail-top-duree">'+esc(duree)+'</div>':'')+'</div>';
-  }
-  // Ligne « Téléphone · iPhone 15 Pro Max · Apple » : chaque segment est
-  // cliquable et applique le filtre correspondant sur la liste des
-  // prestations de la page d'accueil (type d'appareil, modèle ou marque).
-  function metaHtml(r){
-    var segs = [
-      {f:'type', v: targetLabel(r)},
-      {f:'model', v: r.modele},
-      {f:'categorie', v: r.categorie}
-    ].filter(function(s){return s.v;});
-    if(!segs.length) return '';
-    return '<div class="rep-detail-meta">'+segs.map(function(s){
-      return '<span class="seg" onclick="repFilterMeta(\''+s.f+'\',\''+esc(s.v).replace(/'/g,'&#39;')+'\')">'+esc(s.v)+'</span>';
-    }).join('<span class="sep"> · </span>')+'</div>';
-  }
-
-  // Titre de la fiche en 3 lignes (nature / type-ou-titre / modèle) à partir
-  // des champs bruts du catalogue, plutôt que du nom complet concaténé ; le
-  // modèle est cliquable et filtre la liste de la page d'accueil sur ce
-  // modèle. Si ces champs manquent (anciennes fiches), on retombe sur le nom
-  // complet affiché sur une seule ligne.
-  function titleLinesHtml(r){
-    var nature = r.nature || '';
-    var type = r.titre || r.type_rep || '';
-    var modele = r.modele || '';
-    if(!nature && !type && !modele){
-      return '<div class="rep-detail-title-type">'+esc(r.reparation || r.titre || 'Réparation')+'</div>';
-    }
-    var html = '';
-    if(nature) html += '<div class="rep-detail-title-nature">'+esc(nature)+'</div>';
-    if(type) html += '<div class="rep-detail-title-type">'+esc(type)+'</div>';
-    if(modele) html += '<div class="rep-detail-title-model" onclick="repFilterMeta(\'model\',\''+esc(modele).replace(/'/g,'&#39;')+'\')">'+esc(modele)+'</div>';
-    return html;
-  }
-
   // URL publique dédiée d'une prestation (fiche indexable/partageable, voir
-  // prestation.html) : utilisée comme vrai href sur les cartes, pour qu'un
-  // clic simple ouvre toujours la popup (comportement inchangé), mais qu'un
-  // clic droit / Ctrl+clic / clic molette fonctionne comme un vrai lien.
+  // prestation.html) : utilisée comme vrai href sur les cartes de la liste —
+  // la fiche détail (photo, qualités, avis) vit désormais sur cette page,
+  // plus dans une popup ici.
   function repHref(r){
     return r.slug ? 'prestation.html?r='+encodeURIComponent(r.slug) : 'index.html';
   }
-  window.repRowClick = function(e, id){
-    // Laisse le navigateur gérer normalement l'ouverture dans un nouvel
-    // onglet / une nouvelle fenêtre (Ctrl/Cmd/Shift+clic, clic molette).
-    if(e.ctrlKey || e.metaKey || e.shiftKey || e.button===1) return true;
-    e.preventDefault();
-    repShowDetail(id);
-    return false;
-  };
-  window.repShowDetail = function(id){
-    var r = PRESTATIONS_BY_ID[id];
-    if(!r) return;
-    var body = '';
-    // Quand il y a plusieurs qualités, le détail (prix + qualité de chacune)
-    // remplace le résumé "à partir de X €" en haut de la fiche, au lieu de
-    // n'apparaître qu'en bas : une seule prestation à plusieurs prix n'a pas
-    // besoin d'un résumé en plus du détail.
-    if(r.qualites && r.qualites.length){
-      body += r.qualites.map(function(q){
-        return '<div class="rep-detail-row"><div class="rep-detail-qual">'+esc(q.label||'')+(q.duree?' · '+esc(q.duree):'')+'</div><div class="rep-detail-price">'+esc(eur(q.prix)||'Sur devis')+'</div></div>';
-      }).join('');
-    } else {
-      body += topSummaryHtml(r);
-    }
-    body += galleryHtml(r);
-    body += avisSectionHtml(r);
-    document.getElementById('repDetailTitle').innerHTML = titleLinesHtml(r);
-    document.getElementById('repDetailBody').innerHTML = body;
-    // ferme la liste de résultats de recherche pour ne pas la laisser ouverte derrière
-    var resBox=document.getElementById('repResults'); if(resBox) resBox.classList.remove('is-open');
-    openOverlay('repDetailOverlay');
-  };
-
-  // Applique depuis la fiche détail un filtre unique (type d'appareil, modèle
-  // ou marque) sur la liste de la page d'accueil, puis y ramène la personne.
-  window.repFilterMeta = function(field, value){
-    setRepFilters(field==='type'?value:'', field==='categorie'?value:'', field==='model'?value:'');
-    closeOverlay('repDetailOverlay');
-    var target = document.querySelector('.rep-list-wrap');
-    if(target) target.scrollIntoView({behavior:'smooth', block:'start'});
-  };
 
   fetch(SUPABASE_URL+'/rest/v1/catalogue?select=id,appareil,cible,categorie,modele,reparation,prix,duree,joy,type_rep,nature,titre,qualites,images,slug', {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}}).then(function(r){return r.ok?r.json():Promise.reject(new Error('http '+r.status));}).then(function(data){
     PRESTATIONS = data||[];
-    PRESTATIONS.forEach(function(r){PRESTATIONS_BY_ID[r.id]=r;});
     populateModelSelect();
     renderList();
     if(window.updateShopBadges) updateShopBadges();
@@ -981,11 +758,6 @@
       var box = document.getElementById('repDeviceMenu');
       if(box && box.classList.contains('is-open')) renderDeviceMenu();
     }).catch(function(){/* on garde le repli sur PRESTATIONS */});
-
-  fetch(SUPABASE_URL+'/rest/v1/avis_publics?select=*', {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}})
-    .then(function(r){return r.ok?r.json():[];})
-    .then(function(rows){AVIS = rows||[];})
-    .catch(function(){/* pas d'avis affichés si ça échoue, le reste marche quand même */});
 })();
 </script>
 <script src="qr-code-styling.min.js" defer></script>
