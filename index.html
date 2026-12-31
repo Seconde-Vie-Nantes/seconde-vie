@@ -841,7 +841,6 @@
     var body = '';
     body += topSummaryHtml(r);
     body += galleryHtml(r);
-    body += metaHtml(r);
     if(r.qualites && r.qualites.length){
       body += r.qualites.map(function(q){
         return '<div class="rep-detail-row"><div class="rep-detail-qual">'+esc(q.label||'')+(q.duree?' · '+esc(q.duree):'')+'</div><div class="rep-detail-price">'+esc(eur(q.prix)||'Sur devis')+'</div></div>';
