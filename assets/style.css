@@ -275,6 +275,11 @@ body.admin .fab{display:flex}
 .cart-qty{min-width:1.3rem;text-align:center;font-weight:600;font-size:.9rem}
 .cart-total{display:flex;justify-content:space-between;padding-top:.8rem;font-size:1rem}
 
+/* Masqué par défaut : réservé aux réparateurs/partenaires, révélé en JS
+   (assets/access-gate.js) une fois l'accès confirmé côté serveur. */
+.shop-gate{display:none}
+.shop-gate.is-visible{display:inline-flex}
+
 .icon-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex-shrink:0;border-radius:50%;background:var(--surface);border:1px solid var(--line);color:var(--mid);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
 .icon-btn:hover{background:var(--leaf-deep);border-color:var(--leaf-deep);color:#fff}
 .count-badge{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 3px;border-radius:50px;background:var(--leaf-deep);color:#fff;font-size:.62rem;font-weight:700;display:none;align-items:center;justify-content:center;line-height:1}
