@@ -317,7 +317,7 @@ function contactHtml() {
     '<div class="radio-list">' +
     ["appel", "sms", "email"].map((v) => '<label class="radio-item' + (pref === v ? " on" : "") + '"><input type="radio" name="pref" value="' + v + '" ' + (pref === v ? "checked" : "") + ' onchange="pickContactPref(\'' + v + '\')"><span>' + { appel: "📞 Par appel", sms: "💬 Par SMS", email: "✉️ Par email" }[v] + "</span></label>").join("") +
     "</div>" +
-    (pref === "appel" ? '<label>À quel moment préfères-tu être appelé(e) ?</label><div class="radio-list">' + ["matin", "soir"].map((v) => '<label class="radio-item' + (D.contact_creneau === v ? " on" : "") + '"><input type="radio" name="creneau" value="' + v + '" ' + (D.contact_creneau === v ? "checked" : "") + ' onchange="D.contact_creneau=\'' + v + '\';render()"><span>' + (v === "matin" ? "🌅 Le matin" : "🌙 Le soir") + "</span></label>").join("") + "</div>" : "") +
+    (pref === "appel" ? '<label>À quel moment préfères-tu être appelé(e) ?</label><div class="radio-list">' + ["matin", "soir"].map((v) => '<label class="radio-item' + (D.contact_creneau === v ? " on" : "") + '"><input type="radio" name="creneau" value="' + v + '" ' + (D.contact_creneau === v ? "checked" : "") + ' onchange="D.contact_creneau=\'' + v + '\';render()"><span>' + (v === "matin" ? "🌅 Le matin (10h à 12h)" : "🌙 Le soir (18h à 20h)") + "</span></label>").join("") + "</div>" : "") +
     '<button class="btn" onclick="next()">Continuer</button>' +
     '<button class="btn white" onclick="skip()">Ignorer</button></div>';
 }
@@ -369,7 +369,7 @@ function recapHtml() {
     '<div class="recap-row"><span class="l">Modèle</span><span class="v">' + esc(D.modele || "—") + '</span></div>' +
     '<div class="recap-row"><span class="l">Souci</span><span class="v">' + esc(catLabels) + '</span></div>' +
     (D.description_libre ? '<div class="recap-row"><span class="l">Précisions</span><span class="v">' + esc(D.description_libre) + '</span></div>' : "") +
-    '<div class="recap-row"><span class="l">Contact</span><span class="v">' + esc({ appel: "Appel" + (D.contact_creneau ? " (" + D.contact_creneau + ")" : ""), sms: "SMS", email: "Email" }[D.contact_pref] || "—") + "</span></div>" +
+    '<div class="recap-row"><span class="l">Contact</span><span class="v">' + esc({ appel: "Appel" + (D.contact_creneau ? " (" + { matin: "matin, 10h à 12h", soir: "soir, 18h à 20h" }[D.contact_creneau] + ")" : ""), sms: "SMS", email: "Email" }[D.contact_pref] || "—") + "</span></div>" +
     (chosen ? '<div class="recap-row"><span class="l">Réparation choisie</span><span class="v">' + esc(chosen.reparation || chosen.titre || "") + "</span></div>" : "") +
     '<div class="err" id="sendErr"></div>' +
     '<button class="btn" id="sendBtn" onclick="envoyerDemande()">Envoyer ma demande</button></div>';
