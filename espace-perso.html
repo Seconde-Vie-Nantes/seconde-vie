@@ -14501,7 +14501,7 @@ function catNewQualAddToggle() {
   catNewQualRefresh();
 }
 function catNewQualAjouterForm() {
-  return '<div class="card" style="margin-top:6px;padding:10px 12px"><label>Nom de la qualité</label><input id="cQl" placeholder="Ex. LCD, OLED, Reconditionné"><div class="two"><div><label>Prix (€)</label><input id="cQp" inputmode="decimal" placeholder="0"></div><div><label>Durée de réparation</label><input id="cQd" placeholder="Ex. 1h"></div></div><label>Pièce liée</label><input list="cQDl" id="cQs" placeholder="Nom ou SKU…"><datalist id="cQDl">' + (S.stock || []).map((s) => '<option value="' + esc(s.nom + " (SKU " + s.sku + ")") + '">').join("") + '</datalist><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" onclick="catNewQualAjouter()">Ajouter</button><button class="btn ghost" onclick="catNewQualAddToggle()">Annuler</button></div><div class="err" id="cQErr"></div></div>';
+  return '<div class="card" style="margin-top:6px;padding:10px 12px"><label>Nom de la qualité</label><input id="cQl" placeholder="Ex. LCD, OLED, Reconditionné"><div class="two"><div><label>Prix (€)</label><input id="cQp" inputmode="decimal" placeholder="0"></div><div><label>Durée de réparation</label><input id="cQd" placeholder="Ex. 1h"></div></div><label>Pièce liée</label><input list="cQDl" id="cQs" placeholder="Nom ou SKU…"><datalist id="cQDl">' + (S.stock || []).map((s) => '<option value="' + esc(s.nom + " (SKU " + s.sku + ")") + '">').join("") + '</datalist><label>Quantité de pièces nécessaires</label><input id="cQq" inputmode="numeric" value="1" style="width:80px"><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" onclick="catNewQualAjouter()">Ajouter</button><button class="btn ghost" onclick="catNewQualAddToggle()">Annuler</button></div><div class="err" id="cQErr"></div></div>';
 }
 function catNewQualAjouter() {
   const err = $("cQErr");
@@ -14511,6 +14511,8 @@ function catNewQualAjouter() {
   const duree = durNorm($("cQd").value.trim());
   const skuVal = $("cQs").value.trim();
   const m = /\(SKU (.+)\)\s*$/.exec(skuVal);
+  const qteRaw = parseInt($("cQq") ? $("cQq").value : "1", 10);
+  const qte = isNaN(qteRaw) || qteRaw < 1 ? 1 : qteRaw;
   if (!label) {
     err.textContent = "Donne un nom à cette qualité.";
     return;
@@ -14523,7 +14525,7 @@ function catNewQualAjouter() {
     err.textContent = "Choisis une pièce dans la liste.";
     return;
   }
-  CAT_NEW_QUAL.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), label, prix: prixRaw, duree, sku: m[1] });
+  CAT_NEW_QUAL.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), label, prix: prixRaw, duree, sku: m[1], qte });
   CAT_NEW_QUAL_ADD = false;
   catNewQualRefresh();
 }
@@ -14538,7 +14540,7 @@ function catNewQualEditToggle(qid) {
 }
 function catNewQualEditForm(q) {
   const sVal = (() => { const s = (S.stock || []).find((x) => x.sku === q.sku); return s ? s.nom + " (SKU " + s.sku + ")" : q.sku; })();
-  return '<div class="card" style="margin:6px 0;padding:10px 12px"><label>Nom de la qualité</label><input id="cQle" value="' + esc(q.label) + '"><div class="two"><div><label>Prix (€)</label><input id="cQpe" inputmode="decimal" value="' + esc(q.prix == null ? "" : q.prix) + '"></div><div><label>Durée de réparation</label><input id="cQde" value="' + esc(q.duree || "") + '" placeholder="Ex. 1h"></div></div><label>Pièce liée</label><input list="cQDle" id="cQse" value="' + esc(sVal) + '"><datalist id="cQDle">' + (S.stock || []).map((s) => '<option value="' + esc(s.nom + " (SKU " + s.sku + ")") + '">').join("") + '</datalist><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" onclick="catNewQualSaveEdit(\'' + q.id + '\')">Enregistrer</button><button class="btn ghost" onclick="catNewQualEditToggle(\'' + q.id + '\')">Annuler</button></div><div class="err" id="cQErre"></div></div>';
+  return '<div class="card" style="margin:6px 0;padding:10px 12px"><label>Nom de la qualité</label><input id="cQle" value="' + esc(q.label) + '"><div class="two"><div><label>Prix (€)</label><input id="cQpe" inputmode="decimal" value="' + esc(q.prix == null ? "" : q.prix) + '"></div><div><label>Durée de réparation</label><input id="cQde" value="' + esc(q.duree || "") + '" placeholder="Ex. 1h"></div></div><label>Pièce liée</label><input list="cQDle" id="cQse" value="' + esc(sVal) + '"><datalist id="cQDle">' + (S.stock || []).map((s) => '<option value="' + esc(s.nom + " (SKU " + s.sku + ")") + '">').join("") + '</datalist><label>Quantité de pièces nécessaires</label><input id="cQqe" inputmode="numeric" value="' + esc(q.qte || 1) + '" style="width:80px"><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" onclick="catNewQualSaveEdit(\'' + q.id + '\')">Enregistrer</button><button class="btn ghost" onclick="catNewQualEditToggle(\'' + q.id + '\')">Annuler</button></div><div class="err" id="cQErre"></div></div>';
 }
 function catNewQualSaveEdit(qid) {
   const err = $("cQErre");
@@ -14548,6 +14550,8 @@ function catNewQualSaveEdit(qid) {
   const duree = durNorm($("cQde").value.trim());
   const skuVal = $("cQse").value.trim();
   const m = /\(SKU (.+)\)\s*$/.exec(skuVal);
+  const qteRaw = parseInt($("cQqe") ? $("cQqe").value : "1", 10);
+  const qte = isNaN(qteRaw) || qteRaw < 1 ? 1 : qteRaw;
   if (!label) {
     err.textContent = "Donne un nom à cette qualité.";
     return;
@@ -14560,7 +14564,7 @@ function catNewQualSaveEdit(qid) {
     err.textContent = "Choisis une pièce dans la liste.";
     return;
   }
-  CAT_NEW_QUAL = CAT_NEW_QUAL.map((q) => (q.id === qid ? { id: q.id, label, prix: prixRaw, duree, sku: m[1] } : q));
+  CAT_NEW_QUAL = CAT_NEW_QUAL.map((q) => (q.id === qid ? { id: q.id, label, prix: prixRaw, duree, sku: m[1], qte } : q));
   CAT_NEW_QUAL_EDIT = null;
   catNewQualRefresh();
 }
@@ -14569,7 +14573,7 @@ function catNewQualBlocHtml() {
   const ligne = (q) => {
     if (CAT_NEW_QUAL_EDIT === q.id) return catNewQualEditForm(q);
     const s = (S.stock || []).find((x) => x.sku === q.sku);
-    return '<div class="card" style="margin:6px 0;padding:10px 12px"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><div class="t" style="font-size:14px">' + esc(q.label) + " · " + eur(q.prix) + (q.duree ? " · " + esc(q.duree) : "") + '</div><div class="m">' + esc(s ? s.nom : q.sku) + ' · <span class="code">' + esc(q.sku) + '</span></div></div><div style="display:flex;align-items:center;gap:8px"><button class="btn ghost sq" title="Modifier cette qualité" aria-label="Modifier cette qualité" onclick="catNewQualEditToggle(\'' + q.id + "')\">" + ICON_EDIT + '</button><button class="btn ghost sq" title="Retirer cette qualité" aria-label="Retirer cette qualité" style="color:var(--bad);border-color:var(--bad)" onclick="catNewQualSupprimer(\'' + q.id + "')\">" + ICON_TRASH + "</button></div></div></div>";
+    return '<div class="card" style="margin:6px 0;padding:10px 12px"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><div class="t" style="font-size:14px">' + esc(q.label) + " · " + eur(q.prix) + (q.duree ? " · " + esc(q.duree) : "") + '</div><div class="m">' + (q.qte > 1 ? q.qte + " × · " : "") + esc(s ? s.nom : q.sku) + ' · <span class="code">' + esc(q.sku) + '</span></div></div><div style="display:flex;align-items:center;gap:8px"><button class="btn ghost sq" title="Modifier cette qualité" aria-label="Modifier cette qualité" onclick="catNewQualEditToggle(\'' + q.id + "')\">" + ICON_EDIT + '</button><button class="btn ghost sq" title="Retirer cette qualité" aria-label="Retirer cette qualité" style="color:var(--bad);border-color:var(--bad)" onclick="catNewQualSupprimer(\'' + q.id + "')\">" + ICON_TRASH + "</button></div></div></div>";
   };
   return '<div style="margin-top:12px"><label>Qualités de pièce (facultatif — sinon prix et pièce uniques ci-dessus)</label>' + (sorted.length ? sorted.map(ligne).join("") : '<p class="m">Aucune qualité ajoutée.</p>') + (CAT_NEW_QUAL_ADD ? catNewQualAjouterForm() : '<button class="chip" style="margin-top:6px" onclick="catNewQualAddToggle()">+ Ajouter une qualité</button>') + "</div>";
 }
@@ -14892,7 +14896,7 @@ function catQualAddToggle(id) {
   render();
 }
 function catQualAjouterForm(id) {
-  return '<div class="card" style="margin-top:6px;padding:10px 12px"><label>Nom de la qualité</label><input id="catQl' + id + '" placeholder="Ex. LCD, OLED, Reconditionné"><div class="two"><div><label>Prix (€)</label><input id="catQp' + id + '" inputmode="decimal" placeholder="0"></div><div><label>Durée de réparation</label><input id="catQd' + id + '" placeholder="Ex. 1h"></div></div><label>Pièce liée</label><input list="catQDl' + id + '" id="catQs' + id + '" placeholder="Nom ou SKU…"><datalist id="catQDl' + id + '">' + (S.stock || []).map((s) => '<option value="' + esc(s.nom + " (SKU " + s.sku + ")") + '">').join("") + '</datalist><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" onclick="catQualAjouter(\'' + id + "')\">Ajouter</button><button class=\"btn ghost\" onclick=\"catQualAddToggle('" + id + "')\">Annuler</button></div><div class=\"err\" id=\"catQErr" + id + '"></div></div>';
+  return '<div class="card" style="margin-top:6px;padding:10px 12px"><label>Nom de la qualité</label><input id="catQl' + id + '" placeholder="Ex. LCD, OLED, Reconditionné"><div class="two"><div><label>Prix (€)</label><input id="catQp' + id + '" inputmode="decimal" placeholder="0"></div><div><label>Durée de réparation</label><input id="catQd' + id + '" placeholder="Ex. 1h"></div></div><label>Pièce liée</label><input list="catQDl' + id + '" id="catQs' + id + '" placeholder="Nom ou SKU…"><datalist id="catQDl' + id + '">' + (S.stock || []).map((s) => '<option value="' + esc(s.nom + " (SKU " + s.sku + ")") + '">').join("") + '</datalist><label>Quantité de pièces nécessaires</label><input id="catQq' + id + '" inputmode="numeric" value="1" style="width:80px"><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" onclick="catQualAjouter(\'' + id + "')\">Ajouter</button><button class=\"btn ghost\" onclick=\"catQualAddToggle('" + id + "')\">Annuler</button></div><div class=\"err\" id=\"catQErr" + id + '"></div></div>';
 }
 async function catQualAjouter(id) {
   const r = S.catalogue.find((x) => x.id === id);
@@ -14904,6 +14908,8 @@ async function catQualAjouter(id) {
   const duree = durNorm($("catQd" + id).value.trim());
   const skuVal = $("catQs" + id).value.trim();
   const m = /\(SKU (.+)\)\s*$/.exec(skuVal);
+  const qteRaw = parseInt($("catQq" + id) ? $("catQq" + id).value : "1", 10);
+  const qte = isNaN(qteRaw) || qteRaw < 1 ? 1 : qteRaw;
   if (!label) {
     err.textContent = "Donne un nom à cette qualité.";
     return;
@@ -14917,7 +14923,7 @@ async function catQualAjouter(id) {
     return;
   }
   const list = (r.qualites || []).slice();
-  list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), label, prix: prixRaw, duree, sku: m[1] });
+  list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), label, prix: prixRaw, duree, sku: m[1], qte });
   const { error } = await SB.from("catalogue").update({ qualites: list, prix: catQualMin(list) }).eq("id", id);
   if (error) {
     err.textContent = msgErr(error);
@@ -14949,7 +14955,7 @@ function catQualEditToggle(id, qid) {
 }
 function catQualEditForm(r, q) {
   const id = r.id;
-  return '<div class="card" style="margin:6px 0;padding:10px 12px"><label>Nom de la qualité</label><input id="catQle' + id + '" value="' + esc(q.label) + '"><div class="two"><div><label>Prix (€)</label><input id="catQpe' + id + '" inputmode="decimal" value="' + esc(q.prix == null ? "" : q.prix) + '"></div><div><label>Durée de réparation</label><input id="catQde' + id + '" value="' + esc(q.duree || "") + '" placeholder="Ex. 1h"></div></div><label>Pièce liée</label><input list="catQDle' + id + '" id="catQse' + id + '" value="' + esc((() => { const s = (S.stock || []).find((x) => x.sku === q.sku); return s ? s.nom + " (SKU " + s.sku + ")" : q.sku; })()) + '"><datalist id="catQDle' + id + '">' + (S.stock || []).map((s) => '<option value="' + esc(s.nom + " (SKU " + s.sku + ")") + '">').join("") + '</datalist><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" onclick="catQualSaveEdit(\'' + id + "','" + q.id + "')\">Enregistrer</button><button class=\"btn ghost\" onclick=\"catQualEditToggle('" + id + "','" + q.id + "')\">Annuler</button></div><div class=\"err\" id=\"catQErre" + id + '"></div></div>';
+  return '<div class="card" style="margin:6px 0;padding:10px 12px"><label>Nom de la qualité</label><input id="catQle' + id + '" value="' + esc(q.label) + '"><div class="two"><div><label>Prix (€)</label><input id="catQpe' + id + '" inputmode="decimal" value="' + esc(q.prix == null ? "" : q.prix) + '"></div><div><label>Durée de réparation</label><input id="catQde' + id + '" value="' + esc(q.duree || "") + '" placeholder="Ex. 1h"></div></div><label>Pièce liée</label><input list="catQDle' + id + '" id="catQse' + id + '" value="' + esc((() => { const s = (S.stock || []).find((x) => x.sku === q.sku); return s ? s.nom + " (SKU " + s.sku + ")" : q.sku; })()) + '"><datalist id="catQDle' + id + '">' + (S.stock || []).map((s) => '<option value="' + esc(s.nom + " (SKU " + s.sku + ")") + '">').join("") + '</datalist><label>Quantité de pièces nécessaires</label><input id="catQqe' + id + '" inputmode="numeric" value="' + esc(q.qte || 1) + '" style="width:80px"><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" onclick="catQualSaveEdit(\'' + id + "','" + q.id + "')\">Enregistrer</button><button class=\"btn ghost\" onclick=\"catQualEditToggle('" + id + "','" + q.id + "')\">Annuler</button></div><div class=\"err\" id=\"catQErre" + id + '"></div></div>';
 }
 async function catQualSaveEdit(id, qid) {
   const r = S.catalogue.find((x) => x.id === id);
@@ -14961,6 +14967,8 @@ async function catQualSaveEdit(id, qid) {
   const duree = durNorm($("catQde" + id).value.trim());
   const skuVal = $("catQse" + id).value.trim();
   const m = /\(SKU (.+)\)\s*$/.exec(skuVal);
+  const qteRaw = parseInt($("catQqe" + id) ? $("catQqe" + id).value : "1", 10);
+  const qte = isNaN(qteRaw) || qteRaw < 1 ? 1 : qteRaw;
   if (!label) {
     err.textContent = "Donne un nom à cette qualité.";
     return;
@@ -14973,7 +14981,7 @@ async function catQualSaveEdit(id, qid) {
     err.textContent = "Choisis une pièce dans la liste.";
     return;
   }
-  const list = (r.qualites || []).map((q) => (q.id === qid ? { id: q.id, label, prix: prixRaw, duree, sku: m[1] } : q));
+  const list = (r.qualites || []).map((q) => (q.id === qid ? { id: q.id, label, prix: prixRaw, duree, sku: m[1], qte } : q));
   const { error } = await SB.from("catalogue").update({ qualites: list, prix: catQualMin(list) }).eq("id", id);
   if (error) {
     err.textContent = msgErr(error);
@@ -14996,7 +15004,7 @@ function catQualBlocHtml(r, edit) {
   const ligne = (q) => {
     if (CAT_QUAL_EDIT[r.id] === q.id) return catQualEditForm(r, q);
     const s = (S.stock || []).find((x) => x.sku === q.sku);
-    return '<div class="card" style="margin:6px 0;padding:10px 12px"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><div class="t" style="font-size:14px">' + esc(q.label) + " · " + eur(q.prix) + (q.duree ? " · " + esc(q.duree) : "") + '</div><div class="m">' + esc(s ? s.nom : q.sku) + ' · <span class="code">' + esc(q.sku) + '</span></div></div><div style="display:flex;align-items:center;gap:8px"><button class="btn ghost sq" title="Modifier cette qualité" aria-label="Modifier cette qualité" onclick="catQualEditToggle(\'' + r.id + "','" + q.id + "')\">" + ICON_EDIT + '</button><button class="btn ghost sq" title="Retirer cette qualité" aria-label="Retirer cette qualité" style="color:var(--bad);border-color:var(--bad)" onclick="catQualSupprimer(\'' + r.id + "','" + q.id + "')\">" + ICON_TRASH + "</button></div></div></div>";
+    return '<div class="card" style="margin:6px 0;padding:10px 12px"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><div class="t" style="font-size:14px">' + esc(q.label) + " · " + eur(q.prix) + (q.duree ? " · " + esc(q.duree) : "") + '</div><div class="m">' + (q.qte > 1 ? q.qte + " × · " : "") + esc(s ? s.nom : q.sku) + ' · <span class="code">' + esc(q.sku) + '</span></div></div><div style="display:flex;align-items:center;gap:8px"><button class="btn ghost sq" title="Modifier cette qualité" aria-label="Modifier cette qualité" onclick="catQualEditToggle(\'' + r.id + "','" + q.id + "')\">" + ICON_EDIT + '</button><button class="btn ghost sq" title="Retirer cette qualité" aria-label="Retirer cette qualité" style="color:var(--bad);border-color:var(--bad)" onclick="catQualSupprimer(\'' + r.id + "','" + q.id + "')\">" + ICON_TRASH + "</button></div></div></div>";
   };
   return '<div style="margin-top:12px"><label>Qualités de pièce (le prix affiché dans la liste est le minimum ; triées ici du moins cher au plus cher)</label>' + (sorted.length ? sorted.map(ligne).join("") : '<p class="m">Aucune qualité pour le moment : la réparation garde un prix et une pièce uniques.</p>') + (CAT_QUAL_ADD[r.id] ? catQualAjouterForm(r.id) : '<button class="chip" style="margin-top:6px" onclick="catQualAddToggle(\'' + r.id + "')\">+ Ajouter une qualité</button>") + "</div>";
 }
@@ -15950,7 +15958,7 @@ function repQualPick(k, forceId) {
     REP_QUAL[k] = null;
     return;
   }
-  REP_QUAL[k] = { sku: q.sku, qte: 1, label: q.label };
+  REP_QUAL[k] = { sku: q.sku, qte: q.qte || 1, label: q.label };
   if ($(F.p)) $(F.p).value = String(+q.prix);
   if ($(F.du) && q.duree) $(F.du).value = q.duree;
   if (k === "d") devRepLive();
