@@ -514,10 +514,10 @@ async function envoyerDemande() {
 // la page ; il ne relance un envoi que s'il reste un changement non encore
 // sauvegardé, ou en cas d'erreur précédente.
 async function finirEnvoi() {
-  if (!ENVOI_OK) {
-    const ok = await envoyerDemande();
-    if (!ok) return;
-  }
+  // Ce bouton sert surtout à quitter la page : l'envoi s'est déjà fait (ou
+  // retenté) automatiquement en amont. On retente une dernière fois en
+  // silence si besoin, mais on ne bloque jamais l'utilisateur ici dessus.
+  if (!ENVOI_OK) envoyerDemande();
   STEP = STEPS.length;
   $("progWrap").innerHTML = "";
   $("root").innerHTML = '<div class="card"><h1>Merci !</h1><p class="sub">Votre demande est bien arrivée. On vous recontacte très vite' + (D.contact_pref && D.contact_pref !== "peu_importe" ? " par " + { appel: "téléphone", sms: "SMS", email: "email" }[D.contact_pref] : "") + ".</p>" +
