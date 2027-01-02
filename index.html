@@ -481,12 +481,32 @@
   var CATEGORIE_FILTER = '';
   var MODEL_FILTER = '';
 
+  // Pour que le retour arrière depuis une fiche prestation retrouve la liste
+  // filtrée telle qu'elle était (et non une liste vierge relancée à zéro), le
+  // filtre actif est aussi conservé dans sessionStorage : restauré une fois
+  // les prestations rechargées (voir plus bas), tant qu'on reste dans le même
+  // onglet. Les meta no-cache/no-store de la page empêchent le navigateur de
+  // la restaurer lui-même (pas de bfcache), d'où ce filet de secours explicite.
+  var REP_FILTERS_KEY = 'svRepFilters';
+  function saveRepFilters(){
+    try{
+      sessionStorage.setItem(REP_FILTERS_KEY, JSON.stringify({t:TYPE_FILTER,c:CATEGORIE_FILTER,m:MODEL_FILTER}));
+    }catch(e){}
+  }
+  function loadRepFilters(){
+    try{
+      var raw = sessionStorage.getItem(REP_FILTERS_KEY);
+      return raw ? JSON.parse(raw) : null;
+    }catch(e){ return null; }
+  }
+
   function setRepFilters(type, categorie, model){
     TYPE_FILTER = type || '';
     CATEGORIE_FILTER = categorie || '';
     MODEL_FILTER = model || '';
     var sel = document.getElementById('repModelSelect');
     if(sel) sel.value = MODEL_FILTER;
+    saveRepFilters();
     renderList();
   }
   window.repFilterClear = function(){ setRepFilters('','',''); };
@@ -741,7 +761,15 @@
   fetch(SUPABASE_URL+'/rest/v1/catalogue?select=id,appareil,cible,categorie,modele,reparation,prix,duree,joy,type_rep,nature,titre,qualites,images,slug', {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}}).then(function(r){return r.ok?r.json():Promise.reject(new Error('http '+r.status));}).then(function(data){
     PRESTATIONS = data||[];
     populateModelSelect();
-    renderList();
+    var saved = loadRepFilters();
+    if(saved && (saved.t || saved.c || saved.m)){
+      setRepFilters(saved.t, saved.c, saved.m);
+      var searchEl = document.getElementById('repDeviceSearch');
+      if(searchEl && saved.m) searchEl.value = saved.m;
+      updateDeviceClearBtn();
+    } else {
+      renderList();
+    }
     if(window.updateShopBadges) updateShopBadges();
   }).catch(function(){
     var listEl = document.getElementById('repList');
