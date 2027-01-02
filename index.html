@@ -356,10 +356,10 @@
     return matched + bonus;
   }
 
-  window.repPickDeviceFromSearch = function(modele){
+  window.repPickDeviceFromSearch = function(modele, type, marque){
     var box = document.getElementById('repResults');
     if(box){ box.classList.remove('is-open'); box.innerHTML=''; }
-    deviceMenuPickModel(modele);
+    deviceMenuPickModel(modele, type, marque);
   };
 
   function renderResults(q){
@@ -395,7 +395,7 @@
         var n = prestationsCountFor(b.type, b.marque, b.modele);
         var ct = n ? (n+' prestation'+(n>1?'s':'')) : 'Aucune prestation pour le moment';
         var meta = [deviceTypeLabel(b.type), b.marque].filter(Boolean).join(' · ');
-        return '<div class="rep-result" onclick="repPickDeviceFromSearch(\''+esc(b.modele)+'\')"><div class="rep-result-left"><div class="rep-result-name">'+esc(b.modele||'')+'</div><div class="rep-result-meta">'+esc(meta)+'</div></div><div class="rep-result-price">'+esc(ct)+'</div></div>';
+        return '<div class="rep-result" onclick="repPickDeviceFromSearch(\''+esc(b.modele)+'\',\''+esc(b.type||'')+'\',\''+esc(b.marque||'')+'\')"><div class="rep-result-left"><div class="rep-result-name">'+esc(b.modele||'')+'</div><div class="rep-result-meta">'+esc(meta)+'</div></div><div class="rep-result-price">'+esc(ct)+'</div></div>';
       }).join('');
     }
     if(scored.length){
@@ -564,11 +564,24 @@
     return null;
   }
 
+  // correspondance floue modèle <-> catalogue : même principe que pour les
+  // dates de sortie (base avant " · ", normalisée) — beaucoup de modèles de
+  // la base « de confiance » (nommage propre) n'ont pas de correspondance
+  // exacte dans le catalogue (nommage brut importé), ce qui faisait
+  // apparaître des appareils avec 0 réparation alors qu'elles existent bien.
+  function modeleMatches(rModele, filterModele){
+    if((rModele||'')===filterModele) return true;
+    var base = normModele(gammeBase(filterModele));
+    if(!base) return false;
+    var normR = ' '+normModele(rModele)+' ';
+    return normR.indexOf(' '+base+' ')>=0;
+  }
+
   function renderList(){
     var filtered = PRESTATIONS.filter(function(r){
       if(TYPE_FILTER && (targetLabel(r)||'Autre')!==TYPE_FILTER) return false;
       if(CATEGORIE_FILTER && (r.categorie||'')!==CATEGORIE_FILTER) return false;
-      if(MODEL_FILTER && r.modele!==MODEL_FILTER) return false;
+      if(MODEL_FILTER && !modeleMatches(r.modele, MODEL_FILTER)) return false;
       return true;
     });
     var groups = {};
@@ -651,7 +664,7 @@
   }
   function prestationsCountFor(type,marque,modele){
     return PRESTATIONS.filter(function(r){
-      return (targetLabel(r)||'Autre')===type && (r.categorie||'Autre')===marque && (r.modele||'Autre')===modele;
+      return (targetLabel(r)||'Autre')===type && (r.categorie||'Autre')===marque && modeleMatches(r.modele, modele);
     }).length;
   }
 
@@ -666,7 +679,7 @@
         var ht = tokens([b.type,b.marque,b.modele].filter(Boolean).join(' '));
         return qt.every(function(q){return ht.some(function(h){return h.indexOf(q)===0;});});
       }).map(function(b){
-        return {label:[b.marque,b.modele].filter(Boolean).join(' · ')||'Autre', sub:deviceTypeLabel(b.type), count:prestationsCountFor(b.type,b.marque,b.modele), model:b.modele};
+        return {label:[b.marque,b.modele].filter(Boolean).join(' · ')||'Autre', sub:deviceTypeLabel(b.type), count:prestationsCountFor(b.type,b.marque,b.modele), model:b.modele, type:b.type, marque:b.marque};
       }).sort(function(a,b){return a.label.localeCompare(b.label,'fr');});
     }
     // niveau 0 : types d'appareil (ordre fixe, pas alphabétique)
@@ -701,7 +714,7 @@
     return source.filter(function(b){
       return (b.type||'Autre')===type2 && (b.marque||'Autre')===marque2;
     }).map(function(b){
-      return {label:b.modele||'Autre', count:prestationsCountFor(type2,marque2,b.modele), model:b.modele};
+      return {label:b.modele||'Autre', count:prestationsCountFor(type2,marque2,b.modele), model:b.modele, type:type2, marque:marque2};
     }).sort(function(a,b){return a.label.localeCompare(b.label,'fr');});
   }
 
@@ -716,7 +729,7 @@
     crumbs += '</div>';
     var listHtml = items.length ? items.map(function(it){
       var attr = it.model!=null
-        ? 'data-kind="model" data-model="'+esc(it.model)+'"'
+        ? 'data-kind="model" data-model="'+esc(it.model)+'" data-type="'+esc(it.type||'')+'" data-marque="'+esc(it.marque||'')+'"'
         : 'data-kind="drill" data-next="'+esc(JSON.stringify(it.next))+'"';
       var ct = it.unit ? (it.count+' '+it.unit+(it.count>1?'s':'')) : (it.count+' prestation'+(it.count>1?'s':''));
       var sub = it.sub ? '<div class="ct">'+esc(it.sub)+' · '+ct+'</div>' : '<div class="ct">'+ct+'</div>';
@@ -754,8 +767,8 @@
     updateDeviceClearBtn();
     renderDeviceMenu();
   };
-  function deviceMenuPickModel(modele){
-    setRepFilters('', '', modele);
+  function deviceMenuPickModel(modele, type, marque){
+    setRepFilters(type||'', marque||'', modele);
     closeDeviceMenu();
     document.getElementById('repDeviceSearch').value = modele;
     updateDeviceClearBtn();
@@ -783,7 +796,7 @@
   document.getElementById('repDeviceMenu').addEventListener('click', function(e){
     var item = e.target.closest('.rep-device-item');
     if(!item) return;
-    if(item.dataset.kind==='model') deviceMenuPickModel(item.dataset.model);
+    if(item.dataset.kind==='model') deviceMenuPickModel(item.dataset.model, item.dataset.type, item.dataset.marque);
     else deviceMenuDrillTo(JSON.parse(item.dataset.next));
   });
 
