@@ -518,6 +518,52 @@
     return '';
   }
 
+  // ---- dates de sortie des appareils (pour trier les plus récents en premier) ----
+  var DATE_EXACT = {};       // "type|marque|modele" -> date_sortie (ISO)
+  var DATE_BY_GROUP = {};    // "type|marque" -> [{base:norm, date:ISO}], trié par longueur de base décroissante
+  function stripAccents(s){
+    return (s||'').normalize ? s.normalize('NFD').replace(/[\u0300-\u036f]/g,'') : (s||'');
+  }
+  function normModele(s){
+    s = stripAccents(String(s||'')).toLowerCase();
+    s = s.replace(/\([^)]*\)/g,' ');     // enlève les codes entre parenthèses, ex. (A015F)
+    s = s.replace(/[^a-z0-9]+/g,' ');    // ponctuation -> espace
+    return s.replace(/\s+/g,' ').trim();
+  }
+  function gammeBase(modele){
+    var i = String(modele||'').indexOf(' · ');
+    return i<0 ? modele : modele.slice(i+3);
+  }
+  function buildDateIndex(){
+    DATE_EXACT = {};
+    DATE_BY_GROUP = {};
+    APPAREILS_BASE.forEach(function(b){
+      if(!b.date_sortie) return;
+      var exKey = (b.type||'')+'|'+(b.marque||'')+'|'+(b.modele||'');
+      DATE_EXACT[exKey] = b.date_sortie;
+      var base = normModele(gammeBase(b.modele));
+      if(!base) return;
+      var gKey = (b.type||'')+'|'+(b.marque||'');
+      (DATE_BY_GROUP[gKey] = DATE_BY_GROUP[gKey]||[]).push({base:base, date:b.date_sortie});
+    });
+    Object.keys(DATE_BY_GROUP).forEach(function(k){
+      DATE_BY_GROUP[k].sort(function(a,b){return b.base.length-a.base.length;});
+    });
+  }
+  function deviceDate(r){
+    if(r.__ds!==undefined) return r.__ds;
+    var type = targetLabel(r)||'', marque = r.categorie||'', modele = r.modele||'';
+    var exact = DATE_EXACT[type+'|'+marque+'|'+modele];
+    if(exact){ r.__ds = exact; return exact; }
+    var norm = ' '+normModele(modele)+' ';
+    var candidates = DATE_BY_GROUP[type+'|'+marque] || [];
+    for(var i=0;i<candidates.length;i++){
+      if(norm.indexOf(' '+candidates[i].base+' ')>=0){ r.__ds = candidates[i].date; return r.__ds; }
+    }
+    r.__ds = null;
+    return null;
+  }
+
   function renderList(){
     var filtered = PRESTATIONS.filter(function(r){
       if(TYPE_FILTER && (targetLabel(r)||'Autre')!==TYPE_FILTER) return false;
@@ -534,6 +580,10 @@
     });
     var html = order.map(function(key){
       var rows = groups[key].slice().sort(function(a,b){
+        var da = deviceDate(a), db = deviceDate(b);
+        if(da && db && da!==db) return da<db ? 1 : -1; // plus récent d'abord
+        if(da && !db) return -1;
+        if(!da && db) return 1;
         return (a.modele||'').localeCompare(b.modele||'') || (a.reparation||'').localeCompare(b.reparation||'');
       });
       return '<div class="rep-group"><h3 class="rep-group-title">'+esc(key)+'</h3><div class="rep-rows">'+
@@ -780,12 +830,14 @@
 
   if(window.updateShopBadges) updateShopBadges();
 
-  fetch(SUPABASE_URL+'/rest/v1/appareils_base?select=type,marque,modele', {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}})
+  fetch(SUPABASE_URL+'/rest/v1/appareils_base?select=type,marque,modele,date_sortie', {headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}})
     .then(function(r){return r.ok?r.json():[];})
     .then(function(rows){
       APPAREILS_BASE = rows||[];
+      buildDateIndex();
       var box = document.getElementById('repDeviceMenu');
       if(box && box.classList.contains('is-open')) renderDeviceMenu();
+      renderList();
     }).catch(function(){/* on garde le repli sur PRESTATIONS */});
 })();
 </script>
